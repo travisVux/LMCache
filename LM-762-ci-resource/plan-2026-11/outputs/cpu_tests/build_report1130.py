@@ -805,7 +805,18 @@ JS = r"""
   const fmt=n=>n==null?'—':Number(n).toLocaleString('en-US');
   const h1=n=>n==null?'—':fmt(Math.round(n*10)/10);
   const sec=k=>document.querySelector(`section[data-r11="${k}"]`);
-  const head=(n,en,vi,sen,svi)=>el('div',{class:'head'},el('h2',{},`${n} · ${T(en,vi)}`),sen?el('p',{class:'sub'},T(sen,svi)):null);
+  const head=(n,en,vi,sen,svi)=>el('div',{class:'head'},el('h2',{},T(en,vi)),sen?el('p',{class:'sub'},T(sen,svi)):null);   // v2 (5.6): no section numbers in visible headings
+  // ---------- v2 (REDESIGN_SPEC.md 3.10 / 3.11 / 5.4): panels, KPI strip with provenance, real tables with right-aligned numbers
+  const PV={m:['measured','đo được','Counted directly from the Buildkite / GitHub Actions data of the window.','Đếm trực tiếp từ dữ liệu Buildkite / GitHub Actions trong khung.'],
+    d:['derived','suy ra','Computed: job run minutes × GPUs per job (static map from pipeline.yml), not read from a meter.','Tính ra: phút chạy của job × số GPU mỗi job (bảng tĩnh từ pipeline.yml), không đọc từ đồng hồ đo.']};
+  const prov=k=>el('span',{class:'rd-prov '+(k==='d'?'derived':'measured'),title:T(PV[k][2],PV[k][3])},T(PV[k][0],PV[k][1]));
+  const kpi=(l,pk,v,u,d,tag)=>el('div',{class:'rd-kpi'},el('div',{class:'l'},el('span',{class:'label-caps'},l),pk?prov(pk):null),
+    el('div',{class:'v'},v==null?'—':(typeof v==='number'?fmt(v):v),u?el('span',{class:'unit'},u):null,tag?el('span',{class:'unit q'},tag):null),d?el('div',{class:'d'},d):null);
+  const kp90=(o,u,l,pk,note)=>!o||o.p90==null?kpi(l,pk,null,u,note):kpi(l,pk,o.p90,u,[T('median ','trung vị '),el('b',{},`${fmt(o.p50)}${u?' '+u:''}`),note?' · '+note:''],'p90');
+  const kp50=(o,u,l,pk)=>!o||o.p50==null?kpi(l,pk,null,u):kpi(l,pk,o.p50,u,['p90 ',el('b',{},`${fmt(o.p90)}${u?' '+u:''}`),' · ',T('9 in 10 at or below','9/10 bằng hoặc thấp hơn')],T('median','trung vị'));
+  const panel=(title,meta,acts,...body)=>el('div',{class:'rd-panel'},el('div',{class:'hd'},el('h3',{},title),meta?el('span',{class:'meta'},meta):null,acts?el('div',{class:'acts'},acts):null),el('div',{class:'bd'},...body));
+  const rdTable=(cols,rows)=>{const t=el('table',{class:'rd-table'});t.append(el('thead',{},el('tr',{},cols.map(c=>el('th',{class:c[1]==='r'?'num':''},c[0])))));const b=el('tbody');rows.forEach(r=>b.append(r));t.append(b);return t;};
+  const pageHead=(title,sub,acts)=>el('div',{class:'head r11-ph'},el('div',{class:'r11-pht'},el('h2',{},title),acts||null),sub?el('p',{class:'rd-page-sub'},sub):null);
   const table=(cols,rows)=>{const t=el('table',{class:'obs-t'});t.append(el('thead',{},el('tr',{},cols.map(c=>el('th',{class:c[1]||''},c[0])))));const b=el('tbody');rows.forEach(r=>b.append(r));t.append(b);return el('div',{class:'obs-scroll'},t);};
   const tile=(v,u,l,sub,cls)=>el('div',{class:'r11-stat'+(cls?' '+cls:'')},el('div',{class:'l'},l),
     el('div',{class:'v'},v==null?'—':(typeof v==='number'?fmt(v):v),u?el('span',{class:'u'},u):null),sub?el('div',{class:'s'},sub):null);
@@ -824,7 +835,7 @@ JS = r"""
       sub?el('div',{class:'s'},sub):null);};
   const src=(en,vi)=>el('p',{class:'ops-src'},T(en,vi));
   const defs=()=>el('p',{class:'meta'},T('Definitions (GPU-min, job-min, queue time, p50 / p90, merged vs all PRs, what is counted): ','Định nghĩa (GPU-phút, phút job, thời gian chờ queue, p50 / p90, PR đã merge vs mọi PR, phạm vi tính): '),
-    el('a',{href:'#r1130/repro',onclick:e=>{e.preventDefault();window.vizNav&&vizNav.show('r1130','repro');}},T('7 · Reproduce → Definitions','7 · Tái tạo → Định nghĩa')));
+    el('a',{href:'#r1130/repro',onclick:e=>{e.preventDefault();window.vizNav&&vizNav.show('r1130','repro');}},T('Method → Reproduce → Definitions','Phương pháp → Tái tạo → Định nghĩa')));
   const W=D.window.join(' → '),BK='https://buildkite.com/lmcache/',GH=`https://github.com/${D.repo}`;
   const link=(href,txt)=>el('a',{href,target:'_blank',rel:'noopener'},txt);
   // ---------- chart kit (SVG, theme tokens, hover tooltip on every mark, table view for every chart)
@@ -883,7 +894,7 @@ JS = r"""
     const draw=()=>{const v=Vw[st.s];
       const btn=(val,lab)=>el('button',{type:'button',class:'r11-sw'+(st.s===val?' on':''),'aria-pressed':String(st.s===val),onclick:()=>{st.s=val;draw();}},lab);
       box.replaceChildren(el('div',{class:'r11-sws'},
-          el('span',{class:'r11-swg',role:'group','aria-label':T('Which PRs','PR nào')},btn('merged',T('Merged PRs (until merge)','PR đã merge (tới khi merge)')),btn('all',T('All PRs','Mọi PR')))),
+          el('span',{class:'r11-swg rd-seg',role:'group','aria-label':T('Which PRs','PR nào')},btn('merged',T('Merged PRs (until merge)','PR đã merge (tới khi merge)')),btn('all',T('All PRs','Mọi PR')))),
         el('div',{class:'r11-qnote'},el('b',{},L(head)),note?' · '+L(note):'',
           v.stats.p50!=null?el('span',{class:'meta'},' · '+T(`median ${fmt(v.stats.p50)} · p90 ${fmt(v.stats.p90)} ${unit} · total ${fmt(v.total)} ${unit} over ${fmt(v.prs)} PRs`,`trung vị ${fmt(v.stats.p50)} · p90 ${fmt(v.stats.p90)} ${unit} · tổng ${fmt(v.total)} ${unit} trên ${fmt(v.prs)} PR`)):null),
         histChart(v.hist,unit,`${what} · ${st.s==='merged'?T('PRs merged in the window','PR merge trong khung'):T('all PRs with a build in the window','mọi PR có build trong khung')}`));};
@@ -1040,85 +1051,98 @@ JS = r"""
     return {W:`${dstr(RG.a)} → ${dstr(RG.b)}`,days,gpu,cpu,retry,prs,commits};}
   let X=compute();window.R11X=X;   // ux_ui.py tabQ (the Question / Answer box) answers for the same range
   setTimeout(()=>dispatchEvent(new Event('r11range')),0);
-  function rangeBar(){const n=F.n,PRE=[['7','Last 7 d','7 ngày qua'],['14','Last 14 d','14 ngày qua'],['30','Last 30 d','30 ngày qua'],['all','All','Tất cả']];
+  // v2 (5.4): the GPU · CPU usage sub-tab has ONE controls bar: GPU / CPU switch + window, at the top of the tab.
+  // #r1130/cpu (old tab) opens it on CPU; the URL keeps the old #view/tab form.
+  let HW=/^#r1130\/cpu\b/.test(location.hash)?'cpu':'gpu';
+  {const s0=window.vizNav&&vizNav.state;if(s0&&s0.v==='r1130'&&s0.sub==='cpu')HW='cpu';}
+  const applyHW=()=>{const g=document.querySelector('section[data-r11="baseline"] .r11-gpu'),c=sec('cpu');if(g)g.classList.toggle('r11-hwoff',HW!=='gpu');if(c)c.classList.toggle('r11-hwoff',HW!=='cpu');
+    document.querySelectorAll('.r11-hw [data-k]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.k==='hw'+HW)));};
+  addEventListener('viewchange',e=>{const d=e.detail||{};if(d.v==='r1130'&&d.t==='baseline'&&d.sub){HW=d.sub==='cpu'?'cpu':'gpu';applyHW();}});
+  function rangeBar(withHw){const n=F.n,PRE=[['7','Last 7 d','7 ngày qua'],['14','Last 14 d','14 ngày qua'],['30','Last 30 d','30 ngày qua'],['all','All','Tất cả']];
     const set=(a,b,p)=>{RG.a=Math.max(0,Math.min(a,n-1));RG.b=Math.max(RG.a,Math.min(b,n-1));RG.p=p;X=compute();renderRange();
       try{localStorage.setItem('r11range',JSON.stringify({p,a:dstr(RG.a),b:dstr(RG.b)}));}catch(_){}};
     const btn=([k,en,vi])=>el('button',{type:'button',class:'r11-rp'+(RG.p===k?' on':''),'aria-pressed':String(RG.p===k),'data-k':'p'+k,onclick:()=>set(k==='all'?0:n-(+k),n-1,k)},T(en,vi));
     const inp=(k,v,lab,fn)=>el('input',{type:'date',class:'r11-date','data-k':k,min:F.d0,max:dstr(n-1),value:dstr(v),'aria-label':lab,
       onchange:e=>{const i=dix(e.target.value);if(!isNaN(i))fn(i);}});
-    return el('div',{class:'r11-range',role:'group','aria-label':T('Time range for this tab','Khoảng thời gian của tab này')},
-      el('span',{class:'r11-swg'},PRE.map(btn)),
+    const hwb=(k,lab)=>el('button',{type:'button','aria-pressed':String(HW===k),'data-k':'hw'+k,onclick:()=>{HW=k;applyHW();}},lab);
+    return el('div',{class:'r11-range rd-ctl',role:'group','aria-label':withHw?T('Controls for this tab','Điều khiển của tab này'):T('Time range for this tab','Khoảng thời gian của tab này')},
+      withHw?el('span',{class:'rd-seg r11-hw',role:'group','aria-label':T('Hardware','Phần cứng')},hwb('gpu','GPU · Buildkite'),hwb('cpu','CPU · GitHub Actions')):null,
+      el('span',{class:'rd-seg'},PRE.map(btn)),
       el('span',{class:'r11-dates'},inp('from',RG.a,T('From (UTC day)','Từ (ngày UTC)'),i=>set(i,Math.max(i,RG.b),'custom')),' – ',
         inp('to',RG.b,T('To (UTC day, included)','Đến (ngày UTC, tính cả ngày này)'),i=>set(Math.min(RG.a,i),i,'custom'))),
-      el('span',{class:'r11-rtxt'},el('b',{},X.W),` · ${T(`${X.days} ${X.days===1?'day':'days'}`,`${X.days} ngày`)} · `,
-        el('span',{class:'meta'},T(`data ${F.d0} → ${dstr(n-1)} (UTC)`,`dữ liệu ${F.d0} → ${dstr(n-1)} (UTC)`))));}
+      el('span',{class:'sp'}),
+      el('span',{class:'r11-rtxt meta'},el('b',{},X.W),` · ${T(`${X.days} ${X.days===1?'day':'days'}`,`${X.days} ngày`)} · `,
+        T(`data ${F.d0} → ${dstr(n-1)} (UTC)`,`dữ liệu ${F.d0} → ${dstr(n-1)} (UTC)`)));}
   function renderRange(){const a=document.activeElement,k=a&&a.dataset?a.dataset.k:null,sc=a&&a.closest?a.closest('section[data-r11]'):null;
     rBaseline();rCpu();rRetry();rPrs();window.R11X=X;dispatchEvent(new Event('r11range'));
     if(k&&sc){const t=sc.querySelector(`.r11-range [data-k="${k}"]`);if(t)t.focus();}}
 
-  // ================= 1 · GPU baseline
-  function rBaseline(){const s=sec('baseline');if(!s)return;const W=X.W,G=X.gpu,MP=G.pipes['k3-multiprocess-test'],U=G.pipes['k3-unit-tests'];
-    s.replaceChildren(el('a',{class:'tr-btn sm r11-ext','data-ev':'',href:'https://opendataio.github.io/lmcache-community-insights/',target:'_blank',rel:'noopener'},T('Community insights dashboard ↗','Dashboard community insights ↗')),head('1','GPU usage','Tiêu thụ GPU',
-      `Synced range ${W} (${X.days} days, UTC, by build creation). Buildkite PR builds of the two required GPU checks: ${fmt(MP.builds)} MP builds and ${fmt(U.builds)} unit-test builds for ${fmt(G.prs)} PRs.`,
-      `Khoảng đồng bộ ${W} (${X.days} ngày, UTC, theo lúc tạo build). Build PR trên Buildkite của hai check GPU bắt buộc: ${fmt(MP.builds)} build MP và ${fmt(U.builds)} build unit test cho ${fmt(G.prs)} PR.`));
-    s.append(rangeBar());
-    s.append(el('div',{class:'ops-kpis'},
-      tile(G.gpu_h,'GPU-h',T(`PR GPU time, ${X.days} d`,`GPU của PR, ${X.days} ngày`),T(`${fmt(G.gpu_h_day)} GPU-h per day · MP + unit`,`${fmt(G.gpu_h_day)} GPU-giờ mỗi ngày · MP + unit`)),
-      ctile((G.views||{}).merged?G.views.merged.stats:G.gpu_pr,'GPU-h',T('GPU per merged PR, until merge','GPU mỗi PR đã merge, tới khi merge'),
-        T('run time only','chỉ thời gian chạy')),
-      (G.wait_views||{}).merged?ctile(G.wait_views.merged.stats,'h',T('Queue time per merged PR, until merge','Thời gian chờ queue mỗi PR đã merge, tới khi merge'),
-        T('wall-clock hours','giờ thật')):null,
-      tile(G.cancel_gpu_h,'GPU-h',T('Cancelled jobs','Job bị huỷ'),T('not counted as retries','không tính là retry'))));
-    const P=[MP,U],row=(lab,fn)=>el('tr',{},el('td',{},lab),...P.map(p=>el('td',{class:'r'},fn(p))));
+  // ================= GPU · CPU usage (v2, REDESIGN_SPEC.md 5.4): page head + one controls bar + one KPI strip per hardware
+  function rBaseline(){const s=sec('baseline');if(!s)return;const G=X.gpu,C=X.cpu,MP=G.pipes['k3-multiprocess-test'],U=G.pipes['k3-unit-tests'];
+    s.classList.add('r11-bare');
+    const ext=el('a',{class:'rd-btn sm r11-ext','data-ev':'',href:'https://opendataio.github.io/lmcache-community-insights/',target:'_blank',rel:'noopener'},T('Community insights dashboard ↗','Dashboard community insights ↗'));
+    s.replaceChildren(pageHead(T('GPU · CPU usage','Tiêu thụ GPU · CPU'),
+      T(`GPU ${fmt(G.gpu_h)} GPU-h for ${fmt(G.prs)} PRs · CPU ${fmt(C.job_h)} job-h for ${fmt(C.prs)} PRs, in ${X.days} days.`,`GPU ${fmt(G.gpu_h)} GPU-h cho ${fmt(G.prs)} PR · CPU ${fmt(C.job_h)} giờ job cho ${fmt(C.prs)} PR, trong ${X.days} ngày.`),ext));
+    s.append(rangeBar(true));
+    const P=[MP,U],row=(lab,fn)=>el('tr',{},el('td',{},lab),...P.map(p=>el('td',{class:'num'},fn(p))));
     const pr=o=>o&&o.p50!=null?`${fmt(o.p50)} · p90 ${fmt(o.p90)}`:'—';
-    s.append(el('h3',{},T('Per pipeline','Theo pipeline')),table([[T('Metric (median · p90)','Metric (trung vị · p90)')],...P.map(p=>[L(p.name),'r'])],[
-      row(T('PR builds','Build PR'),p=>fmt(p.builds)),
-      row(T('GPU-hours','GPU-giờ'),p=>fmt(p.gpu_h)),
-      row(T('Builds per PR','Số build mỗi PR'),p=>pr(p.builds_pr)),
-      row(T('Job run, min','Job chạy, phút'),p=>pr(p.job_exec)),
-      row(T('Job queue, min','Job chờ queue, phút'),p=>pr(p.job_queue)),
-      row(T('Passed build, created → finished, min','Build pass, tạo → xong, phút'),p=>pr(p.build_e2e)),
-      row(T('Passed build, started → finished, min','Build pass, bắt đầu → xong, phút'),p=>pr(p.build_run)),
-      row(T('First-try job failure rate','Tỉ lệ job fail lần đầu'),p=>p.first_fail_pct==null?'—':p.first_fail_pct+'%')]));
-    s.append(el('h3',{style:'margin-top:14px'},T('PR GPU-hours per day','GPU-giờ của PR theo ngày')),dailyChart(G.series,'GPU-h',T('first try','lần chạy đầu'),T('retried attempts','lần chạy bị retry')));
-    s.append(el('h3',{style:'margin-top:14px'},T('What one PR costs until it merges','Một PR tốn bao nhiêu tới khi merge')),
-      el('h4',{},T('a · Run time (GPU used)','a · Thời gian chạy (GPU đã dùng)')),
-      costChart(G.views,'GPU-h',T('GPU-hours per PR, run time','GPU-giờ mỗi PR, thời gian chạy'),['Run time','Thời gian chạy'],null),
-      el('h4',{},T('b · Queue time (how long the PR waits for an agent)','b · Thời gian chờ queue (PR chờ agent bao lâu)')),
-      costChart(G.wait_views,'h',T('Hours per PR with a job waiting for an agent','Số giờ mỗi PR có job chờ agent'),['Queue time','Thời gian chờ queue'],null));
-    s.append(defs());}
+    const body=el('div',{class:'r11-gpu'},el('h3',{class:'r11-sr'},T('GPU usage · Buildkite','Tiêu thụ GPU · Buildkite')),
+      el('div',{class:'rd-kpis'},
+        kpi(T('PR GPU time','GPU của PR'),'d',G.gpu_h,'GPU-h',[el('b',{},fmt(G.gpu_h_day)),T(' GPU-h per day · MP + unit',' GPU-h mỗi ngày · MP + unit')]),
+        kp90((G.views||{}).merged?G.views.merged.stats:G.gpu_pr,'GPU-h',T('GPU per merged PR','GPU mỗi PR đã merge'),'d',T('run time until merge','thời gian chạy tới khi merge')),
+        (G.wait_views||{}).merged?kp90(G.wait_views.merged.stats,'h',T('Queue per merged PR','Chờ queue mỗi PR đã merge'),'m',T('wall-clock hours','giờ thật')):null,
+        kpi(T('Cancelled jobs','Job bị huỷ'),'d',G.cancel_gpu_h,'GPU-h',T('not counted as retries','không tính là retry'))),
+      panel(T('PR GPU-hours per day','GPU-giờ của PR theo ngày'),T('first try and retried attempts, UTC days','lần chạy đầu và lần chạy bị retry, theo ngày UTC'),null,
+        dailyChart(G.series,'GPU-h',T('first try','lần chạy đầu'),T('retried attempts','lần chạy bị retry'))),
+      el('div',{class:'rd-panel'},el('div',{class:'hd'},el('h3',{},T('Per pipeline','Theo pipeline')),
+          el('span',{class:'meta'},T(`Buildkite PR builds of the two required GPU checks, by build creation: ${fmt(MP.builds)} MP and ${fmt(U.builds)} unit-test builds`,`Build PR trên Buildkite của hai check GPU bắt buộc, theo lúc tạo build: ${fmt(MP.builds)} build MP và ${fmt(U.builds)} build unit test`))),
+        el('div',{class:'bd tbl'},rdTable([[T('Metric (median · p90)','Metric (trung vị · p90)')],...P.map(p=>[L(p.name),'r'])],[
+          row(T('PR builds','Build PR'),p=>fmt(p.builds)),
+          row(T('GPU-hours','GPU-giờ'),p=>fmt(p.gpu_h)),
+          row(T('Builds per PR','Số build mỗi PR'),p=>pr(p.builds_pr)),
+          row(T('Job run, min','Job chạy, phút'),p=>pr(p.job_exec)),
+          row(T('Job queue, min','Job chờ queue, phút'),p=>pr(p.job_queue)),
+          row(T('Passed build, created → finished, min','Build pass, tạo → xong, phút'),p=>pr(p.build_e2e)),
+          row(T('Passed build, started → finished, min','Build pass, bắt đầu → xong, phút'),p=>pr(p.build_run)),
+          row(T('First-try job failure rate','Tỉ lệ job fail lần đầu'),p=>p.first_fail_pct==null?'—':p.first_fail_pct+'%')]))),
+      panel(T('What one PR costs until it merges','Một PR tốn bao nhiêu tới khi merge'),null,null,
+        el('div',{class:'label-caps r11-sh'},T('Run time (GPU used)','Thời gian chạy (GPU đã dùng)')),
+        costChart(G.views,'GPU-h',T('GPU-hours per PR, run time','GPU-giờ mỗi PR, thời gian chạy'),['Run time','Thời gian chạy'],null),
+        el('div',{class:'label-caps r11-sh'},T('Queue time (how long the PR waits for an agent)','Thời gian chờ queue (PR chờ agent bao lâu)')),
+        costChart(G.wait_views,'h',T('Hours per PR with a job waiting for an agent','Số giờ mỗi PR có job chờ agent'),['Queue time','Thời gian chờ queue'],null)),
+      defs());
+    s.append(body);applyHW();}
 
-  // ================= 2 · CPU baseline
-  function rCpu(){const s=sec('cpu');if(!s)return;const W=X.W,C=X.cpu;
-    s.replaceChildren(head('2','CPU usage','Tiêu thụ CPU',
-      `Synced range ${W} (${X.days} days). GitHub Actions jobs on PR commits (one job = one CPU runner): ${fmt(C.jobs)} job attempts in ${fmt(C.runs)} workflow runs for ${fmt(C.prs)} PRs. Skipped jobs are left out.`,
-      `Khoảng đồng bộ ${W} (${X.days} ngày). Job GitHub Actions trên commit của PR (một job = một runner CPU): ${fmt(C.jobs)} lần chạy job trong ${fmt(C.runs)} workflow run cho ${fmt(C.prs)} PR. Bỏ các job bị skip.`));
-    s.append(rangeBar());
-    s.append(el('div',{class:'ops-kpis'},
-      tile(C.job_h,'job-h',T(`CPU time, ${X.days} d`,`CPU, ${X.days} ngày`),T(`${fmt(C.job_h_day)} job-h per day`,`${fmt(C.job_h_day)} giờ job mỗi ngày`)),
-      ctile((C.views||{}).merged?C.views.merged.stats:C.job_pr,'job-h',T('CPU per merged PR, until merge','CPU mỗi PR đã merge, tới khi merge'),
-        T('run time only','chỉ thời gian chạy')),
-      (C.wait_views||{}).merged?ctile(C.wait_views.merged.stats,'h',T('Queue time per merged PR, until merge','Thời gian chờ queue mỗi PR đã merge, tới khi merge'),
-        T('wall-clock hours','giờ thật')):null,
-      mtile(C.runs_pr,'',T('Workflow runs per PR','Workflow run mỗi PR')),
-      mtile(C.pushes_pr,'',T('Pushes per PR','Push mỗi PR')),
-      mtile(C.exec_cq,T('min','phút'),T('Check code quality: run','Check code quality: chạy')),
-      C.queue_cq?mtile(C.queue_cq,T('min','phút'),T('Check code quality: wait for a runner','Check code quality: chờ runner'))
-        :mtile(C.delay_cq,T('min','phút'),T('Check code quality: wait to start','Check code quality: chờ bắt đầu')),
-      tile(C.rerun_h,'job-h',T('Re-runs','Chạy lại'),T(`${C.rerun_share}% of CPU · ${fmt(C.rerun_jobs)} job attempts`,`${C.rerun_share}% CPU · ${fmt(C.rerun_jobs)} lần chạy job`),C.rerun_share>5?'warn':'')));
-    s.append(el('h3',{},T('CPU job-hours per day','Giờ job CPU theo ngày')),dailyChart(C.series,'job-h',T('first attempt','lần chạy đầu'),T('re-run attempts','lần chạy lại')));
+  // ================= CPU usage: shown under the same controls bar when the switch is on CPU
+  function rCpu(){const s=sec('cpu');if(!s)return;const C=X.cpu;
+    s.classList.add('r11-bare');
     const WF=C.workflows.slice(0,10),HQ=!!C.queue_all,qd=w=>HQ&&w.queue?w.queue:w.delay;
-    s.append(el('h3',{style:'margin-top:14px'},T('CPU job-hours by workflow (top 10)','Giờ job CPU theo workflow (10 đầu)')),
-      rankBars(WF,{val:w=>w.job_h,lab:w=>w.name,col:()=>C1,fmtv:w=>`${fmt(w.job_h)} h · ${w.share}%`,detail:w=>HQ?T(`median run ${h1(w.exec.p50)} min · median runner queue ${h1(qd(w).p50)} min`,`trung vị chạy ${h1(w.exec.p50)} phút · trung vị chờ runner ${h1(qd(w).p50)} phút`):T(`median run ${h1(w.exec.p50)} min · median start delay ${h1(w.delay.p50)} min`,`trung vị chạy ${h1(w.exec.p50)} phút · trung vị trễ bắt đầu ${h1(w.delay.p50)} phút`)}),
-      tableView([['Workflow'],[T('Job-h','Giờ job'),'r'],['%','r'],[T('Runs','Run'),'r'],[T('Jobs','Job'),'r'],[T('Run time, min (median · p90)','Chạy, phút (trung vị · p90)'),'r'],HQ?[T('Runner queue, min (median · p90)','Chờ runner, phút (trung vị · p90)'),'r']:[T('Start delay, min (median · p90)','Trễ bắt đầu, phút (trung vị · p90)'),'r'],[T('Re-run jobs','Job chạy lại'),'r']],
-        C.workflows.map(w=>[w.name,fmt(w.job_h),w.share+'%',fmt(w.runs),fmt(w.jobs),`${h1(w.exec.p50)} · p90 ${h1(w.exec.p90)}`,`${h1(qd(w).p50)} · p90 ${h1(qd(w).p90)}`,w.rerun])));
-    s.append(el('h3',{style:'margin-top:14px'},T('What one PR costs in CPU until it merges','Một PR tốn bao nhiêu CPU tới khi merge')),
-      el('h4',{},T('a · Run time (CPU used)','a · Thời gian chạy (CPU đã dùng)')),
-      costChart(C.views,'job-h',T('CPU job-hours per PR, run time (GitHub Actions jobs on the PR commits)','Giờ job CPU mỗi PR, thời gian chạy (job GitHub Actions trên commit của PR)'),['Run time','Thời gian chạy'],null),
-      el('h4',{},T('b · Queue time (how long the PR waits for a runner)','b · Thời gian chờ queue (PR chờ runner bao lâu)')),
-      C.wait_views?costChart(C.wait_views,'h',T('Hours per PR with a job waiting for a runner','Số giờ mỗi PR có job chờ runner'),['Queue time','Thời gian chờ queue'],null)
-        :el('p',{class:'meta'},T(`Runner queue data not fetched yet (${fmt((C.queue_cov||{}).runs_fetched||0)} of ${fmt((C.queue_cov||{}).runs||0)} workflow runs). Run etl.py update --source gh_run_jobs.`,`Chưa lấy đủ dữ liệu chờ runner (${fmt((C.queue_cov||{}).runs_fetched||0)} trên ${fmt((C.queue_cov||{}).runs||0)} workflow run). Chạy etl.py update --source gh_run_jobs.`)));
-    s.append(defs());}
+    s.replaceChildren(el('h2',{class:'r11-sr'},T('CPU usage · GitHub Actions','Tiêu thụ CPU · GitHub Actions')),
+      el('div',{class:'rd-kpis c4'},
+        kpi(T('CPU time','Thời gian CPU'),'m',C.job_h,'job-h',[el('b',{},fmt(C.job_h_day)),T(' job-h per day',' giờ job mỗi ngày')]),
+        kp90((C.views||{}).merged?C.views.merged.stats:C.job_pr,'job-h',T('CPU per merged PR','CPU mỗi PR đã merge'),'m',T('run time until merge','thời gian chạy tới khi merge')),
+        (C.wait_views||{}).merged?kp90(C.wait_views.merged.stats,'h',T('Queue per merged PR','Chờ queue mỗi PR đã merge'),'m',T('wall-clock hours','giờ thật')):null,
+        kpi(T('Re-runs','Chạy lại'),'m',C.rerun_h,'job-h',[C.rerun_share>5?el('span',{class:'rd-chip attn'},T('above 5%','trên 5%')):null,C.rerun_share>5?' ':null,
+          T(`${C.rerun_share}% of CPU · ${fmt(C.rerun_jobs)} job attempts`,`${C.rerun_share}% CPU · ${fmt(C.rerun_jobs)} lần chạy job`)]),
+        kp50(C.runs_pr,'',T('Workflow runs per PR','Workflow run mỗi PR'),'m'),
+        kp50(C.pushes_pr,'',T('Pushes per PR','Push mỗi PR'),'m'),
+        kp50(C.exec_cq,T('min','phút'),T('Code quality: run','Code quality: chạy'),'m'),
+        C.queue_cq?kp50(C.queue_cq,T('min','phút'),T('Code quality: wait for a runner','Code quality: chờ runner'),'m')
+          :kp50(C.delay_cq,T('min','phút'),T('Code quality: wait to start','Code quality: chờ bắt đầu'),'m')),
+      panel(T('CPU job-hours per day','Giờ job CPU theo ngày'),T(`GitHub Actions jobs on PR commits (one job = one CPU runner): ${fmt(C.jobs)} job attempts in ${fmt(C.runs)} runs; skipped jobs left out`,`Job GitHub Actions trên commit của PR (một job = một runner CPU): ${fmt(C.jobs)} lần chạy job trong ${fmt(C.runs)} run; bỏ job bị skip`),null,
+        dailyChart(C.series,'job-h',T('first attempt','lần chạy đầu'),T('re-run attempts','lần chạy lại'))),
+      panel(T('CPU job-hours by workflow','Giờ job CPU theo workflow'),T('top 10','10 đầu'),null,
+        rankBars(WF,{val:w=>w.job_h,lab:w=>w.name,col:()=>C1,fmtv:w=>`${fmt(w.job_h)} h · ${w.share}%`,detail:w=>HQ?T(`median run ${h1(w.exec.p50)} min · median runner queue ${h1(qd(w).p50)} min`,`trung vị chạy ${h1(w.exec.p50)} phút · trung vị chờ runner ${h1(qd(w).p50)} phút`):T(`median run ${h1(w.exec.p50)} min · median start delay ${h1(w.delay.p50)} min`,`trung vị chạy ${h1(w.exec.p50)} phút · trung vị trễ bắt đầu ${h1(w.delay.p50)} phút`)}),
+        tableView([['Workflow'],[T('Job-h','Giờ job'),'r'],['%','r'],[T('Runs','Run'),'r'],[T('Jobs','Job'),'r'],[T('Run time, min (median · p90)','Chạy, phút (trung vị · p90)'),'r'],HQ?[T('Runner queue, min (median · p90)','Chờ runner, phút (trung vị · p90)'),'r']:[T('Start delay, min (median · p90)','Trễ bắt đầu, phút (trung vị · p90)'),'r'],[T('Re-run jobs','Job chạy lại'),'r']],
+          C.workflows.map(w=>[w.name,fmt(w.job_h),w.share+'%',fmt(w.runs),fmt(w.jobs),`${h1(w.exec.p50)} · p90 ${h1(w.exec.p90)}`,`${h1(qd(w).p50)} · p90 ${h1(qd(w).p90)}`,w.rerun]))),
+      panel(T('What one PR costs in CPU until it merges','Một PR tốn bao nhiêu CPU tới khi merge'),null,null,
+        el('div',{class:'label-caps r11-sh'},T('Run time (CPU used)','Thời gian chạy (CPU đã dùng)')),
+        costChart(C.views,'job-h',T('CPU job-hours per PR, run time (GitHub Actions jobs on the PR commits)','Giờ job CPU mỗi PR, thời gian chạy (job GitHub Actions trên commit của PR)'),['Run time','Thời gian chạy'],null),
+        el('div',{class:'label-caps r11-sh'},T('Queue time (how long the PR waits for a runner)','Thời gian chờ queue (PR chờ runner bao lâu)')),
+        C.wait_views?costChart(C.wait_views,'h',T('Hours per PR with a job waiting for a runner','Số giờ mỗi PR có job chờ runner'),['Queue time','Thời gian chờ queue'],null)
+          :el('p',{class:'meta'},T(`Runner queue data not fetched yet (${fmt((C.queue_cov||{}).runs_fetched||0)} of ${fmt((C.queue_cov||{}).runs||0)} workflow runs). Run etl.py update --source gh_run_jobs.`,`Chưa lấy đủ dữ liệu chờ runner (${fmt((C.queue_cov||{}).runs_fetched||0)} trên ${fmt((C.queue_cov||{}).runs||0)} workflow run). Chạy etl.py update --source gh_run_jobs.`))),
+      defs());
+    applyHW();}
 
   // ================= 3 · Time to green + merges
   function rGreen(){const s=sec('green');if(!s)return;const G=D.ttg,M=D.merges;
@@ -1314,13 +1338,13 @@ CSS = r"""
 .r11-svg{width:100%;height:auto;display:block;overflow:visible}
 .r11-grid{stroke:var(--grid);stroke-width:1}
 .r11-rule{stroke:var(--text-muted);stroke-width:1;stroke-dasharray:3 3}
-.r11-ax{font-size:11px;fill:var(--text-muted);font-variant-numeric:tabular-nums}
+.r11-ax{font-size:12px;fill:var(--text-3);font-variant-numeric:tabular-nums}
 .r11-rl{fill:var(--text-secondary);font-weight:600}
 .r11-lab{font-size:12px;fill:var(--text-primary)}
 .r11-val{font-size:11.5px;fill:var(--text-secondary);font-variant-numeric:tabular-nums}
 .r11-col.on path,.r11-col.on circle{filter:brightness(1.12)}
 .r11-col rect:focus{outline:none}.r11-col rect:focus-visible{stroke:var(--text-muted);stroke-width:1}
-.r11-leg{display:flex;flex-wrap:wrap;gap:14px;font-size:12px;color:var(--text-secondary);margin:4px 0 6px}
+.r11-leg{display:flex;flex-wrap:wrap;gap:14px;font-size:var(--fs-label);color:var(--text-2);margin:4px 0 6px}
 .r11-leg span{display:inline-flex;align-items:center;gap:6px}.r11-leg i{width:10px;height:10px;border-radius:3px;display:inline-block}
 .r11-tv{margin-top:6px;font-size:12px}.r11-tv summary{cursor:pointer;color:var(--text-secondary)}
 .r11-tip{position:fixed;z-index:50;display:none;pointer-events:none;background:var(--surface-1);border:1px solid var(--border);border-radius:8px;padding:6px 9px;font-size:12px;box-shadow:0 4px 14px rgba(0,0,0,.18);max-width:300px}
@@ -1350,11 +1374,6 @@ CSS = r"""
 .r11-meter{height:4px;border-radius:2px;background:color-mix(in srgb, var(--series-1) 25%, var(--surface-1));margin:3px 0 1px;overflow:hidden}
 .r11-meter i{display:block;height:100%;border-radius:2px;background:var(--series-1)}
 .r11-sws{display:flex;flex-wrap:wrap;gap:8px 12px;margin:4px 0 8px}
-.r11-swg{display:inline-flex;background:var(--surface-2);border-radius:9px;padding:3px;gap:2px}
-.r11-sw{all:unset;cursor:pointer;font-size:12px;font-weight:600;padding:4px 10px;border-radius:7px;color:var(--text-secondary)}
-.r11-sw:hover{color:var(--text-primary)}
-.r11-sw.on{background:var(--surface-1);color:var(--text-primary);box-shadow:0 0 0 1px var(--border)}
-.r11-sw:focus-visible{outline:2px solid var(--series-1)}
 .r11-qnote{font-size:12.5px;color:var(--text-secondary);border-left:3px solid var(--border);padding:4px 10px;margin:0 0 6px;border-radius:2px}
 .r11-qnote b{color:var(--text-primary)}
 .r11-qnote.on{border-left-color:var(--warning);background:color-mix(in oklab,var(--warning) 12%,transparent)}
@@ -1362,14 +1381,21 @@ CSS = r"""
 .r11-p90t{fill:var(--text-primary);font-weight:700}
 .r11-nr{display:inline-block;margin-left:6px;font-size:11px;font-weight:650;padding:0 6px;border-radius:5px;border:1px solid var(--critical);color:var(--crit-text)}
 .r11-ext{float:right;margin:2px 0 0 12px}
-.r11-range{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;margin:2px 0 12px;padding:8px 10px;border:1px solid var(--border);border-radius:10px;background:var(--surface-1);font-size:13px}
 .r11-dates{display:inline-flex;flex-wrap:wrap;align-items:center;gap:6px;color:var(--text-secondary)}
 .r11-date{padding:3px 6px;border:1px solid var(--border);border-radius:6px;background:var(--surface-1);color:var(--text-primary);font:inherit;min-width:0;max-width:150px}
 .r11-date:focus-visible{outline:2px solid var(--series-1)}
-.r11-rp{all:unset;cursor:pointer;font-size:12px;font-weight:600;padding:4px 10px;border-radius:7px;color:var(--text-secondary)}
-.r11-rp:hover{color:var(--text-primary)}.r11-rp.on{background:var(--surface-1);color:var(--text-primary);box-shadow:0 0 0 1px var(--border)}
-.r11-rp:focus-visible{outline:2px solid var(--series-1)}
-.r11-rtxt{color:var(--text-secondary);min-width:0}.r11-rtxt b{color:var(--text-primary);font-variant-numeric:tabular-nums}
+.r11-range{margin:0 0 16px}
+.r11-rtxt b{color:var(--text-1);font-variant-numeric:tabular-nums}
+/* v2 (REDESIGN_SPEC.md 5.4): the GPU · CPU usage sections are one page (no card around them), the switch hides one side */
+.viz-root section.card.r11.r11-bare{background:none;border:0;box-shadow:none;padding:0;overflow:visible}
+body:not([data-all="1"]) .r11-hwoff{display:none!important}
+.r11-sr{position:absolute!important;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.r11-ph{margin:0 0 4px}.r11-pht{display:flex;align-items:center;flex-wrap:wrap;gap:8px 12px}.r11-pht h2{margin:0;font:600 var(--fs-title,20px)/28px var(--font)}
+.r11-pht .r11-ext{float:none;margin:0 0 0 auto}
+section[data-r11="baseline"] .ux-costhome{display:none}
+.r11-bare .rd-panel{margin:0 0 20px}.r11-bare .rd-panel>.hd{flex-wrap:wrap;row-gap:2px}
+.r11-sh{margin:4px 0 6px}.r11-sh~.r11-sh{margin-top:18px}
+.r11-sws .rd-seg button.r11-sw{font-size:var(--fs-label)}
 /* R1130:CSS:END */
 """
 

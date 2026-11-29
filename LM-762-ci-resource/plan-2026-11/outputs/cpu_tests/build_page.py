@@ -424,6 +424,16 @@ page = put(page, "<!-- CPU-TESTS:START -->", "<!-- CPU-TESTS:END -->", HTML, "<!
 page = put(page, "<!-- CPU-TESTS:JS:START -->", "<!-- CPU-TESTS:JS:END -->", JS.replace("__DATA__", DATA), "</body>")
 open(PAGE, "w", encoding="utf-8").write(page)
 print("page bytes", len(page.encode("utf-8")))
+# release_desk.json (ops-app/backend/export_page_data.py) carries the ONE release gate (release_gate.py) to build_ops_tabs,
+# build_today and build_desk. Refresh it once, before any builder reads it, so no tab shows an older verdict than another.
+import subprocess  # noqa: E402
+_EXPORT = _Path(__file__).resolve().parents[3] / "ops-app" / "backend" / "export_page_data.py"
+if _EXPORT.exists() and (_EXPORT.parents[1] / "data" / "ops.db").exists():
+    _r = subprocess.run([sys.executable, "-X", "utf8", str(_EXPORT)], cwd=str(_EXPORT.parent), capture_output=True, text=True,
+                        encoding="utf-8", errors="replace")
+    if _r.returncode:
+        raise SystemExit("build_page: export_page_data.py failed, so no verdict can be built:\n" + (_r.stderr or _r.stdout)[-600:])
+    print("gate export:", ((_r.stdout or "").strip().splitlines() or ["ok"])[-1][:120])
 import build_nav  # noqa: E402
 build_nav.main()
 import build_gates  # noqa: E402

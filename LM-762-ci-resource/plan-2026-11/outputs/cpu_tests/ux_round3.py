@@ -4,7 +4,8 @@ loaded in an iframe of exact size (1440 x 900) so the viewport is the real one.
   python -X utf8 ux_round3.py            # exit 1 on any failure
 
 Checks (plan-2026-11/outputs/expert_review/round3/A_visual.md, B_content.md, C_ia.md):
-  R3-1  #obs/today first viewport (1440 x 900, VI) holds <= 200 visible words
+  R3-1  #obs/today first viewport (1440 x 900) holds <= 200 visible words in EN and <= 250 in VI
+        (owner decision 2026-11-29: Vietnamese runs about 25 % longer than English for the same content)
   R3-2  header + nav take <= 22 % of the first viewport (1440 x 900)
   R3-3  no data-age chip is green or red (class ok / fail) on the Management tabs
   R3-4  help text is off by default and then hides the section subtitles (p.sub)
@@ -112,7 +113,7 @@ def main():
         res[cid] = ("PASS" if ok else "FAIL", info)
         if not ok:
             fails.append(cid)
-    ck("R3-1", 0 < vi.get("words", 999) <= 200, f"Today first viewport words VI {vi.get('words')} / EN {en.get('words')} (viewport {vi.get('vw')}x{vi.get('vh')})")
+    ck("R3-1", 0 < en.get("words", 999) <= 200 and 0 < vi.get("words", 999) <= 250,f"Today first viewport words VI {vi.get('words')} / EN {en.get('words')} (viewport {vi.get('vw')}x{vi.get('vh')})")
     ck("R3-2", 0 < vi.get("chromePct", 99) <= 22 and 0 < en.get("chromePct", 99) <= 22,
        f"header + nav {vi.get('chromePx')} px = {vi.get('chromePct')} % (VI) / {en.get('chromePct')} % (EN)")
     bad = (vi.get("ageBad") or []) + (en.get("ageBad") or [])

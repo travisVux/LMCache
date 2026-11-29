@@ -563,6 +563,41 @@ def parse_prep(path):
 GATE_PIPES = ("k3-unit-tests", "k3-multiprocess-test")
 
 
+def desk_gate():
+    """The shared release gate (ops-app model.overview -> release_gate.py -> release_desk.json). build_page.py refreshes that
+    file before the builders run. None when it is missing: the Coming checklist then falls back to the snapshot view and says so."""
+    try:
+        with open(os.path.join(HERE, "release_desk.json"), encoding="utf-8") as f:
+            return ((json.load(f) or {}).get("overview") or {}).get("gate")
+    except (OSError, ValueError):
+        return None
+
+
+def dev_gate_checks(rows, fallback_red):
+    """The two dev rows of the RC checklist from the gate's per-pipeline rows. Red -> bad. No recent build or no build at all
+    -> warn, never ok (review 2026-11-27 P0-2). rows None -> the old snapshot-only view (labelled in the text)."""
+    def line(sel, en0, vi0):
+        rs = [r for r in rows if sel(r)]
+        red = [r["slug"] for r in rs if r["state"] == "red"]
+        unk = [r for r in rs if r["state"] in ("unknown", "no_data")]
+        age = lambda r: ("no build" if r["age_d"] is None else f"{r['age_d']:.0f} d old")  # noqa: E731
+        lvl = "bad" if red else ("warn" if unk else "ok")
+        en = en0 + (f": red on {', '.join(red)}" if red else "") + ((("; " if red else ": ") + f"no recent build for {', '.join(r['slug'] + ' (' + age(r) + ')' for r in unk)}") if unk else "")
+        vi = vi0 + (f": đỏ ở {', '.join(red)}" if red else "") + ((("; " if red else ": ") + f"không có build gần đây cho {', '.join(r['slug'] + ' (' + age(r) + ')' for r in unk)}") if unk else "")
+        return lvl, [en, vi]
+    if rows is None:
+        gr = [d["pipeline"] for d in fallback_red if d["pipeline"] in GATE_PIPES]
+        orr = [d["pipeline"] for d in fallback_red if d["pipeline"] not in GATE_PIPES]
+        return [("ok" if not gr else "bad", [f"Required checks green on dev ({', '.join(GATE_PIPES)})" + (f": red on {', '.join(gr)}" if gr else "") + " (snapshot view, no gate export)",
+                                          f"Check bắt buộc xanh trên dev ({', '.join(GATE_PIPES)})" + (f": đỏ ở {', '.join(gr)}" if gr else "") + " (chỉ theo snapshot, không có gate export)"]),
+                ("ok" if not orr else "warn", ["Other dev pipelines green" + (f": red on {', '.join(orr)}" if orr else ""),
+                                              "Pipeline dev khác xanh" + (f": đỏ ở {', '.join(orr)}" if orr else "")])]
+    req = [r["slug"] for r in rows if r["required"]]
+    oth = [r["slug"] for r in rows if not r["required"]]
+    return [line(lambda r: r["required"], f"Required checks green on dev ({', '.join(req)})", f"Check bắt buộc xanh trên dev ({', '.join(req)})"),
+            line(lambda r: not r["required"], f"Other dev gate pipelines green ({', '.join(oth)})", f"Pipeline gate dev khác xanh ({', '.join(oth)})")]
+
+
 def target_summary(coming, rm, ta, stable, prep):
     """Top card: what the target release contains and whether it is ready for an RC."""
     ver = "v" + rm["src"]["version"] if rm and rm["src"].get("version") else "next release"
@@ -581,8 +616,7 @@ def target_summary(coming, rm, ta, stable, prep):
     ob = [b for b in (prep or {}).get("blockers", []) if b["open"]]
     chk = [
         ("ok" if coming["scope"]["src"] == "git" else "warn", [f"Scope fixed by git: {stable} ({coming['scope'].get('tag_sha')})..origin/dev ({coming['scope'].get('head')})", f"Phạm vi cố định bằng git: {stable} ({coming['scope'].get('tag_sha')})..origin/dev ({coming['scope'].get('head')})"]),
-        ("ok" if not gate_red else "bad", [f"Required checks green on dev ({', '.join(GATE_PIPES)})" + (f": red on {', '.join(gate_red)}" if gate_red else ""), f"Check bắt buộc xanh trên dev ({', '.join(GATE_PIPES)})" + (f": đỏ ở {', '.join(gate_red)}" if gate_red else "")]),
-        ("ok" if not other_red else "warn", [f"Other dev pipelines green" + (f": red on {', '.join(other_red)}" if other_red else ""), f"Pipeline dev khác xanh" + (f": đỏ ở {', '.join(other_red)}" if other_red else "")]),
+        *dev_gate_checks(coming.get("dev_gate"), coming["dev_red"]),
         ("ok" if rm and not rm["n_missing_user"] else "warn" if rm else "bad", [f"Release notes cover user-facing PRs: {rm['n_user_listed']}/{rm['n_user']}" if rm else "No release-notes list yet", f"Release note có đủ PR người dùng thấy được: {rm['n_user_listed']}/{rm['n_user']}" if rm else "Chưa có danh sách release note"]),
         ("ok" if not brk else "bad", ["Breaking changes listed under 'Breaking changes'" + (f": check {', '.join('#' + str(n) for n in brk)}" if brk else ""), "Thay đổi không tương thích (breaking) nằm ở 'Breaking changes'" + (f": kiểm tra {', '.join('#' + str(n) for n in brk)}" if brk else "")]),
         ("ok" if not blocks else "bad", [f"No open Trace Agent 'blocks-release' finding" + (": " + "; ".join(f"#{x['num']} shipped in {x['tag']}, found {(x.get('run_at') or '')[:10]}: re-check if dev is still red" for x in blocks) if blocks else ""),
@@ -1586,9 +1620,12 @@ def analyze():
         fin = sorted((b for b in bs if b["state"] in ("passed", "failed")), key=lambda b: b["created_at"], reverse=True)
         if fin and fin[0]["state"] == "failed":
             dev_red.append(dict(pipeline=slug, build=fin[0]["number"], url=fin[0].get("web_url"), at=fin[0]["created_at"]))
+    GATE = desk_gate()
+    if GATE:   # the gate's rows win: the same red set as the Desk and the Today strip, with the age rule applied
+        dev_red = [dict(pipeline=r["slug"], build=r["number"], url=r["url"], at=r["as_of"]) for r in GATE["dev"] if r["state"] == "red"]
     coming = dict(stable=stable, merged=merged, by_type=collections.Counter(m["type"] for m in merged),
                   candidates=cand[:40], n_cand=len(cand), open_ci_fail=sum(1 for p in open_prs if p["sub"] == "ci_fail"),
-                  n_open=len(open_prs), dev_red=dev_red, roadmap=rm,
+                  n_open=len(open_prs), dev_red=dev_red, dev_gate=(GATE or {}).get("dev"), gate_src="gate" if GATE else "snapshot", roadmap=rm,
                   scope=dict(src="git" if sc else "snapshot", tag_sha=(sc or {}).get("tag_sha"), head=(sc or {}).get("head"),
                              end=(sc or {}).get("end"), shipped_tag=shipped_tag,
                              head_at=(sc or {}).get("head_at"), repo=(sc or {}).get("repo")))
@@ -2187,6 +2224,7 @@ HTML = r"""
 <section class="card ops" data-view="obs" data-tab="release" data-ops="ta-release"></section>
 <section class="card ops" data-view="obs" data-tab="trace" data-ops="ta-trace"></section>
 <section class="card ops" data-view="obs" data-tab="coming" data-ops="nr-ck"></section>
+<section class="card ops" data-view="obs" data-tab="coming" data-ops="nr-ev"></section>
 <section class="card ops" data-view="obs" data-tab="coming" data-ops="nr-scope"></section>
 <section class="card ops" data-view="obs" data-tab="coming" data-ops="nr-cp"></section>
 <section class="card ops" data-view="obs" data-tab="coming" data-ops="nr-fm"></section>
@@ -2271,6 +2309,32 @@ CSS = r"""
 .ops-fstep.hit{border-color:var(--warning)}
 .ops-fstep .t{font-size:12px;font-weight:650}.ops-fstep .v{font-size:18px;font-weight:700;margin:2px 0}
 .ops-farr{align-self:center;color:var(--text-muted);font-weight:700}
+/* v2 CI cost (REDESIGN_SPEC.md 5.4): neutral stage cards, state as a chip, real tables, goal filter */
+.oc-v2 .ops-flow{gap:8px;margin:4px 0 16px}
+.oc-v2 .ops-fstep{flex:1 1 200px;border:1px solid var(--border);border-radius:var(--r-box);padding:12px 14px;background:var(--surface-1);box-shadow:none}
+.oc-v2 .ops-fstep .oc-sh{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-bottom:4px}
+.oc-v2 .ops-fstep .t{font-size:var(--fs-body-sm);font-weight:600;color:var(--text-1)}
+.oc-v2 .ops-fstep .v{font:var(--fw-semibold) 22px/30px var(--font);font-variant-numeric:tabular-nums;white-space:nowrap;color:var(--text-1)}
+.oc-v2 .ops-fstep .meta{font-size:var(--fs-label);color:var(--text-3);line-height:var(--lh-label);margin-top:2px}
+.oc-v2 .ops-farr{color:var(--text-4)}
+.oc-v2 .oc-gh{margin:4px 0 6px}
+.oc-v2 .rd-goals{border:1px solid var(--border);border-left:1px solid var(--border);border-radius:var(--r-box);background:var(--surface-1);padding:10px 14px}
+.oc-v2 .rd-goals summary{cursor:pointer}
+.oc-v2 .rd-goals .ops-rule{border-left:0;background:var(--surface-2);border-radius:var(--r-ctl)}
+.oc-v2 .rd-goals-age{margin-top:8px;color:var(--text-2)}
+.oc-v2 h3.oc-stage{display:flex;align-items:center;flex-wrap:wrap;gap:6px 8px;margin:20px 0 4px;font:var(--fw-semibold) var(--fs-heading)/var(--lh-heading) var(--font)}
+.oc-v2 h3.oc-stage .meta{font-weight:400;font-size:var(--fs-body-sm);color:var(--text-3)}
+.oc-v2 .oc-ctl{margin-bottom:8px}
+.oc-v2 .oc-t td.oc-chg{min-width:220px}.oc-v2 .oc-t td.oc-ev{min-width:280px}.oc-v2 .oc-t td.oc-gain{min-width:150px}.oc-v2 .oc-t td.oc-state{min-width:180px}
+.oc-v2 .oc-t .ttl{font-weight:600;color:var(--text-1)}
+.oc-v2 .oc-tags{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-top:6px}
+.oc-v2 .oc-pri{height:20px;font-size:var(--fs-label)!important;font-weight:500!important}
+.oc-v2 .oc-guard{color:var(--text-2);border-left:2px solid var(--border-strong);padding-left:6px}
+.oc-v2 .ops-empty{border-style:solid;border-color:var(--divider);color:var(--text-3)}
+.viz-root section.card.rd-costhead{background:none;border:0;box-shadow:none;padding:0;overflow:visible}
+.rd-costhead h2{margin:0 0 2px}
+.oc-v2 .ops-fstep .v .unit{margin-left:6px;font-size:var(--fs-body-sm)}
+@media (max-width:760px){.oc-v2 .ops-farr{display:none}.oc-v2 .ops-fstep{flex-basis:100%}}
 tr.ops-flash td{background:color-mix(in oklab,var(--warning) 25%,transparent)!important;transition:background .4s}
 .ops-cells td{vertical-align:top;min-width:200px}
 .ops-sol{display:block;font-size:12px;margin:2px 0;padding-left:6px;border-left:3px solid var(--border);color:var(--text-primary);text-decoration:none}
@@ -2315,25 +2379,59 @@ tr.ops-flash td{background:color-mix(in oklab,var(--warning) 25%,transparent)!im
 .rv-tanote{font-size:12.5px;color:var(--text-secondary);border-left:3px solid var(--series-2);padding:4px 8px;margin:4px 0 8px}
 .rv-tanote.warn{border-left-color:var(--warning)}
 /* Next release cockpit (3A–3E, next_release.js) — same tokens as the ops cards */
-section[data-ops="nr-ck"]{border:2px solid var(--series-1)}
-.nr-phases{list-style:none;margin:4px 0 14px;padding:0;display:grid;grid-template-columns:repeat(7,minmax(120px,1fr));gap:6px;overflow-x:auto}
-.nr-ph{all:unset;box-sizing:border-box;cursor:pointer;width:100%;height:100%;display:flex;flex-direction:column;gap:2px;border:1px solid var(--border);border-radius:10px;padding:8px 10px;background:var(--surface-1)}
-.nr-ph b{font-size:13px;color:var(--text-primary)}.nr-pn,.nr-ps{font-size:11px;color:var(--text-muted)}.nr-ph .gch{align-self:flex-start;margin-top:4px}
-.nr-ph.cur{border:2px solid var(--series-1);background:var(--surface-2)}.nr-ph.done{border-color:var(--good)}.nr-ph.lock{opacity:.6}.nr-ph.unk{border-style:dashed}.nr-ph.warn{border-color:var(--warning)}.nr-ph.carry{border-color:var(--text-muted);border-style:dashed}
-.nr-ph.sel{box-shadow:0 0 0 2px var(--series-1)}.nr-ph:focus-visible{outline:2px solid var(--series-1);outline-offset:2px}
-.nr-grp{display:flex;flex-direction:column;gap:6px;margin-bottom:14px}
-.nr-grp h3{margin:0;font-size:14px;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
-.nr-gi{display:inline-grid;place-items:center;width:22px;height:22px;border-radius:50%;background:var(--series-1);color:var(--surface-1);font-size:12px;font-weight:700}
-.nr-card{border:1px solid var(--border);border-left:4px solid var(--border);border-radius:8px;padding:8px 10px;background:var(--surface-1);display:flex;flex-direction:column;gap:4px;min-width:0;font-size:12.5px}
-.nr-card.lv-bad{border-left-color:var(--critical)}.nr-card.lv-warn{border-left-color:var(--warning)}.nr-card.lv-ok{border-left-color:var(--good);opacity:.7}
-.nr-ct{display:flex;flex-wrap:wrap;gap:4px 10px;align-items:baseline}.nr-ct b{overflow-wrap:anywhere;color:var(--text-primary)}
-.nr-id{font:600 12px ui-monospace,Consolas,monospace;color:var(--series-1)}
-.nr-cb{overflow-wrap:anywhere;color:var(--text-primary)}
-.nr-cf{display:flex;flex-wrap:wrap;gap:4px 14px;justify-content:space-between;align-items:center;font-size:11.5px;color:var(--text-muted)}
-.nr-evs{display:inline-flex;flex-wrap:wrap;gap:4px;align-items:center}
-.nr-ev{all:unset;cursor:pointer;font-size:11.5px;padding:1px 8px;border-radius:999px;border:1px solid var(--series-1);color:var(--text-primary)}
-.nr-ev:hover{background:var(--surface-2)}.nr-ev:focus-visible{outline:2px solid var(--series-1)}
-.nr-next{border:1px dashed var(--series-1);border-radius:8px;padding:10px 12px;font-size:12.5px;display:flex;flex-direction:column;gap:6px}
+/* v2 (REDESIGN_SPEC.md 5.2): one panel per region; phase stepper by glyph + text; items / gates as .rd-table; dividers, no boxes */
+section[data-ops="nr-ck"] .head h2{display:flex;align-items:baseline;flex-wrap:wrap;gap:4px 0}
+.nr-sum b{color:var(--text-1);font-weight:600}
+.nr-step{list-style:none;margin:4px 0 16px;padding:0;display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:0}
+.nr-step li{position:relative;min-width:0}
+.nr-step li:not(:last-child)::after{content:"";position:absolute;top:14px;left:36px;right:8px;height:1px;background:var(--border-strong)}
+.nr-ph{all:unset;box-sizing:border-box;cursor:pointer;display:flex;flex-direction:column;gap:6px;width:100%;padding:0 8px 4px 0;border-radius:var(--r-ctl)}
+.nr-sn{position:relative;z-index:1;display:inline-grid;place-items:center;flex:none;width:28px;height:28px;border-radius:50%;color:var(--text-3);background:var(--surface-1)}
+.nr-sn svg.g{width:18px;height:18px}
+.nr-st.cur .nr-sn{background:var(--accent)}.nr-sn .dot{width:10px;height:10px;border-radius:50%;background:var(--surface-1)}
+.nr-sn .ring{width:12px;height:12px;border-radius:50%;box-sizing:border-box;border:2px solid var(--text-4)}
+.nr-st.warn .nr-sn{color:var(--warn)}.nr-st.carry .nr-sn{color:var(--text-2)}
+.nr-tx{display:flex;flex-direction:column;gap:1px;min-width:0}
+.nr-ph b{font:500 var(--fs-body-sm)/20px var(--font);color:var(--text-2)}
+.nr-st.cur .nr-ph b{font-weight:600;color:var(--text-1)}.nr-st.done .nr-ph b,.nr-ph:hover b{color:var(--text-1)}
+.viz-root .nr-step .nr-ps{font-size:var(--fs-label);line-height:16px;color:var(--text-3)!important;overflow-wrap:anywhere}
+.viz-root .nr-step .gch.nr-pst{all:unset;display:block;font-size:var(--fs-label);line-height:16px;color:var(--text-3)!important;background:none!important;padding:0!important}
+.viz-root .nr-step .gch.nr-pst.t-bad{color:var(--bad)!important;font-weight:500}.viz-root .nr-step .gch.nr-pst.t-warn{color:var(--warn)!important;font-weight:500}
+.nr-ph.sel b{text-decoration:underline;text-decoration-color:var(--accent);text-decoration-thickness:2px;text-underline-offset:5px}
+.nr-ph:focus-visible{outline:2px solid var(--focus);outline-offset:2px}
+.nr-grp{margin:0 0 12px}
+.nr-sub{display:flex;align-items:baseline;flex-wrap:wrap;gap:4px 10px;padding:12px 0 4px;border-top:1px solid var(--divider)}
+.nr-sub h3{margin:0}.nr-sub .rd-meta{margin-left:0}.nr-sub .acts{margin-left:auto}
+.nr-it td.nr-id{font:600 var(--fs-code)/20px var(--mono);color:var(--text-2);white-space:nowrap;width:1%}
+.nr-it td.nr-stc{width:1%;white-space:nowrap}
+.nr-it td.wide b{font-weight:600;color:var(--text-1);overflow-wrap:anywhere}.nr-it .sub.nr-cb{color:var(--text-2);font-size:var(--fs-body-sm);overflow-wrap:anywhere}
+.nr-it td.ev{white-space:normal;min-width:120px}
+.nr-id{font:600 12px var(--mono);color:var(--text-2)}
+.nr-cb{overflow-wrap:anywhere}
+.nr-evs{display:inline-flex;flex-wrap:wrap;gap:2px 12px;justify-content:flex-end}
+.nr-ev{all:unset;cursor:pointer;font-size:var(--fs-body-sm);color:var(--text-2);white-space:nowrap}
+.nr-ev:hover{color:var(--accent-text);text-decoration:underline;text-underline-offset:2px}.nr-ev:focus-visible{outline:2px solid var(--focus);outline-offset:2px;border-radius:2px}
+.nr-next{border-top:1px solid var(--divider);padding:12px 0 0;margin:0 0 12px;font-size:var(--fs-body-sm);display:flex;flex-direction:column;gap:6px;color:var(--text-2)}
+.nr-next b{color:var(--text-1)}.nr-next.nr-line{display:block}
+.nr-empty{display:flex;align-items:baseline;flex-wrap:wrap;gap:4px 10px;padding:0 0 12px;font-size:var(--fs-body-sm);color:var(--text-2)}
+.nr-empty>svg.g{align-self:center;color:var(--text-3)}
+.nr-howto>summary{cursor:pointer;color:var(--accent-text);list-style:none}.nr-howto>summary::-webkit-details-marker{display:none}
+.nr-howto>summary:focus-visible{outline:2px solid var(--focus);outline-offset:2px}
+.nr-howto[open]{flex-basis:100%}.nr-howto>span{display:block;margin-top:4px;color:var(--text-2)}
+.nr-foot{margin:4px 0 0;font-size:var(--fs-label);color:var(--text-3)}
+section[data-ops="nr-ev"] .nr-evh{display:flex;align-items:center;flex-wrap:wrap;gap:8px 14px;margin:0}
+section[data-ops="nr-ev"] .nr-evh h2{margin:0}section[data-ops="nr-ev"] .nr-evh .rd-meta{margin-left:0}
+section[data-ops="nr-ev"].nr-evopen{border-bottom-left-radius:0;border-bottom-right-radius:0;border-bottom-color:var(--divider);box-shadow:none}
+section.nr-evsec{margin-top:-1px!important;border-top:0!important;border-top-left-radius:0!important;border-top-right-radius:0!important}
+section.nr-evsec.nr-evoff{display:none!important}
+section.nr-evsec>.head>h2{display:none}
+.nr-evx{margin-left:auto}
+@media (max-width:767px){.nr-step{grid-template-columns:minmax(0,1fr)}
+  .nr-step li:not(:last-child)::after{top:30px;bottom:0;left:14px;right:auto;width:1px;height:auto}
+  .nr-ph{flex-direction:row;align-items:flex-start;gap:10px;padding:0 0 10px}
+  .nr-tx{padding-top:4px}
+  .rd-table.rd-list.nr-it td.nr-stc{order:1;justify-self:end}.rd-table.rd-list.nr-it td.wide{order:2}.rd-table.rd-list.nr-it td.ev{order:3;min-width:0}
+  .nr-evs{justify-content:flex-start}.nr-sub .acts{margin-left:0}}
 .nr-cmd{margin:0;font:12px ui-monospace,Consolas,monospace;background:var(--surface-2);border-radius:6px;padding:8px;overflow-x:auto;white-space:pre}
 .nr-mute{color:var(--text-muted);font-size:11.5px}.nr-warn{color:var(--warning);font-weight:650}
 .nr-t td{font-size:12px;vertical-align:top}.nr-t td .ops-rule{padding:3px 7px;margin:2px 0;font-size:11.5px}
@@ -2344,19 +2442,33 @@ tr.nr-arow{cursor:pointer}tr.nr-arow:hover td,tr.nr-arow.sel td{background:var(-
 .nr-stg{font:11px ui-monospace,Consolas,monospace;border-radius:4px;padding:0 5px;border:1px solid var(--border)}
 .nr-stg.w3{border-color:var(--critical)}.nr-stg.w2{border-color:var(--warning)}
 .nr-mk{display:inline-block;white-space:nowrap;margin:1px 6px 1px 0;font-size:12px}.nr-mkm{margin-right:1px}
-.nr-seq{display:flex;align-items:stretch;gap:6px;min-width:max-content;margin:6px 0}
-.nr-node{all:unset;box-sizing:border-box;cursor:pointer;display:flex;flex-direction:column;gap:4px;min-width:118px;max-width:170px;border:1px solid var(--border);border-radius:10px;padding:8px 10px;background:var(--surface-1)}
-.nr-node .t{font-weight:650;font-size:12.5px;color:var(--text-primary)}
-.nr-node.ch{border-color:var(--warning)}.nr-node.warn{border:2px solid var(--warning);background:color-mix(in oklab,var(--warning) 12%,var(--surface-1))}
-.nr-node.bad{border:2px solid var(--critical);background:color-mix(in oklab,var(--critical) 10%,var(--surface-1))}
-.nr-node.bug{border:2px solid var(--series-1);background:var(--surface-2)}.nr-node.sel{box-shadow:0 0 0 2px var(--series-1)}.nr-node:focus-visible{outline:2px solid var(--series-1)}
-.nr-fs{display:flex;flex-wrap:wrap;gap:3px}.nr-f{font:10px ui-monospace,Consolas,monospace;border:1px solid var(--border);border-radius:3px;padding:0 3px;color:var(--text-secondary)}
+/* critical path journey (2026-11-29): steps joined by drawn connectors; state = tint + border in tokens; plays once (next_release.js cpPlay) */
+.nr-seq{display:flex;align-items:stretch;gap:0;min-width:max-content;margin:10px 0 8px;padding:2px 2px 6px}
+.nr-node{all:unset;box-sizing:border-box;cursor:pointer;display:flex;flex-direction:column;gap:6px;min-width:128px;max-width:176px;border:1px solid var(--border);border-radius:var(--r-box);padding:10px 12px;background:var(--surface-1);box-shadow:var(--shadow-1);transition:border-color var(--dur-1) var(--ease-out),box-shadow var(--dur-1) var(--ease-out);--hit:var(--accent)}
+.nr-node:hover{border-color:var(--border-strong)}
+.nr-node .t{font-weight:600;font-size:var(--fs-body-sm);line-height:18px;color:var(--text-1)}
+.nr-node.ch{border-color:var(--accent-border);background:var(--accent-subtle);--hit:var(--accent)}
+.nr-node.warn{border-color:var(--warn-border);background:var(--warn-bg);--hit:var(--warn)}
+.nr-node.bad{border-color:var(--bad-border);background:var(--bad-bg);--hit:var(--bad)}
+.nr-node.bug{border-color:var(--info-border);background:var(--info-bg);--hit:var(--info)}
+.nr-node.sel{box-shadow:0 0 0 2px var(--focus)}.nr-node:focus-visible{outline:2px solid var(--focus);outline-offset:2px}
+.nr-fs{display:flex;flex-wrap:wrap;gap:3px}.nr-f{font:500 11px/16px var(--mono);border:1px solid var(--border);border-radius:var(--r-xs);padding:0 4px;color:var(--text-2);background:var(--surface-1)}
+.nr-conn{position:relative;flex:0 0 30px;align-self:center;height:2px;margin:0 3px;background:var(--border-strong);border-radius:2px}
+.nr-conn::after{content:"";position:absolute;right:-2px;top:-4px;border-style:solid;border-width:5px 0 5px 7px;border-color:transparent transparent transparent var(--border-strong)}
+.nr-conn.to-hit{background:var(--accent)}.nr-conn.to-hit::after{border-left-color:var(--accent)}
+.nr-seq.nr-pre .nr-node,.nr-seq.nr-pre .nr-conn{opacity:0}
+.nr-seq.nr-play .nr-node{animation:nrIn var(--dur-3) var(--ease-out) calc(var(--i) * 140ms) both}
+.nr-seq.nr-play .nr-node:is(.ch,.warn,.bad,.bug){animation:nrIn var(--dur-3) var(--ease-out) calc(var(--i) * 140ms) both,nrHit 900ms var(--ease-out) calc(var(--n) * 140ms + 150ms) 1}
+.nr-seq.nr-play .nr-conn{transform-origin:left center;animation:nrGrow 240ms var(--ease-out) calc(var(--i) * 140ms - 90ms) both}
+@keyframes nrIn{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+@keyframes nrGrow{from{opacity:0;transform:scaleX(0)}to{opacity:1;transform:none}}
+@keyframes nrHit{0%{box-shadow:0 0 0 0 transparent}35%{box-shadow:0 0 0 6px color-mix(in srgb,var(--hit) 28%,transparent)}100%{box-shadow:0 0 0 0 transparent}}
+@media (prefers-reduced-motion:reduce){.nr-seq.nr-play .nr-node,.nr-seq.nr-play .nr-conn{animation:none;opacity:1}}
 .nr-crit{font-size:11px;font-weight:650;color:var(--warning)}
 .nr-dbg{margin:10px 0 0;padding-left:20px;display:flex;flex-direction:column;gap:5px;font-size:12.5px}.nr-dbg li::marker{font-weight:700;color:var(--series-1)}
 .nr-sel{font:inherit;font-size:12.5px;max-width:100%;padding:3px 6px;border:1px solid var(--border);border-radius:8px;background:var(--surface-1);color:var(--text-primary)}
 .nr-link{all:unset;cursor:pointer;color:var(--series-1);text-decoration:underline;font-size:12px}
 .nr-strip{display:flex;align-items:flex-end;gap:2px;height:60px;min-width:760px}
-.nr-coll > :not(.head){display:none!important}.nr-tog{margin-left:8px;font-size:12px}
 .nr-tick{all:unset;flex:1 1 0;min-width:4px;min-height:24px;height:34%;border-radius:2px 2px 0 0;cursor:pointer;background:var(--border)}
 .nr-tick.scope{background:var(--series-1);height:100%}.nr-tick.hi{background:var(--warning);height:62%}.nr-tick.bk{background:var(--critical);height:80%}
 .nr-tick.after{opacity:.35}.nr-tick.cut{outline:2px solid var(--text-primary);outline-offset:1px}.nr-tick:hover{opacity:1;filter:brightness(1.15)}
@@ -2365,7 +2477,6 @@ tr.nr-arow{cursor:pointer}tr.nr-arow:hover td,tr.nr-arow.sel td{background:var(-
 .nr-ph2{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:7px 10px;border-bottom:1px solid var(--border);background:var(--surface-2);border-radius:8px 8px 0 0}
 .nr-x{all:unset;cursor:pointer;font-size:18px;line-height:1;color:var(--text-muted);padding:0 4px}
 .nr-pb{padding:8px 10px;max-height:50vh;overflow:auto;overflow-wrap:anywhere}.nr-pb hr{border:0;border-top:1px solid var(--border);margin:8px 0}
-@media (max-width:760px){.nr-phases{grid-template-columns:repeat(7,minmax(120px,1fr))}}
 /* OPS:CSS:END */
 """
 
@@ -2405,7 +2516,7 @@ JS = r"""
   const VERD={ready:['Ready for an RC','Sẵn sàng cắt RC','good'],almost:['Almost ready: warnings only','Gần sẵn sàng: chỉ còn cảnh báo','warn'],not_ready:['Not ready for an RC','Chưa sẵn sàng cắt RC','bad']};
   function rSummary(){const s=sec('summary');if(!s)return;const C=D.coming,S=C.summary;if(!S){s.remove();return;}
     const v=VERD[S.verdict],bt=S.by_type;
-    s.replaceChildren(head('3F',`${S.ver} · Automatic RC checklist`,`${S.ver} · Checklist cắt RC tự động`));
+    s.replaceChildren(head('',`${S.ver} · Automatic RC checklist`,`${S.ver} · Checklist cắt RC tự động`));
     s.append(el('div',{class:'ops-verdict',style:`border-left-color:var(--${v[2]==='good'?'good':v[2]==='warn'?'warning':'critical'})`},
       el('div',{},el('b',{},L(v)),S.n_bad?T(` · ${S.n_bad} blocking item(s)`,` · ${S.n_bad} mục chặn`):''),
       el('div',{style:'margin-top:4px'},T(`${S.ver} = everything merged into dev after ${S.stable} (${C.scope.tag_sha||'?'}) up to origin/dev ${C.scope.head||'?'} (${day(C.scope.head_at)}): ${S.n_scope} PRs. ${S.n_user} are user-facing (${bt.feature||0} features, ${bt.bug||0} bug fixes, ${bt.perf||0} perf, ${bt.other||0} without a type prefix${(r=>r>0?`, ${r} other types (refactor / docs / CI) already in the notes`:'')(S.n_user-(bt.feature||0)-(bt.bug||0)-(bt.perf||0)-(bt.other||0))}); ${S.n_internal} are internal (refactor, tests, CI, docs).${S.breaking.length?' Possibly breaking: '+S.breaking.map(n=>'#'+n).join(', ')+'.':''}`,
@@ -2435,7 +2546,7 @@ JS = r"""
   const savePick=m=>{try{localStorage.setItem(PICK_KEY,JSON.stringify(m));}catch(e){}};
   const LVO={none:0,unit:1,conditional:2,required:3};
   function rComing(){const s=sec('coming');if(!s)return;const C=D.coming,R=C.roadmap,CA=C.cands||[],FL=C.flow||[],ver=R&&R.src.version?'v'+R.src.version:T('next release','release tới');
-    s.replaceChildren(head('3G',`Release-note PRs by feature · ${ver}`,`PR cho release note theo feature · ${ver}`,
+    s.replaceChildren(head('',`Release-note PRs by feature · ${ver}`,`PR cho release note theo feature · ${ver}`,
       `Pick the PRs for the release notes. Scope = git ${C.stable} (${C.scope.tag_sha||'?'})..origin/dev (${C.scope.head||'?'}, ${day(C.scope.head_at)}).`,
       `Chọn PR cho release note. Phạm vi = git ${C.stable} (${C.scope.tag_sha||'?'})..origin/dev (${C.scope.head||'?'}, ${day(C.scope.head_at)}).`));
     if(R)s.append(el('p',{class:'obs-note'},T('List source: ','Nguồn danh sách: '),el('code',{},R.src.rel),T(` (saved ${day(R.src.mtime)}). Another source: COMING_RELEASE_SRC=<file>.`,` (lưu ${day(R.src.mtime)}). Nguồn khác: COMING_RELEASE_SRC=<file>.`)));
@@ -2547,17 +2658,17 @@ JS = r"""
   const applied=()=>{try{return JSON.parse(localStorage.getItem('opsApplied')||'{}');}catch(e){return {};}};
   function applyBox(a_){const S=a_.solution,R=a_.result||{},u=U(R.unit),loc=applied()[a_.id];
     if(S&&S.applied){const ch=R.change_pct,good=ch==null?null:(R.better==='up'?ch>0:ch<0);
-      return el('div',{},el('span',{class:'gch s-ok'},T('Applied','Đã áp dụng')),` ${S.applied}`,el('div',{},T('before ','trước '),el('b',{},`${fmt(R.before)} ${u}`),' → ',R.after!=null?el('b',{},`${fmt(R.after)} ${u}`):T('waiting for data','chờ dữ liệu'),
+      return el('div',{},el('span',{class:'rd-chip pass'},T('Applied','Đã áp dụng')),` ${S.applied}`,el('div',{},T('before ','trước '),el('b',{},`${fmt(R.before)} ${u}`),' → ',R.after!=null?el('b',{},`${fmt(R.after)} ${u}`):T('waiting for data','chờ dữ liệu'),
         ch!=null?el('b',{style:`color:var(--${good?'good':'critical'})`},` (${ch>0?'+':''}${ch}%)`):null),el('div',{class:'meta'},L(R.metric)));}
     const cmd=`python -I -X utf8 apply_solution.py "${a_.id}" --date ${new Date().toISOString().slice(0,10)}`;
     const box=el('div');
     const draw=()=>{const lc=applied()[a_.id];box.replaceChildren(
       el('div',{class:'meta'},T('now ','hiện tại '),el('b',{},`${fmt(R.now)} ${u}`),' · ',L(R.metric)||'—'),
-      lc?el('div',{class:'ops-apply'},el('div',{},el('span',{class:'gch s-run'},T('Marked applied','Đã đánh dấu áp dụng')),` ${lc}`),
+      lc?el('div',{class:'ops-apply'},el('div',{},el('span',{class:'rd-chip run'},T('Marked applied','Đã đánh dấu áp dụng')),` ${lc}`),
           el('div',{class:'meta'},T('To start measuring, run once in outputs/cpu_tests (freezes the current value as the baseline):','Để bắt đầu đo, chạy một lần trong outputs/cpu_tests (chốt giá trị hôm nay làm baseline):')),
-          el('code',{class:'obsraw'},cmd),' ',el('button',{type:'button',class:'tr-btn sm',onclick:e=>{try{navigator.clipboard.writeText(cmd);e.target.textContent='✓';}catch(x){}}},T('Copy','Chép')),
-          ' ',el('button',{type:'button',class:'tr-btn sm',onclick:()=>{const m=applied();delete m[a_.id];try{localStorage.setItem('opsApplied',JSON.stringify(m));}catch(x){}draw();}},T('Undo','Bỏ')))
-        :el('button',{type:'button',class:'tr-btn sm ops-applybtn',onclick:()=>{const m=applied();m[a_.id]=new Date().toISOString().slice(0,10);try{localStorage.setItem('opsApplied',JSON.stringify(m));}catch(x){}draw();}},T('Mark as applied','Đánh dấu đã áp dụng')));};
+          el('code',{class:'obsraw'},cmd),' ',el('button',{type:'button',class:'rd-btn sm',onclick:e=>{try{navigator.clipboard.writeText(cmd);e.target.textContent='✓';}catch(x){}}},T('Copy','Chép')),
+          ' ',el('button',{type:'button',class:'rd-btn sm',onclick:()=>{const m=applied();delete m[a_.id];try{localStorage.setItem('opsApplied',JSON.stringify(m));}catch(x){}draw();}},T('Undo','Bỏ')))
+        :el('button',{type:'button',class:'rd-btn sm ops-applybtn',onclick:()=>{const m=applied();m[a_.id]=new Date().toISOString().slice(0,10);try{localStorage.setItem('opsApplied',JSON.stringify(m));}catch(x){}draw();}},T('Mark as applied','Đánh dấu đã áp dụng')));};
     draw();return box;}
 
   // ---------- Optimal CI split by hardware: one sub-tab for CPU (GitHub Actions), one for GPU (Buildkite)
@@ -2572,49 +2683,58 @@ JS = r"""
       merge:['Buildkite builds on dev after the merge (k3 and accelerator pipelines).','Build Buildkite trên dev sau khi merge (pipeline k3 và accelerator).']}};
   function goalBox(){const V=((D.opt||{}).v3)||{goals:[]},endAgo=D.window?Math.floor((Date.now()-Date.parse(D.window[1])-864e5)/864e5):null;  // age from the exclusive end (G8)
     const worst=V.goals.some(g=>g.verdict==='worse')?'critical':V.goals.every(g=>g.verdict==='better')?'good':'warning';
-    return el('div',{class:'ops-verdict',style:`border-left-color:var(--${worst})`},
+    return el('div',{class:'ops-verdict rd-goals','data-worst':worst},   // v2 (5.4): state = the chip on each goal, not a coloured border
       V.goals.map(g=>el('details',{},el('summary',{},el('b',{},L(g.name)),': ',el('span',{class:'gch '+V3ST[g.verdict][2]},V3ST[g.verdict][3]),' ',L(V3ST[g.verdict])),
         el('div',{class:'ops-rules',style:'margin-top:6px'},g.rows.map(r=>{const v=V3ST[r.state],u=U(r.unit);return el('div',{class:'ops-rule lv-'+(r.state==='better'?'good':r.state==='worse'?'bad':r.state==='watch'?'warn':'info')},
           el('span',{class:'gch '+v[2]},v[3]),' ',L(r.label),': ',el('b',{},`${fmt(r.now)} ${u}`),r.prev!=null?T(` (previous 30 d: ${fmt(r.prev)} ${u})`,` (30 ngày trước: ${fmt(r.prev)} ${u})`):'',r.note?el('span',{class:'meta'},' · '+L(r.note)):null);})))),
-      endAgo>2?el('div',{class:'meta',style:'margin-top:6px;color:var(--text-primary);border-left:3px solid var(--warning);padding-left:6px'},T(`Goal rows come from the daily PR report, which ends on ${D.window[1]} (${endAgo} d old): re-run the daily report. The cost cards below have their own dates.`,`Các dòng mục tiêu lấy từ báo cáo PR hằng ngày, kết thúc ${D.window[1]} (cũ ${endAgo} ngày): chạy lại báo cáo ngày. Các thẻ chi phí bên dưới có ngày riêng.`)):null);}
+      endAgo>2?el('div',{class:'meta rd-goals-age'},el('span',{class:'rd-chip stale'},T(`${endAgo} d old`,`cũ ${endAgo} ngày`)),' ',T(`Goal rows come from the daily PR report, which ends on ${D.window[1]} (${endAgo} d old): re-run the daily report. The cost cards below have their own dates.`,`Các dòng mục tiêu lấy từ báo cáo PR hằng ngày, kết thúc ${D.window[1]} (cũ ${endAgo} ngày): chạy lại báo cáo ngày. Các thẻ chi phí bên dưới có ngày riêng.`)):null);}
   // round 2 G2: headline = 30-day baseline (range of 7-day means), the 24 h sample is secondary with its date and weekday
   const S30=()=>(((D.opt||{}).v3)||{}).stage_costs_30d||null;
   const smpAge=SC=>{const a=SC&&SC.stamp&&SC.stamp.at;return a?Math.round((Date.now()-Date.parse(a))/864e5):null;};
   const smpTxt=SC=>{const s=(SC&&SC.stamp)||{},g=smpAge(SC);return T(`one 24 h sample to ${s.date||'?'} (${(s.wd||['?'])[0]}${g!=null?`, ${g} d old`:''})`,`một mẫu 24 giờ tới ${s.date||'?'} (${(s.wd||['?','?'])[1]}${g!=null?`, cũ ${g} ngày`:''})`);};
   const range30=c=>c?`${fmt(c.lo)}–${fmt(c.hi)}`:'';
   function hwActs(hw,st){return (((D.opt||{}).v3)||{}).actions.filter(a=>a.cell&&a.cell[0]===st&&(a.cell[1]===hw||a.cell[1]==='-'));}
+  // v2 (5.4): real tables with numbers right-aligned, priority as a neutral tag with a priority square, proposals count as a chip
+  const rdT=(cols,rows)=>{const t=el('table',{class:'rd-table oc-t'});t.append(el('thead',{},el('tr',{},cols.map(c=>el('th',{class:c[1]==='r'?'num':''},c[0])))));const b=el('tbody');rows.forEach(r=>b.append(r));t.append(b);return el('div',{class:'obs-scroll'},t);};
+  const nProp=k=>el('span',{class:'rd-chip'},T(`${k} ${k===1?'proposal':'proposals'}`,`${k} đề xuất`));
+  const pri=lvl=>el('span',{class:'rd-act oc-pri','data-p':lvl==='bad'?'0':lvl==='warn'?'1':'2'},el('i',{class:'p'}),lvl==='bad'?T('priority: high','ưu tiên: cao'):lvl==='warn'?T('priority: medium','ưu tiên: vừa'):T('priority: low','ưu tiên: thấp'));
   function rOptHW(hw){const I=HWI[hw],V=((D.opt||{}).v3)||{},SC=V.stage_costs,n=I.n;
     // A: goals + cost per stage
-    const sA=sec(I.p+'-sum');if(sA){sA.replaceChildren(head(n+'A',L(I.name),L(I.name),
+    const sA=sec(I.p+'-sum');if(sA){sA.classList.add('oc-v2');sA.replaceChildren(head('',hw==='CPU'?'Where CI time goes · CPU (GitHub Actions)':'Where CI time goes · GPU (Buildkite)',hw==='CPU'?'Thời gian CI đi đâu · CPU (GitHub Actions)':'Thời gian CI đi đâu · GPU (Buildkite)',
         hw==='CPU'?'CPU runner job-min per PR stage, the proposed changes for each stage, and what each applied change saved.':'Buildkite job-min (GPU and accelerator agents) per PR stage, the proposed changes for each stage, and what each applied change saved.',
-        hw==='CPU'?'Phút job runner CPU theo từng giai đoạn PR, thay đổi đề xuất cho mỗi giai đoạn, và mỗi thay đổi đã áp dụng tiết kiệm được bao nhiêu.':'Phút job Buildkite (agent GPU và accelerator) theo từng giai đoạn PR, thay đổi đề xuất cho mỗi giai đoạn, và mỗi thay đổi đã áp dụng tiết kiệm được bao nhiêu.'),goalBox());
+        hw==='CPU'?'Phút job runner CPU theo từng giai đoạn PR, thay đổi đề xuất cho mỗi giai đoạn, và mỗi thay đổi đã áp dụng tiết kiệm được bao nhiêu.':'Phút job Buildkite (agent GPU và accelerator) theo từng giai đoạn PR, thay đổi đề xuất cho mỗi giai đoạn, và mỗi thay đổi đã áp dụng tiết kiệm được bao nhiêu.'));
+      if(!SC)sA.append(goalBox());
       if(SC){const tot=STG3.reduce((x,[st])=>x+((SC.cells[`${st}|${hw}`]||{}).total||0),0),M=S30();
         sA.append(el('div',{class:'ops-flow'},STG3.map(([st,nm])=>{const c=SC.cells[`${st}|${hw}`]||{},c30=M&&M.cells[`${st}|${hw}`],k=hwActs(hw,st).length,pc=x=>c.total?Math.round(100*x/c.total):0;
-          return el('div',{class:'ops-fstep'+(c.total||c30?' hit':'')},el('div',{class:'t'},L(nm)),el('div',{class:'v'},c30?range30(c30):c.total?fmt(c.total):'—'),
+          return el('div',{class:'ops-fstep'},el('div',{class:'oc-sh'},el('div',{class:'t'},L(nm).replace(/^\d+ · /,'')),nProp(k)),el('div',{class:'v'},c30?range30(c30):c.total?fmt(c.total):'—',el('span',{class:'unit'},c30||c.total?L(I.unit):'')),
             c30&&c30.scope?el('div',{class:'meta'},L(c30.scope)):null,
             el('div',{class:'meta'},c30?T(`job-min/day · lowest–highest 7-day mean, 30 d · mean ${fmt(c30.mean)}`,`phút job/ngày · trung bình 7 ngày thấp nhất–cao nhất, 30 ngày · trung bình ${fmt(c30.mean)}`):c.total?L(I.unit)+' · '+T('no 30-day data: sample only','không có dữ liệu 30 ngày: chỉ có mẫu'):T('no separate run','không có lần chạy riêng')),
             c.total?el('div',{class:'meta'},T('Secondary: ','Phụ: ')+smpTxt(SC)+`: ${fmt(c.total)} · `+(tot?T(`${Math.round(100*c.total/tot)}% of the ${hw} sample`,`${Math.round(100*c.total/tot)}% mẫu ${hw}`):'')+' · '+T(`${pc(c.cancelled)}% cancelled · ${pc(c.failed)}% failed`,`${pc(c.cancelled)}% bị huỷ · ${pc(c.failed)}% fail`)):null,
-            el('div',{class:'meta'},el('b',{},String(k)),T(k===1?' proposal':' proposals',' đề xuất')));}).flatMap((x,i)=>i?[el('span',{class:'ops-farr'},'→'),x]:[x])));
+            null);}).flatMap((x,i)=>i?[el('span',{class:'ops-farr','aria-hidden':'true'},'→'),x]:[x])));
         const w=M?M.window:['?','?'];
+        sA.append(el('div',{class:'label-caps oc-gh'},T('Goals','Mục tiêu')),goalBox());
         sA.append(el('p',{class:'ops-src'},T(`Headline: job-min per day from the 30-day baseline ${w[0]} → ${w[1]} (${(S30()||{}).src||'P1'} CSVs), shown as the lowest–highest 7-day mean. Secondary: ${smpTxt(SC)}, window ${SC.span_h} h, scaled to 24 h. ${hw==='GPU'?'30-day GPU cells cover the k3 pipelines only (accelerator suites are in the sample only). GPUs per job are not applied: job-min, not GPU-min.':'Post-merge GitHub Actions runs are not in the 30-day files: that cell is the sample only.'}`,
           `Số chính: phút job mỗi ngày từ baseline 30 ngày ${w[0]} → ${w[1]} (CSV ${(S30()||{}).src||'P1'}), ghi dạng trung bình 7 ngày thấp nhất–cao nhất. Số phụ: ${smpTxt(SC)}, khung ${SC.span_h} giờ, quy về 24 giờ. ${hw==='GPU'?'Ô GPU 30 ngày chỉ gồm pipeline k3 (bộ accelerator chỉ có trong mẫu). Chưa nhân số GPU mỗi job: đây là phút job, không phải GPU-phút.':'File 30 ngày không có lần chạy GitHub Actions sau merge: ô đó chỉ có mẫu.'}`)));}}
     // B: per stage: what runs, where the time goes, the agent's solutions with Apply
-    const sB=sec(I.p+'-stages');if(sB){sB.replaceChildren(head(n+'B','Proposed changes by PR stage','Thay đổi đề xuất theo giai đoạn PR','For each stage: what runs, where the job-min go, and the proposed CI changes with evidence and rationale. Mark a change as applied to start tracking it.','Mỗi giai đoạn: chạy gì, phút job đi đâu, và thay đổi CI đề xuất kèm bằng chứng và lý do. Đánh dấu đã áp dụng để bắt đầu theo dõi.'));
-      const M=S30();
+    const sB=sec(I.p+'-stages');if(sB){sB.classList.add('oc-v2');sB.replaceChildren(head('','Proposed changes by PR stage','Thay đổi đề xuất theo giai đoạn PR','For each stage: what runs, where the job-min go, and the proposed CI changes with evidence and rationale. Mark a change as applied to start tracking it.','Mỗi giai đoạn: chạy gì, phút job đi đâu, và thay đổi CI đề xuất kèm bằng chứng và lý do. Đánh dấu đã áp dụng để bắt đầu theo dõi.'));
+      const M=S30(),GF=el('span',{class:'rd-seg oc-gf',role:'group','aria-label':T('Filter by goal','Lọc theo mục tiêu')});
+      const gf=g=>{GF.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.g===g)));sB.querySelectorAll('tr[data-goal]').forEach(r=>{r.hidden=g!=='all'&&r.dataset.goal!==g;});};
+      [['all',T('All goals','Mọi mục tiêu')],['1',T('Goal 1 · more PRs merged','Mục tiêu 1 · merge nhiều PR hơn')],['2',T('Goal 2 · CI keeps covering features','Mục tiêu 2 · CI vẫn bao phủ feature')]].forEach(([g,lab])=>GF.append(el('button',{type:'button','data-g':g,'aria-pressed':String(g==='all'),onclick:()=>gf(g)},lab)));
+      sB.append(el('div',{class:'rd-ctl oc-ctl'},GF));
       sB.append(el('p',{class:'ops-src'},T(`Data age: open-PR counts ("now") from the snapshot of ${String(D.snap_at||'?').slice(0,16).replace('T',' ')} UTC; 30-day figures ${M?M.window.join(' → '):'—'}; per-workflow minutes and "frees" figures without a 30-day range: ${smpTxt(SC)}.`,
         `Tuổi dữ liệu: số PR đang mở ("hiện tại") từ snapshot lúc ${String(D.snap_at||'?').slice(0,16).replace('T',' ')} UTC; số 30 ngày ${M?M.window.join(' → '):'—'}; số phút theo workflow và số "giải phóng" không có khoảng 30 ngày: ${smpTxt(SC)}.`)));
       STG3.forEach(([st,nm])=>{const c=(SC&&SC.cells[`${st}|${hw}`])||{},c30=M&&M.cells[`${st}|${hw}`],A=hwActs(hw,st);
-        sB.append(el('h3',{style:'margin-top:14px;border-left:3px solid var(--series-1);padding-left:8px'},L(nm),c30?el('span',{class:'meta'},` · ${range30(c30)} ${L(I.unit)} (30 d)`+(c.total?T(` · sample ${fmt(c.total)}`,` · mẫu ${fmt(c.total)}`):'')):c.total?el('span',{class:'meta'},` · ${fmt(c.total)} ${L(I.unit)} `+T('(sample)','(mẫu)')):null),
+        sB.append(el('h3',{class:'oc-stage'},L(nm).replace(/^\d+ · /,''),' ',nProp(A.length),c30?el('span',{class:'meta'},` · ${range30(c30)} ${L(I.unit)} (30 d)`+(c.total?T(` · sample ${fmt(c.total)}`,` · mẫu ${fmt(c.total)}`):'')):c.total?el('span',{class:'meta'},` · ${fmt(c.total)} ${L(I.unit)} `+T('(sample)','(mẫu)')):null),
           el('p',{class:'obs-note'},L(STGWHAT[hw][st]),(c.top||[]).length?el('span',{},T(' · largest in the sample: ',' · lớn nhất trong mẫu: '),el('span',{class:'obsraw'},c.top.map(x=>`${x[0]} ${fmt(x[1])}`).join(' · '))):''));
         if(!A.length){sB.append(el('div',{class:'ops-empty'},T('No proposed change for this stage yet.','Chưa có thay đổi đề xuất cho giai đoạn này.')));return;}
-        sB.append(table([[T('Proposed change','Thay đổi đề xuất')],[T('Evidence · rationale','Bằng chứng · lý do')],[T('Expected gain · tracking','Lợi ích dự kiến · theo dõi')]],A.map(a_=>el('tr',{id:actAnchor(hw+'-'+a_.id)},
-          el('td',{},el('div',{class:'ttl'},L(a_.title)),el('div',{},el('span',{class:'ops-kind',style:`border-color:${GCOL[a_.goal]}`},T(`Goal ${a_.goal}`,`Mục tiêu ${a_.goal}`)),a_.cell[1]==='-'?el('span',{class:'meta'},T(' · PR flow (CPU and GPU)',' · luồng PR (CPU và GPU)')):null),
-            el('div',{style:'margin-top:4px'},el('span',{class:'gch '+(a_.lvl==='bad'?'s-fail':a_.lvl==='warn'?'s-run':'s-none')},a_.lvl==='bad'?T('priority: high','ưu tiên: cao'):a_.lvl==='warn'?T('priority: medium','ưu tiên: vừa'):T('priority: low','ưu tiên: thấp')))),
-          el('td',{},el('div',{class:'meta'},L(a_.evidence)),el('div',{class:'ops-why'},el('b',{},T('Rationale: ','Lý do: ')),L(a_.why)),a_.guard?el('div',{class:'ops-why',style:'color:var(--text-secondary);border-left:2px solid var(--series-2);padding-left:6px'},L(a_.guard)):null),
-          el('td',{},a_.benefit?el('b',{},L(a_.benefit)):'—',el('div',{style:'margin-top:6px'},applyBox(a_)))))));});}
+        sB.append(rdT([[T('Change','Thay đổi')],[T('Evidence · rationale','Bằng chứng · lý do')],[T('Expected gain','Lợi ích dự kiến')],[T('State · tracking','Trạng thái · theo dõi')]],A.map(a_=>el('tr',{id:actAnchor(hw+'-'+a_.id),'data-goal':String(a_.goal)},
+          el('td',{class:'oc-chg'},el('div',{class:'ttl'},L(a_.title)),el('div',{class:'oc-tags'},el('span',{class:'rd-chip'},T(`Goal ${a_.goal}`,`Mục tiêu ${a_.goal}`)),pri(a_.lvl),a_.cell[1]==='-'?el('span',{class:'sub'},T('PR flow (CPU and GPU)','luồng PR (CPU và GPU)')):null)),
+          el('td',{class:'oc-ev'},el('div',{class:'sub'},L(a_.evidence)),el('div',{class:'ops-why'},el('b',{},T('Rationale: ','Lý do: ')),L(a_.why)),a_.guard?el('div',{class:'ops-why oc-guard'},L(a_.guard)):null),
+          el('td',{class:'oc-gain'},a_.benefit?el('b',{},L(a_.benefit)):'—'),
+          el('td',{class:'oc-state'},applyBox(a_))))));});}
     // C: did it work (this hardware only)
     const sC=sec(I.p+'-res');if(sC){const A=(V.actions||[]).filter(a_=>a_.solution&&a_.solution.applied&&a_.cell&&(a_.cell[1]===hw||a_.cell[1]==='-'));
-      sC.replaceChildren(head(n+'C','Before / after','Trước / sau','Each applied change: its tracked metric before → after.','Mỗi thay đổi đã áp dụng: metric theo dõi trước → sau.'));
+      sC.replaceChildren(head('','Before / after','Trước / sau','Each applied change: its tracked metric before → after.','Mỗi thay đổi đã áp dụng: metric theo dõi trước → sau.'));
       sC.classList.toggle('ux-gone',!A.length);   // round 3 (C_ia P6): an empty "before / after" has no own section
       if(!A.length)sC.append(el('div',{class:'ops-empty'},T('No change applied yet on this side. Use "Mark as applied" above, then run the command it shows.','Chưa áp dụng thay đổi nào ở phần này. Bấm "Đánh dấu đã áp dụng" ở trên, rồi chạy lệnh nó hiện ra.')));
       else sC.append(table([[T('Solution','Giải pháp')],[T('Stage','Giai đoạn')],[T('Applied','Áp dụng')],[T('Metric','Metric')],[T('Before','Trước'),'r'],[T('After','Sau'),'r'],[T('Change','Thay đổi'),'r']],A.map(a_=>{const r=a_.result||{};
@@ -2622,7 +2742,7 @@ JS = r"""
           el('td',{class:'r'},r.after!=null?`${fmt(r.after)} ${U(r.unit)}`:T('waiting for data','chờ dữ liệu')),el('td',{class:'r'},r.change_pct!=null?`${r.change_pct>0?'+':''}${r.change_pct}%`:'—'));})));}
     // D: details (folded)
     const sD=sec(I.p+'-more');if(sD){const P=V.public||{rows:[]},n10=P.nightly10||{},O=D.opt||{};
-      sD.replaceChildren(head(n+'D','Details','Chi tiết'));
+      sD.replaceChildren(head('','Details','Chi tiết'));
       if(hw==='CPU')sD.append(el('details',{},el('summary',{},T('Public CI: publish.yml and nightly','CI public: publish.yml và nightly')),
           el('ul',{class:'ops-why'},(P.triggers||[]).map(t=>el('li',{},L(t))),el('li',{},T(`nightly: ${n10.ok||0} passed, ${n10.fail||0} failed of the last ${n10.n||0} runs.`,`nightly: ${n10.ok||0} pass, ${n10.fail||0} fail trong ${n10.n||0} lần chạy gần nhất.`))),
           table([['Workflow'],[T('Runs / 24 h','Lần chạy / 24 giờ'),'r'],[T('cancelled','bị huỷ'),'r'],[T('failed','fail'),'r'],[T('job-min / day','phút job / ngày'),'r'],[T('of which cancelled','trong đó bị huỷ'),'r']],

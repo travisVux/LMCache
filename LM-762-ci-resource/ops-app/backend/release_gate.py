@@ -1,0 +1,212 @@
+"""release_gate: the ONE release verdict. Pure functions, Python stdlib only, no I/O, no clock of its own.
+
+Why one function: before this module the "can we cut the next RC" answer was computed in three places with three rules
+(model.py status, build_today.py gate, build_ops_tabs.py checklist). They disagreed (review 2026-11-27, P0-1, P0-2, P1-8).
+Now model.overview() calls release_gate() once, the result travels in release_desk.json, and the Today strip, the decision
+banner, the nav pill and the Coming release checklist only render it.
+
+Verdict, first match wins (fail closed: absence of evidence is never green):
+  no_go          something that decides is wrong: a gating publish error, a gating artifact missing, a dev gate pipeline
+                 that is red on fresh evidence, a release-blocking bug without a fix
+  unknown        nothing is red, but the page cannot tell: a dev gate has no recent build (older than stale_days) or no
+                 build at all, or the only red evidence is stale. Never reported as GO.
+  go_with_items  nothing blocks, but a carry-over blocker or a release decision is still open
+  go             nothing blocks, every dev gate is green on fresh evidence
+
+Not blocking, listed apart as `known`: blockers the gating policy marks non-gating (platform wheels, optional images, an
+artifact that waits on an open decision, a recorded known_issue / accept decision, a blocker of another line).
+
+No AI text ever enters this module: it reads facts and returns rule text.
+"""
+from datetime import datetime, timezone
+
+VERDICTS = ("no_go", "unknown", "go_with_items", "go")
+STATUS_OF = {"no_go": "red", "unknown": "unverified", "go_with_items": "amber", "go": "green"}   # the older 4-state ladder of the banner
+HARD = ("publish", "artifact", "dev_red", "block")
+SOFT = ("carry", "decide")
+
+
+def parse_time(s):
+    """ISO time (Z or +00:00, with or without fractions) -> aware UTC datetime, None when it is not a time."""
+    if not s or not isinstance(s, str):
+        return None
+    try:
+        t = datetime.fromisoformat(s.strip().replace("Z", "+00:00").replace(" ", "T"))
+    except ValueError:
+        return None
+    return t.replace(tzinfo=timezone.utc) if t.tzinfo is None else t.astimezone(timezone.utc)
+
+
+def dev_gate_rows(builds, pipelines, required, now, stale_days):
+    """One row per dev gate pipeline. builds = {slug: [{number, state, created_at, url}, ...]} (any order; only 'passed' and
+    'failed' count). state: red | green | unknown | no_data. `unknown` = the newest finished build is older than stale_days."""
+    out = []
+    for slug in pipelines:
+        fin = [b for b in builds.get(slug) or [] if b.get("state") in ("passed", "failed")]
+        fin.sort(key=lambda b: parse_time(b.get("created_at")) or datetime.min.replace(tzinfo=timezone.utc), reverse=True)
+        row = dict(slug=slug, required=slug in required, state="no_data", number=None, url=None, as_of=None, age_d=None, last_pass=None)
+        if fin:
+            b = fin[0]
+            t = parse_time(b.get("created_at"))
+            age = (now - t).total_seconds() / 86400 if t else None
+            row.update(number=b.get("number"), url=b.get("url"), as_of=b.get("created_at"), age_d=None if age is None else round(age, 1))
+            lp = next((x for x in fin if x["state"] == "passed"), None)
+            row["last_pass"] = lp.get("created_at") if lp else None
+            if age is None or age > stale_days:
+                row["state"] = "unknown"
+            else:
+                row["state"] = "red" if b["state"] == "failed" else "green"
+        out.append(row)
+    return out
+
+
+def _age(d):
+    return "no build" if d is None else (f"{d:.0f} d" if d >= 1 else "< 1 d")
+
+
+def release_gate(blockers, dev_rows, decisions_open=(), hinted=(), next_rc=None, latest=None, stale_days=7):
+    """blockers: dicts with kind (publish | artifact | ci | pr | carryover), code/title, gating (default True), stale (bool),
+    evidence (url), next ({en, vi}); policy is already applied by the caller (gating False = known issue).
+    dev_rows: dev_gate_rows(). decisions_open: codes of open release decisions. hinted: the subset that looks decided."""
+    active = [b for b in blockers if b.get("gating", True) and not b.get("stale")]
+    recheck = [b for b in blockers if b.get("gating", True) and b.get("stale") and b.get("kind") != "ci"]
+    known = [b for b in blockers if not b.get("gating", True)]
+
+    def names(kind):
+        return [b.get("code") or b.get("title") for b in active if b.get("kind") == kind]
+
+    def ev(kind):
+        return next((b.get("evidence") for b in active if b.get("kind") == kind and b.get("evidence")), None)
+
+    red = [r for r in dev_rows if r["state"] == "red"]
+    # a `ci` blocker from the blocker table counts only through the gate rows, except for a pipeline the rows do not know
+    row_slugs = {r["slug"] for r in dev_rows}
+    extra_ci = [b.get("code") for b in active if b.get("kind") == "ci" and b.get("code") not in row_slugs]
+    dev_red_items = [r["slug"] for r in red] + extra_ci
+    unknown = [r for r in dev_rows if r["state"] in ("unknown", "no_data")]
+    rs = [
+        dict(kind="publish", n=len(names("publish")), items=names("publish"), goto="obs/release", ev=ev("publish"),
+             en="gating publish errors", vi="lỗi publish có tính chặn"),
+        dict(kind="artifact", n=len(names("artifact")), items=names("artifact"), goto="obs/release", ev=ev("artifact"),
+             en="gating artifacts missing or wrong", vi="artifact có tính chặn bị thiếu hoặc sai"),
+        dict(kind="dev_red", n=len(dev_red_items), items=dev_red_items, goto="obs/today", ev=(red[0]["url"] if red else None),
+             en="dev gate pipelines red", vi="pipeline gate trên dev đang đỏ"),
+        dict(kind="block", n=len(names("pr")), items=names("pr"), goto="obs/today", ev=ev("pr"),
+             en="release-blocking bugs without a merged fix", vi="bug chặn release chưa có bản sửa"),
+        dict(kind="dev_unknown", n=len(unknown), goto="obs/today", ev=(unknown[0]["url"] if unknown else None),
+             items=[f"{r['slug']} ({_age(r['age_d'])})" for r in unknown],
+             en="dev gate pipelines with no recent build (cannot tell)", vi="pipeline gate trên dev không có build gần đây (chưa biết)"),
+        dict(kind="recheck", n=len(recheck), items=[b.get("code") or b.get("title") for b in recheck], goto="obs/today", ev=None,
+             en="blockers backed only by stale evidence (re-check)", vi="blocker chỉ dựa trên bằng chứng cũ (cần kiểm lại)"),
+        dict(kind="carry", n=len(names("carryover")), items=names("carryover"), goto="obs/coming", ev=None,
+             en="carry-over blockers open", vi="blocker mang từ bản trước còn mở"),
+        dict(kind="decide", n=len(decisions_open), items=list(decisions_open), hinted=[d for d in decisions_open if d in set(hinted)],
+             goto="obs/coming", ev=None, en="release decisions open", vi="quyết định release còn mở"),
+    ]
+    count = {r["kind"]: r["n"] for r in rs}
+    hard = sum(count[k] for k in HARD)
+    soft = sum(count[k] for k in SOFT)
+    if hard:
+        verdict = "no_go"
+    elif count["dev_unknown"] or count["recheck"]:
+        verdict = "unknown"
+    elif soft:
+        verdict = "go_with_items"
+    else:
+        verdict = "go"
+    g = dict(verdict=verdict, status=STATUS_OF[verdict], reasons=rs, dev=dev_rows, next_rc=next_rc, latest=latest, stale_days=stale_days,
+             known=[dict(kind=b.get("kind"), code=b.get("code"), title=b.get("title"), policy=b.get("policy"), evidence=b.get("evidence"))
+                    for b in known],
+             counts=dict(hard=hard, soft=soft, known=len(known), unknown=len(unknown)),
+             unknown=[dict(slug=r["slug"], state=r["state"], age_d=r["age_d"], url=r["url"], required=r["required"]) for r in unknown])
+    g["summary"] = summary(g, active)
+    return g
+
+
+# singular / plural English nouns for the summary (Vietnamese has no plural)
+NOUN = {"publish": ("gating publish error", "gating publish errors"),
+        "artifact": ("gating artifact missing or wrong", "gating artifacts missing or wrong"),
+        "dev_red": ("dev gate red", "dev gates red"),
+        "block": ("release-blocking bug without a merged fix", "release-blocking bugs without a merged fix"),
+        "dev_unknown": ("dev gate with no recent build", "dev gates with no recent build"),
+        "recheck": ("blocker backed only by stale evidence", "blockers backed only by stale evidence"),
+        "carry": ("carry-over blocker open", "carry-over blockers open"),
+        "decide": ("release decision open", "release decisions open")}
+
+
+def _en(r):
+    return f"{r['n']} {NOUN[r['kind']][0 if r['n'] == 1 else 1]}"
+
+
+def next_action(b):
+    """What to do about one blocker, as {en, vi}. Mirrors the banner's 'Do next' (ux_ui.py nextShort) for the same blocker."""
+    k = b.get("kind")
+    if k == "artifact" and b.get("decide_cmd") and not b.get("decided"):
+        return dict(en="Choose post1, upload or known issue", vi="Chọn post1, upload bù hay known issue")
+    if k == "publish" and b.get("cmd"):
+        return dict(en="Fix the build error, then re-run the publish job", vi="Sửa lỗi build, rồi chạy lại job publish")
+    if b.get("next"):
+        return dict(en=b["next"]["en"], vi=b["next"].get("vi") or b["next"]["en"])
+    if k == "ci":
+        return dict(en="Open the red dev build, find the failing job, fix or revert the cause", vi="Mở build dev đỏ, tìm job lỗi, sửa hoặc revert nguyên nhân")
+    if k == "pr":
+        return dict(en="Merge the fix for the blocking bug, or re-check whether dev is still red", vi="Merge bản sửa cho bug chặn, hoặc kiểm lại xem dev còn đỏ không")
+    return None
+
+
+def _items(r, k=2):
+    it = r["items"][:k]
+    return ", ".join(str(x) for x in it) + (" …" if len(r["items"]) > k else "")
+
+
+def summary(g, active=()):
+    """Three lines of rule text for the Monitor. Deterministic: the same gate gives the same words. Each line is
+    {en, vi, href|None}. Line 1 the verdict and why; line 2 the first thing that decides, with its evidence; line 3 what to do."""
+    by = {r["kind"]: r for r in g["reasons"]}
+    rc = g.get("next_rc") or "the next RC"
+    v = g["verdict"]
+    parts_en = [_en(r) for r in g["reasons"] if r["n"] and r["kind"] in HARD]
+    parts_vi = [f"{r['n']} {r['vi']}" for r in g["reasons"] if r["n"] and r["kind"] in HARD]
+    kn = g["counts"]["known"]
+    tail_en = f" · {kn} known issue{'s' if kn != 1 else ''} not blocking" if kn else ""
+    tail_vi = f" · {kn} vấn đề đã biết không chặn" if kn else ""
+    if v == "no_go":
+        l1 = (f"NO-GO for {rc}: " + "; ".join(parts_en) + tail_en, f"CHƯA ĐƯỢC cắt {rc}: " + "; ".join(parts_vi) + tail_vi)
+    elif v == "unknown":
+        u = by["dev_unknown"]
+        l1 = (f"CANNOT TELL for {rc}: nothing is red, but {u['n']} dev gate{'s have' if u['n'] != 1 else ' has'} no recent build" + tail_en if u["n"]
+              else f"CANNOT TELL for {rc}: the only blockers rest on stale evidence" + tail_en,
+              f"CHƯA BIẾT cho {rc}: không có gì đỏ, nhưng {u['n']} gate dev không có build gần đây" + tail_vi if u["n"]
+              else f"CHƯA BIẾT cho {rc}: các blocker chỉ dựa trên bằng chứng cũ" + tail_vi)
+    elif v == "go_with_items":
+        n = g["counts"]["soft"]
+        l1 = (f"GO for {rc} with {n} open item{'s' if n != 1 else ''}" + tail_en, f"ĐƯỢC cắt {rc}, còn {n} việc mở" + tail_vi)
+    else:
+        n = len(g["dev"])
+        l1 = (f"GO for {rc}: no blocker, {n} of {n} dev gates green on fresh builds" + tail_en,
+              f"ĐƯỢC cắt {rc}: không có blocker, {n}/{n} gate dev xanh trên build mới" + tail_vi)
+    top = next((by[k] for k in HARD if by[k]["n"]), None) or next((by[k] for k in ("dev_unknown", "recheck") if by[k]["n"]), None)
+    if top:
+        l2 = (f"First: {_en(top)}: {_items(top)}", f"Trước hết: {top['n']} {top['vi']}: {_items(top)}")
+        href = top.get("ev")
+    else:
+        l2 = ("Nothing blocks: no gating error, every dev gate is green on a fresh build",
+              "Không có gì chặn: không lỗi có tính chặn, mọi gate dev xanh trên build mới")
+        href = None
+    want = {"publish": "publish", "artifact": "artifact", "dev_red": "ci", "block": "pr"}.get(top["kind"]) if top else None
+    pick = next((b for b in active if b.get("kind") == want), None)
+    nxt = next_action(pick) if pick else None
+    if v == "no_go" and nxt:
+        l3 = (nxt["en"], nxt["vi"])
+    elif v == "no_go":
+        l3 = ("Fix the first item, then refresh: the verdict is recomputed from the data, not edited",
+              "Sửa việc đầu tiên rồi refresh: verdict tính lại từ dữ liệu, không sửa tay")
+    elif v == "unknown":
+        slugs = ", ".join(u["slug"] for u in g["unknown"][:3]) or "the stale items"
+        l3 = (f"Run or check {slugs} on dev, then refresh. Until then this page will not say GO",
+              f"Chạy hoặc kiểm tra {slugs} trên dev rồi refresh. Chừng nào chưa có thì trang không báo ĐƯỢC")
+    elif v == "go_with_items":
+        l3 = ("Close or accept the open items listed in Coming release", "Đóng hoặc chấp nhận các việc mở trong Coming release")
+    else:
+        l3 = ("Cut the RC when the release owner agrees", "Cắt RC khi chủ release đồng ý")
+    return [dict(en=l1[0], vi=l1[1], href=None), dict(en=l2[0], vi=l2[1], href=href), dict(en=l3[0], vi=l3[1], href=None)]

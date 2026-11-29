@@ -1,0 +1,132 @@
+# Release Desk project profile, LMCache instance. Seed version (Track A, milestone B-M0).
+# Read by rd_project.py with the standard library tomllib. Unknown keys are rejected.
+#
+# This seed holds only what the Validation tab and the fork lane need. Track B (B-M1) completes the contract
+# ([ci], [areas], [releases], [budget], [export]) and moves the hardcoded LMCache constants here.
+#
+# Every declared entry below carries `source` (file:lines in the upstream tree at the commit named by `at`).
+# Entries are `reviewed = false` until the release owner has checked them; the UI shows "declared (unreviewed)".
+
+schema = 1
+id     = "lmcache"
+title  = "LMCache"
+
+[source]
+github         = "LMCache/LMCache"
+default_branch = "dev"
+clone          = "third_party/LMCache"     # relative to the workspace root; a missing clone is handled by callers
+
+# Fork lane (Track B2 / A-M5). Nothing reads this before A-M5.
+[lanes.fork]
+github        = "travisVux/LMCache"
+remote        = "fork"                     # git remote name to add to the clone
+branch_prefix = "rd/"                      # the only branches an AI worker may push
+verify        = "manual"                   # gha | buildkite | local | manual; GPU path is an open decision, so manual
+
+# ------------------------------------------------------------------ tests
+[tests]
+package        = "lmcache"
+roots          = ["tests", "benchmarks"]
+device_markers = ["cuda", "xpu", "musa", "npu", "neuron", "rbln", "supa"]   # pytest.ini:4-13 (integration and no_shared_allocator are not device markers)
+
+  [[tests.lane]]
+  id     = "gha-cpu"
+  system = "gha"
+  job    = "Test"
+  select = "not (cuda or musa or xpu or npu or neuron or rbln)"
+  source = ".github/workflows/test.yml:165"
+  at     = "ffbcce35"
+  reviewed = false
+
+  [[tests.lane]]
+  id     = "k3-unit"
+  system = "buildkite"
+  job    = "k3-unit-tests"
+  select = "all"                           # whole repo, no -m filter; GPU pod; --maxfail=1 on PRs
+  source = ".buildkite/k3_tests/unit/run.sh:22-31"
+  at     = "ffbcce35"
+  reviewed = false
+
+  [[tests.lane]]
+  id     = "xpu-unit"
+  system = "buildkite"
+  job    = "unit-tests-xpu"
+  select = "not cuda and not musa"
+  source = ".buildkite/k3_tests/xpu/unittests/run.sh:89-93"
+  at     = "ffbcce35"
+  reviewed = false
+
+  [[tests.lane]]
+  id     = "musa-unit"
+  system = "buildkite"
+  job    = ""                              # pipeline slug not verified
+  select = "not cuda and not xpu"
+  source = ".buildkite/k3_tests/musa/run.sh:269"
+  at     = "ffbcce35"
+  reviewed = false
+
+  [[tests.lane]]
+  id     = "rbln-unit"
+  system = "buildkite"
+  job    = ""                              # pipeline slug not verified
+  select = "path:tests/v1/platform/devices/rbln"
+  source = ".buildkite/k3_tests/rbln/run.sh:29"
+  at     = "ffbcce35"
+  reviewed = false
+
+# ------------------------------------------------------------------ workloads (end-to-end jobs)
+# `exercises` lists area ids of C/areas.py and is my reading of what each workload covers, not something a file states.
+
+[[workload]]
+id        = "long_doc_qa"
+pipeline  = "k3-multiprocess-test"
+gpus      = 2
+exercises = ["lookup", "datapath", "l1", "l2"]
+metric    = { name = "query_ttft_per_prompt", rule = "TTFT at least 60% lower than baseline (MAX_TTFT_SLOWDOWN_PCT=-60)" }
+trigger   = "label full, force-ci or mp"
+source    = ".buildkite/k3_tests/multiprocess/scripts/workloads/common/long-doc-qa.sh:31"
+at        = "ffbcce35"
+reviewed  = false
+
+[[workload]]
+id        = "vllm_bench"
+pipeline  = "k3-multiprocess-test"
+gpus      = 2
+exercises = ["vllm", "datapath"]
+metric    = { name = "total_token_throughput", rule = "at most 5% slower than baseline (MAX_SLOWDOWN_PERCENT=5)" }
+trigger   = "label full, force-ci or mp"
+source    = ".buildkite/k3_tests/multiprocess/scripts/workloads/vllm/vllm-bench.sh:27"
+at        = "ffbcce35"
+reviewed  = false
+
+[[workload]]
+id        = "multi_chunk_size"
+pipeline  = "k3-multiprocess-test"
+gpus      = 2
+exercises = ["lookup", "datapath", "vllm"]
+metric    = { name = "store_retrieve_round_trip", rule = "client-selected chunk size larger than the server default completes an L1 store/retrieve round trip" }
+trigger   = "label full, force-ci or mp"
+source    = ".buildkite/k3_tests/multiprocess/scripts/workloads/common/multi-chunk-size.sh:1-3"
+at        = "ffbcce35"
+reviewed  = false
+
+[[workload]]
+id        = "k3-blend-test"
+pipeline  = "k3-blend-test"
+gpus      = 1
+exercises = ["blend"]
+metric    = { name = "plugin_compat", rule = "external cacheblend-plugin vllm_compat_check passes (--skip-correctness)" }
+external_plugin = true                     # no import edge into this repository
+trigger   = "path filter (blend, multiprocess)"
+source    = ".buildkite/k3_tests/blend/pipeline.yml:4-7"
+at        = "ffbcce35"
+reviewed  = false
+
+# ------------------------------------------------------------------ edges a static import graph cannot see
+[[dynamic_edge]]
+from     = "lmcache/v1/multiprocess/engine_module.py"
+to       = "lmcache/v1/multiprocess/modules/blend/module.py"
+why      = "MP modules are loaded by subclass discovery over lmcache.v1.multiprocess.modules (BlendModule is one)"
+source   = "lmcache/v1/multiprocess/engine_module.py:298-310"
+at       = "ffbcce35"
+reviewed = false

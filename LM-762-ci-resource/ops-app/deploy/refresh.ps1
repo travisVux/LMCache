@@ -173,6 +173,8 @@ try {
     Invoke-Step 'export_static' $Backend  'export_static.py'
     # every tab on one snapshot (same collector run, same baseline, same entities, no future times): FAIL -> nothing goes live
     Invoke-Step 'check_sync' (Join-Path $App 'tests') 'check_sync.py'
+    # the one release verdict (release_gate.py): every tab must show the same verdict and the same red dev gates; GO only on fresh, green data
+    Invoke-Step 'check_gate' (Join-Path $App 'tests') 'check_gate.py'
     if (-not $SkipUiCheck) {
         Invoke-Step 'check_app' (Join-Path $App 'tests') 'check_app.py' @('--lang', 'en')
     }

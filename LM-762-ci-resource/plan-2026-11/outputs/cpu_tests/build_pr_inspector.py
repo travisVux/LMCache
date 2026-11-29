@@ -466,7 +466,8 @@ def main():
         for t in v.pop("tests"):
             path = t.split(":", 1)[1]
             s = scan_file(path, scan)
-            if (s and any(h[0] == "c" for h in s["h"])) or re.search(r"concurren|thread|async|race|lock|parallel|multiproc", path, re.I):
+            # name words must stand alone (KB review: "lock" matched test_l1_mlock.py, which tests mlock, not locking)
+            if (s and any(h[0] == "c" for h in s["h"])) or re.search(r"(?:^|[/_])(?:concurren\w*|thread\w*|async\w*|race|locks?|locking|parallel\w*|multiproc\w*)(?=[_./]|$)", path, re.I):
                 ct.append(path)
         v["ct"] = ct[:12]; v["nct"] = len(ct)
         v["open"] = sorted(set(area_open.get(a, [])))[:20]

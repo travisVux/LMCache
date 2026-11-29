@@ -81,6 +81,48 @@ def gates_of_class(D, classes, drop_required=()):
     return sorted(out.values(), key=lambda g: g["name"])
 
 
+TPL = 5   # template version: part of the facts, so a template change reaches every document as a proposal (never a silent rewrite)
+ROOT = HERE.parents[1]
+OLD_GENERATED = {"Scope", "Functional requirements", "CI gates", "CI pipeline facts", "Tests", "Known risks", "Open work",
+                 "Change", "Impact: features and gates", "Risks (from the 5 Inspector views)", "Test plan", "Bug / error analysis"}
+LEVEL_MEANING = {"required": "a branch-protection check: blocks the merge when it fails",
+                 "conditional": "runs only when the change touches its paths",
+                 "advisory": "runs and reports, never blocks the merge"}
+QUIET_CLASSES = {"docs", "tests_only", "deps_ci"}   # changes that need no new failing test
+
+
+def _area_meta():
+    """Hand-written what / why / setup / code per area (plan-2026-11/outputs/cpu_tests/area_meta.py). {} when missing."""
+    try:
+        sys.path.insert(0, str(ROOT / "plan-2026-11" / "outputs" / "cpu_tests"))
+        import area_meta
+        return area_meta.AREAS
+    except ImportError:
+        return {}
+
+
+def _declared_workloads(area):
+    """Workloads project.toml declares for this area (Track B profile; reviewed=false until the owner checks them)."""
+    try:
+        sys.path.insert(0, str(ROOT / "project"))
+        import rd_project
+        P = rd_project.load_or_none(ROOT / "project" / "project.toml")
+    except ImportError:
+        return []
+    if not P:
+        return []
+    return [dict(id=w["id"], pipeline=w["pipeline"], metric=w["metric"]["rule"], trigger=w.get("trigger", ""),
+                 source=w["source"], reviewed=bool(w.get("reviewed", False))) for w in P.workloads_for_areas([area])]
+
+
+def tier_names(D, tiers):
+    return [[t, (D["tiers"].get(t) or {}).get("name") or t, ((D["tiers"].get(t) or {}).get("plain") or [""])[0]] for t in tiers]
+
+
+def provenance(D):
+    return dict(upstream=(D.get("head") or "")[:10], ref=D.get("head_ref") or "", upstream_at=D.get("head_at") or "", data_at=D.get("snap_at") or "")
+
+
 def frs_facts(D, a, sim):
     A = D["areas"][a]
     gates = gates_of_class(D, [A["cls"]], (sim.get("gates") or {}).get("drop_required") or ())
@@ -96,8 +138,12 @@ def frs_facts(D, a, sim):
                         gate=(D["F"].get(f) or {}).get("gate"), cpu=(D["F"].get(f) or {}).get("cpu"), gpu=(D["F"].get(f) or {}).get("gpu"))
                    for f in A.get("F") or []],
                 gates=gates, ci=ci, tests=over.get("nt", A.get("nt")), concurrency_tests=sorted(A.get("ct") or []),
+                concurrency_more=max(0, (A.get("nct") or 0) - len(A.get("ct") or [])),
                 flaky=[w["name"] for w in D.get("flaky") or []] if any(g["name"] == "k3-multiprocess-test" for g in gates) else [],
-                bugs=A.get("bugs") or [], open_prs=sorted(A.get("open") or []))
+                bugs=A.get("bugs") or [], open_prs=sorted(A.get("open") or []),
+                # template v2 (KB_REVIEW.md fixes 1, 2, 4): what the area is, every code defined, the area's own declared workloads
+                tpl=TPL, meta={k: (_area_meta().get(a) or {}).get(k, "") for k in ("name", "what", "why", "setup", "code")},
+                tier_names={g["name"]: tier_names(D, g["tiers"]) for g in gates}, declared=_declared_workloads(a), prov=provenance(D))
 
 
 def rfc_facts(D, n):
@@ -116,7 +162,11 @@ def rfc_facts(D, n):
                 concurrency=sorted(conc), nondeterminism=sorted(nondet), retries=len(p.get("rt") or []),
                 merged_overlap=sorted({c["m"] for c in p.get("c24") or []}, key=str), open_overlap=sorted({c["m"] for c in p.get("oc") or []}, key=str),
                 failed_builds=failed, sigs=sorted({s for b in failed for s in (D["builds"][b].get("sig") or [])}),
-                new_ci=[dict(file=e["file"], edited=[s["label"] for s in e["steps"] if s.get("chg")][:10]) for e in (D.get("seq") or {}).get(str(n), [])])
+                new_ci=[dict(file=e["file"], edited=[s["label"] for s in e["steps"] if s.get("chg")][:10]) for e in (D.get("seq") or {}).get(str(n), [])],
+                # template v2 (KB_REVIEW.md fixes 2, 3): the test list is every changed file under tests/ plus the index's edited tests
+                tpl=TPL, n_files=len(files), tier_names={g["name"]: tier_names(D, g["tiers"]) for g in gates_of_class(D, cls)},
+                tests=sorted({f[0] for f in files if f[0].startswith("tests/")} | {t[5:] for t in p.get("te") or [] if t.startswith("test:")}),
+                prov=provenance(D))
 
 
 def apply_sim(D, sim):
@@ -139,52 +189,92 @@ def md_table(rows, head):
     return out + "".join("| " + " | ".join(str(c).replace("|", "\\|").replace("\n", " ") for c in r) + " |\n" for r in rows)
 
 
+def _prov_line(P, made, extra=""):
+    p = P or {}
+    up = f"LMCache `{p.get('ref') or 'dev'}` @ `{p['upstream']}` ({str(p.get('upstream_at') or '')[:10]})" if p.get("upstream") else "the local LMCache clone"
+    return (f"> Generated from {up}{extra} and the local CI snapshot of {p.get('data_at') or made}; built {made}; template v{TPL}. "
+            "Generated sections follow the facts: day-to-day changes (PRs, overlaps, tests) are applied automatically, CI, gate and template changes wait for a person to accept them. Write only in the sections marked (edit); they are always kept.\n")
+
+
+def _more(items, shown, fmt=lambda x: f"`{x}`"):
+    head = ", ".join(fmt(x) for x in items[:shown])
+    return head + (f" _(+{len(items) - shown} more)_" if len(items) > shown else "")
+
+
 def frs_body(F, made):
-    s = [f"# FRS · {F['title']} (`{F['area']}`)\n",
-         f"> Generated from local data ({made}). A fact change creates a proposal, never a silent overwrite. "
-         "Write in the sections marked (edit); they are kept in every proposal.\n",
-         "## Scope\n", f"Code area `{F['area']}`, change class `{F['cls']}`. Features (draft F map): "
-         + (", ".join(f"{f['id']} {f['name'] or ''}" for f in F["F"]) or "none mapped") + ".\n",
-         "## Functional requirements\n"]
-    s += [f"- **FR-{i + 1} · {f['id']} {f['name'] or ''}**: CPU check: {f['cpu'] or 'unknown'}. GPU check: {f['gpu'] or 'unknown'}. "
-          f"Risk: {f['risk'] or 'unknown'}. Gate named in the matrix: {f['gate'] or 'unknown'}.\n" for i, f in enumerate(F["F"])] or ["- unknown: no feature mapped to this area\n"]
-    s += ["\n## CI gates\n", md_table([[g["name"], g["level"], ", ".join(g["tiers"]), ", ".join(g["workloads"]) or "-"] for g in F["gates"]],
-                                      ["Gate", "Level", "Tiers", "Workloads"])]
-    s += ["\n## CI pipeline facts\n"]
-    for job, c in sorted(F["ci"].items()):
-        s.append(f"- `{job}`: {c['n']} steps ({c['n_cond']} conditional) in `{c['file']}`.\n")
-        by = {}
-        for st in c["steps"]:
-            by.setdefault(c["cond"].get(st, ""), []).append(st)
-        s += [f"  - {'if `' + cond + '`' if cond else 'always'}: " + ", ".join(f"`{x}`" for x in sts) + "\n" for cond, sts in by.items()]
-    if not F["ci"]:
-        s.append("- unknown: no pipeline file for these gates in the local clone\n")
+    M = F.get("meta") or {}
+    TN = F.get("tier_names") or {}
+    feats = ", ".join(f"{f['id']} {f['name'] or ''}".strip() for f in F["F"]) or "none mapped"
+    s = [f"# Area guide · {M.get('name') or F['title']} (`{F['area']}`)\n", _prov_line(F.get("prov"), made),
+         "## What this area is\n",
+         (f"{M['what']}\n\n**Why it matters.** {M['why']}\n\n**Code.** {M['code']}\n\n**How its tests run.** {M['setup']}\n\n" if M.get("what")
+          else "_No hand-written description for this area yet (plan-2026-11/outputs/cpu_tests/area_meta.py)._\n\n"),
+         f"Change class `{F['cls']}`: the class decides which CI gates a PR that touches this area must pass (table below). "
+         f"Features (draft F map: feature ids of the CPU/GPU feature matrix): {feats}.\n",
+         "\n## Feature checks (from the CPU/GPU feature matrix)\n",
+         "What the feature matrix expects each feature of this area to be tested for. These are test expectations, not product requirements.\n\n"]
+    s += [f"- **{f['id']} · {f['name'] or ''}**. CPU test: {f['cpu'] or 'unknown'}. GPU test: {f['gpu'] or 'unknown'}. "
+          f"Failure risk: {f['risk'] or 'unknown'}. Gate the matrix names: {f['gate'] or 'unknown'}.\n" for f in F["F"]] or ["- No feature of the matrix is mapped to this area.\n"]
+    rows = []
+    for g in F["gates"]:
+        tiers = "; ".join(f"{t} = {name}{': ' + plain if plain else ''}" for t, name, plain in TN.get(g["name"], [[t, t, ""] for t in g["tiers"]]))
+        c = F["ci"].get(g["name"])
+        rows.append([f"`{g['name']}`", f"{g['level']}: {LEVEL_MEANING.get(g['level'], '')}", tiers,
+                     ", ".join(g["workloads"]) or "-", f"`{c['file']}` ({c['n']} step{'' if c['n'] == 1 else 's'}, {c['n_cond']} conditional)" if c else "-"])
+    s += ["\n## CI gates a change here must pass\n",
+          md_table(rows, ["Gate", "Level", "Tiers (test levels) in this gate", "Workloads", "Pipeline file (LMCache repo)"]),
+          "\nConditional steps run only when their `if:` holds; the exact conditions are in the pipeline file.\n"]
+    # one line per pipeline: step names without the {{matrix…}} templating, so a reviewer sees which step a CI change adds or drops
+    short = lambda st: " / ".join(p for p in st.split(" / ") if "{{" not in p).strip() or st
+    if F["ci"]:
+        s += ["\n**Steps in these pipelines** (names only):\n\n"]
+        s += [f"- `{job}`: " + ", ".join(sorted({short(x) for x in c["steps"]} - {"wait"})) + ".\n" for job, c in sorted(F["ci"].items())]
+    dec = F.get("declared") or []
+    if dec:
+        s += ["\n**End-to-end workloads declared for this area** (`project/project.toml`; "
+              + ("reviewed" if all(d["reviewed"] for d in dec) else "declared, not yet reviewed by the release owner") + "):\n\n"]
+        s += [f"- `{d['id']}` on `{d['pipeline']}`: {d['metric']}. Runs on: {d['trigger'] or 'every build'}. Source: `{d['source']}`.\n" for d in dec]
+    ct = F["concurrency_tests"]
     s += ["\n## Tests\n", f"- {F['tests']} test files cover the area.\n",
-          f"- Concurrency tests: {', '.join(f'`{t}`' for t in F['concurrency_tests']) or 'none'}.\n",
+          f"- Tests that use threads, processes, async code or locks (code scan): {_more(ct, 12) or 'none'}"
+          + (f" _(+{F.get('concurrency_more')} more)_" if F.get("concurrency_more") else "") + ".\n",
           "\n## Known risks\n", f"- Flaky workloads in the gate suite: {', '.join(F['flaky']) or 'none'}.\n",
-          f"- Failure signatures on tests of this area: {', '.join(F['bugs']) or 'none'}.\n",
-          "\n## Open work\n", f"- Open PRs on this area: {', '.join('#' + str(x) for x in F['open_prs']) or 'none'}.\n",
+          f"- Failure signatures seen on tests of this area: {', '.join(F['bugs']) or 'none'}.\n",
+          "\n## Open work\n", f"- Open PRs that touch this area: {', '.join('#' + str(x) for x in F['open_prs']) or 'none'}.\n",
           "\n## Notes (edit)\n", "_Write design decisions, invariants and links here._\n"]
     return "".join(s)
 
 
 def rfc_body(R, made):
-    s = [f"# RFC · #{R['pr']} {R['title'] or ''}\n",
-         f"> Template generated from the PR Inspector ({made}); state `{R['state']}`, author `{R['author']}`, commit `{R['sha']}`. "
-         "Facts below are generated; write in the sections marked (edit).\n",
+    TN = R.get("tier_names") or {}
+    shown = R["files"][:40]
+    more = (R.get("n_files") or len(R["files"])) - len(shown)
+    s = [f"# PR brief · #{R['pr']} {R['title'] or ''}\n",
+         _prov_line(R.get("prov"), made, f", PR state `{R['state']}`, author `{R['author']}`, PR commit `{R['sha']}`"),
          "## Summary (edit)\n", "_One paragraph: what changes for a user or an operator._\n",
          "## Motivation (edit)\n", "_Why now; the issue or failure it answers._\n",
-         "## Change\n", md_table([[f"`{f[0]}`", f[1] or "-", ", ".join(f"`{x}`" for x in f[2]) or "-"] for f in R["files"][:40]], ["File", "Area", "Functions"]),
+         "## Change\n", md_table([[f"`{f[0]}`", f[1] or "-", ", ".join(f"`{x}`" for x in f[2]) or "-"] for f in shown], ["File", "Area", "Functions"]),
+         (f"\n_+{more} more files, not listed; see the PR's Files tab._\n" if more > 0 else ""),
          "\n## Impact: features and gates\n",
-         f"- Code areas: {', '.join(R['areas']) or 'unknown'}. Features (draft F map): {', '.join(R['F']) or 'unknown'}. Change class: {', '.join(R['classes']) or 'unknown'}.\n"]
-    s += [f"- `{g['name']}`: {g['level']} (tiers {', '.join(g['tiers'])})\n" for g in R["gates"]]
+         f"- Code areas: {', '.join(R['areas']) or 'unknown'}. Features (draft F map, feature ids of the CPU/GPU feature matrix): {', '.join(R['F']) or 'unknown'}.\n",
+         f"- Change class: {', '.join(R['classes']) or 'unknown'}. The class decides which gates below must pass.\n"]
+    for g in R["gates"]:
+        tiers = "; ".join(f"{t} = {name}{': ' + plain if plain else ''}" for t, name, plain in TN.get(g["name"], [[t, t, ""] for t in g["tiers"]]))
+        s.append(f"- `{g['name']}`: **{g['level']}** ({LEVEL_MEANING.get(g['level'], '')}). Tiers: {tiers}.\n")
     s += ["\n## Risks (from the 5 Inspector views)\n",
           f"- Race & concurrency: edited code uses {', '.join(R['concurrency']) or 'no lock / thread / asyncio / process / CUDA stream'}.\n",
           f"- Flaky & non-determinism: edited code uses {', '.join(R['nondeterminism']) or 'no sleep / clock / random / fixed port'}; CI retries in the baselines: {R['retries']}.\n",
           f"- Semantic conflict: overlaps with merges of the last 24 h: {', '.join('#' + str(m) for m in R['merged_overlap']) or 'none'}; with open PRs: {', '.join('#' + str(m) for m in R['open_overlap'][:10]) or 'none'}.\n"]
     for e in R["new_ci"]:
         s.append(f"- new.CI: `{e['file']}`, edited steps: {', '.join(e['edited']) or 'none found'}.\n")
-    s += ["\n## Test plan\n", f"- Tests edited: {', '.join(f'`{t}`' for t in R['tests_edited'][:20]) or 'none (ask for a test that fails without this change)'}.\n",
+    T_ = R.get("tests") if R.get("tpl") else R["tests_edited"]
+    py = [t for t in T_ if t.endswith(".py") and t.rsplit("/", 1)[-1].startswith("test_")]
+    quiet = bool(R["classes"]) and set(R["classes"]) <= QUIET_CLASSES
+    s += ["\n## Test plan\n",
+          f"- Tests added or edited by this PR: {_more(T_, 20)}.\n" if T_ else
+          ("- Tests added or edited by this PR: none; none needed for a docs, tests-only or CI / dependency change.\n" if quiet
+           else "- Tests added or edited by this PR: none. Ask the author for a test that fails without this change.\n"),
+          (f"- Run them locally: `pytest -q {' '.join(py[:10])}`" + (f" _(+{len(py) - 10} more test files)_" if len(py) > 10 else "") + ".\n" if py else ""),
           f"- Required gates: {', '.join(g['name'] for g in R['gates'] if g['level'] == 'required') or 'none'}.\n",
           "\n## Rollout and rollback (edit)\n", "_Flag, config default, how to revert._\n",
           "\n## Bug / error analysis\n",
@@ -210,7 +300,8 @@ def carry_human(new_md, old_md, gen_md=None):
     """Keep what a person wrote in the (edit) sections of the current version, and any section a person added."""
     old = sections(old_md)
     new_heads = set(sections(new_md))
-    extra = [k for k in old if k not in new_heads and k not in EDITABLE and k != "_"]
+    # a heading the generator itself wrote in an older template is not a person's section: it must not survive a template change
+    extra = [k for k in old if k not in new_heads and k not in EDITABLE and k not in OLD_GENERATED and k != "_"]
     out, cur = [], None
     for ln in new_md.splitlines(keepends=True):
         m = re.match(r"^## (.+?)\s*$", ln)
@@ -241,8 +332,11 @@ def fact_changes(a, b, prefix=""):
     return out
 
 
-TRIGGER_RULES = (("ci_change", r"^(ci|new_ci)\b"), ("gate_change", r"gates"), ("test_change", r"tests"),
-                 ("pr_overlap", r"(merged|open)_overlap"), ("pr_change", r"open_prs|files|state|released|sha|failed_builds|sigs|retries"))
+TRIGGER_RULES = (("template_change", r"^(tpl|meta|tier_names|declared|prov|concurrency_more|n_files)\b"), ("ci_change", r"^(ci|new_ci)\b"), ("gate_change", r"gates"), ("test_change", r"tests"),
+                 ("pr_overlap", r"(merged|open)_overlap"), ("pr_change", r"open_prs|files|state|released|sha|failed_builds|sigs|retries|^title$|^author$"))
+# owner decision 2026-11-29: a proposal from a real build whose changes are ONLY these day-to-day facts is accepted by the generator
+# (decided_by 'auto'); CI, gate, feature and template changes stay open for a person, because they change what an area must pass
+AUTO_TRIGGERS = {"pr_change", "pr_overlap", "test_change"}
 
 
 def triggers_of(changes):
@@ -321,7 +415,7 @@ def supersede_outdated(con, doc_id, cv, now, by=None):
                 "WHERE doc_id=? AND status='open' AND base_version<>?", (now, by, f"document moved on to v{cv}", doc_id, cv))
 
 
-def upsert_doc(con, doc_id, kind, subject, title, facts, body, links, now, source="build", made=None):
+def upsert_doc(con, doc_id, kind, subject, title, facts, body, links, now, source="build", made=None, auto=False):
     fh = h(facts)
     row = con.execute("SELECT current_version FROM kb_doc WHERE doc_id=?", (doc_id,)).fetchone()
     if not row:
@@ -354,6 +448,16 @@ def upsert_doc(con, doc_id, kind, subject, title, facts, body, links, now, sourc
                         "VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)", (nid, doc_id, cv, trigger_of(changes), json.dumps(changes, ensure_ascii=False, default=str),
                                                           diff, new_md, json.dumps(facts, ensure_ascii=False, sort_keys=True), fh, "open", now, source, made))
             res = "proposed"
+            trig = triggers_of(changes)
+            if auto and source == "build" and set(trig) <= AUTO_TRIGGERS:
+                why = "day-to-day facts only (" + ", ".join(trig) + "); human sections carried"
+                con.execute("INSERT INTO kb_version(doc_id,version,body_md,facts_json,facts_hash,author,reason,created_at,proposal_id,decided_by,facts_made) "
+                            "VALUES (?,?,?,?,?,?,?,?,?,?,?)", (doc_id, cv + 1, new_md, json.dumps(facts, ensure_ascii=False, sort_keys=True), fh, "generator",
+                                                               f"accepted proposal {nid} ({','.join(trig)}): {why}", now, nid, "auto", made))
+                con.execute("UPDATE kb_doc SET current_version=?, updated_at=? WHERE doc_id=?", (cv + 1, now, doc_id))
+                con.execute("UPDATE kb_proposal SET status='accepted', decided_at=?, decided_by='auto', decision_reason=? WHERE proposal_id=?", (now, why, nid))
+                res = "auto-accepted"
+        con.execute("UPDATE kb_doc SET title=? WHERE doc_id=?", (title, doc_id))   # the title is not versioned: keep it current (rename 2026-11-29)
     if source == "build":
         con.execute("UPDATE kb_doc SET last_seen=? WHERE doc_id=?", (made or now, doc_id))
     con.execute("DELETE FROM kb_link WHERE doc_id=?", (doc_id,))
@@ -378,7 +482,7 @@ def cmd_build(a):
         links = [(f"feature:{area}", "spec_of")] + [(f["id"], "covers") for f in F["F"]] + \
                 [(f"gate:{g['name']}", "gated_by") for g in F["gates"]] + [(f"bug:{b}", "risk") for b in F["bugs"]] + \
                 [(f"pr:{n}", "changes") for n in F["open_prs"]]
-        r = upsert_doc(con, f"frs:{area}", "frs", f"feature:{area}", f"FRS · {F['title']}", F, frs_body(F, made), links, now, src, made)
+        r = upsert_doc(con, f"frs:{area}", "frs", f"feature:{area}", f"Area guide · {F['title']}", F, frs_body(F, made), links, now, src, made, auto=not getattr(a, "no_auto_accept", False))
         stats[r] = stats.get(r, 0) + 1
     open_prs = sorted((n for n, x in D["prs"].items() if x.get("st") == "open" and x.get("f")), key=int, reverse=True)[:MAX_RFC]
     # and the PRs of the newest final release (release knowledge for later bug / error analysis)
@@ -391,7 +495,7 @@ def cmd_build(a):
         R = rfc_facts(D, n)
         links = [(f"pr:{n}", "about")] + [(f"feature:{x}", "changes") for x in R["areas"]] + [(f, "covers") for f in R["F"]] + \
                 [(f"gate:{g['name']}", "gated_by") for g in R["gates"]] + [(f"bug:{s}", "analyses") for s in R["sigs"]]
-        r = upsert_doc(con, f"rfc:{n}", "rfc", f"pr:{n}", f"RFC · #{n} {R['title'] or ''}", R, rfc_body(R, made), links, now, src, made)
+        r = upsert_doc(con, f"rfc:{n}", "rfc", f"pr:{n}", f"PR brief · #{n} {R['title'] or ''}", R, rfc_body(R, made), links, now, src, made, auto=not getattr(a, "no_auto_accept", False))
         stats[r] = stats.get(r, 0) + 1
     # bug / error analysis rows (backward direction): failure signature -> suspect PRs
     for sig, b in D["bugs"].items():
@@ -495,6 +599,7 @@ def main(argv=None):
     sub = ap.add_subparsers(dest="cmd", required=True)
     b = sub.add_parser("build"); b.add_argument("--pi", default=str(PI)); b.add_argument("--simulate"); b.add_argument("--pr", nargs="*")
     b.add_argument("--allow-real-db", action="store_true", help="allow --simulate on the real ops.db (proposals are marked source=simulate)")
+    b.add_argument("--no-auto-accept", action="store_true", help="leave every proposal open, even day-to-day fact changes")
     sub.add_parser("list")
     s = sub.add_parser("show"); s.add_argument("doc"); s.add_argument("--version", type=int)
     d = sub.add_parser("diff"); d.add_argument("id", type=int)

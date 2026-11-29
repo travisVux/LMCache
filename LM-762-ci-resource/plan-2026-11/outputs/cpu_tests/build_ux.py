@@ -109,6 +109,10 @@ def main():
     hd = re.sub(r'\n[ \t]*:root\[data-theme="dark"\] \.viz-root \{\s*color-scheme: dark;[^}]*\}', '\n', hd, count=1)
     page = hd + page[he:]
     page = re.sub(r'<style id="rd-tokens">.*?</style>\n?', '', page, flags=re.S)
+    # round 4: every hard-coded font stack goes through the two type tokens (old token block is gone at this point,
+    # so --font / --mono cannot end up referring to themselves)
+    page = re.sub(r'ui-monospace,\s*(?:"Cascadia Mono",\s*)?Consolas,\s*monospace', 'var(--mono)', page)
+    page = re.sub(r'system-ui,\s*(?:-apple-system,\s*)?(?:"Segoe UI",\s*)?(?:Roboto,\s*)?sans-serif', 'var(--font)', page)
     page = page.replace("</head>", UI.TOKENS.strip() + "\n</head>", 1)
     page = put(page, "<!-- UX:JS:START -->", "<!-- UX:JS:END -->",
                f'<!-- UX:JS:START -->\n<script id="uxData" type="application/json">{blob}</script>\n' + UI.JS.strip().split("\n", 1)[1],

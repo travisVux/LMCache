@@ -31,7 +31,7 @@ CSS = r"""
 @media (max-width:700px){.stairs{overflow-x:auto;max-width:100%}table.matrix,table.gc{display:block;overflow-x:auto;max-width:100%}select{max-width:100%}.vnav~* label,section label{white-space:normal;max-width:100%}.tf>summary{grid-template-columns:minmax(0,1fr) auto!important;row-gap:2px}.tf>summary .n{white-space:normal!important}.ffg{grid-template-columns:minmax(0,1fr)!important}.bars{overflow-x:auto;max-width:100%}.slow{grid-template-columns:minmax(0,46%) 1fr 54px}}
 .seg button{all:unset;cursor:pointer;display:flex;align-items:center;gap:10px;padding:8px 16px 8px 12px;border-radius:9px;color:var(--text-secondary)}
 .seg button:hover{color:var(--text-primary)}
-.seg button:focus-visible{outline:2px solid var(--series-1);outline-offset:1px}
+.seg button:focus-visible{outline:2px solid var(--focus);outline-offset:1px}
 .seg button[aria-selected="true"]{background:var(--surface-1);color:var(--text-primary);box-shadow:0 1px 3px rgba(0,0,0,.14),0 0 0 1.5px var(--ring)}
 .seg button[aria-selected="false"] .ic{opacity:.45;filter:saturate(.4)}
 .seg button[aria-selected="false"] .tx small{opacity:.8}
@@ -41,9 +41,9 @@ CSS = r"""
 .pills{display:flex;gap:2px;flex-wrap:wrap;margin-top:10px;max-width:1180px;margin-left:auto;margin-right:auto}
 .pills button{all:unset;cursor:pointer;font-size:12.5px;padding:6px 12px;border-radius:8px;color:var(--text-secondary);position:relative;white-space:nowrap}
 .pills button:hover{background:var(--surface-2);color:var(--text-primary)}
-.pills button:focus-visible{outline:2px solid var(--series-1)}
+.pills button:focus-visible{outline:2px solid var(--focus)}
 .pills button[aria-selected="true"]{color:var(--text-primary);font-weight:650;background:var(--surface-1);box-shadow:0 0 0 1px var(--border)}
-.pills button[aria-selected="true"]::after{content:"";position:absolute;left:12px;right:12px;bottom:-1px;height:2px;border-radius:2px;background:var(--accent,var(--series-1))}
+.pills button[aria-selected="true"]::after{content:"";position:absolute;left:12px;right:12px;bottom:-1px;height:2px;border-radius:2px;background:var(--accent,var(--accent-text))}
 .pills .k{font-size:10.5px;color:var(--text-muted);margin-right:6px;font-variant-numeric:tabular-nums}
 .pills .grp{font-size:10px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--text-muted);align-self:center;padding:0 4px 0 12px}
 .pills .pg{display:inline-flex;gap:2px;align-items:center;flex-wrap:wrap}
@@ -58,14 +58,12 @@ CSS = r"""
 .tile[data-goto]{cursor:pointer;transition:border-color .15s,transform .15s}
 .tile[data-goto]:hover{border-color:var(--text-muted);transform:translateY(-1px)}
 .tile[data-goto] .s::after{content:"  →";color:var(--text-muted)}
-.goto-btn{all:unset;cursor:pointer;display:inline-block;margin-top:10px;font-size:12.5px;font-weight:600;color:var(--series-1);padding:5px 10px;border-radius:8px;border:1px solid var(--border);background:var(--surface-1)}
-.goto-btn:hover{border-color:var(--series-1)}
+.goto-btn{all:unset;cursor:pointer;display:inline-block;margin-top:10px;font-size:12.5px;font-weight:600;color:var(--accent-text);padding:5px 10px;border-radius:8px;border:1px solid var(--border);background:var(--surface-1)}
+.goto-btn:hover{border-color:var(--accent-border)}
 @media (prefers-reduced-motion:reduce){.vshow{animation:none}}
 /* CI cost CPU / GPU switch (merged tab, 2026-11-24) */
-.nv-hw{display:flex;gap:4px;flex-wrap:wrap;max-width:100%;box-sizing:border-box;margin:8px 0 4px;background:var(--surface-2);border-radius:10px;padding:4px;width:fit-content}
-.nv-hw button{all:unset;cursor:pointer;font-size:12.5px;padding:6px 12px;border-radius:8px;color:var(--text-secondary)}
-.nv-hw button[aria-pressed="true"]{background:var(--surface-1);color:var(--text-primary);font-weight:650;box-shadow:0 0 0 1px var(--border)}
-.nv-hw button:focus-visible{outline:2px solid var(--series-1)}
+/* v2 (REDESIGN_SPEC.md 5.4): #nvHw is the CI cost controls bar (.rd-ctl): the switch is a .rd-seg, the data windows sit next to it */
+.nv-hw{max-width:100%;box-sizing:border-box}
 /* round 2 C2: phones get a compact header so the verdict is on the first screen; E10: focus never under the sticky nav */
 @media (min-width:768px) and (min-height:501px){html{scroll-padding-top:260px}}
 @media (max-width:767px){header .sub,#hdrSub,.ux-built{display:none}header h1{font-size:17px;line-height:1.25;margin:2px 0}
@@ -110,13 +108,23 @@ JS = r"""
   const mem=(v,t)=>(MEMBERS[v]&&MEMBERS[v][t])||[t];
   // old tab -> element to scroll to inside the merged tab ('@gpu' / '@cpu' = CI cost hardware switch)
   const SUBT={'obs/trace':'obsTracer','obs/tracer':'obsTracer','obs/opt_gpu':'@gpu','obs/gpuload':'@gpu','obs/gpu':'@gpu','obs/opt_cpu':'@cpu','obs/ci':'@cpu','obs/optimal':'@cpu','obs/publicci':'@cpu',
-    'cpu/explore':'exQ','cpu/findings':'ffg','cpu/failfast':'ffg','gpu/findings':'gfind','gpu/cost':'bars'};
+    'r1130/cpu':'@r11cpu','cpu/explore':'exQ','cpu/findings':'ffg','cpu/failfast':'ffg','gpu/findings':'gfind','gpu/cost':'bars'};
   let hw='cpu';
   const EXTRA={};   // round 3 (D_identity 3.6): no count / version chips on tabs
   const EXP=['gates','cpu','gpu'],EXPN={gates:'Gates',cpu:'CPU tests',gpu:'GPU tests'};
   const top=v=>v==='obs'||v==='r1130'?v:'explore';
   let lastExp='gates';try{const x=localStorage.getItem('ciMapExp');if(EXP.includes(x))lastExp=x;}catch(e){}
-  const flat=()=>top(st.v)!=='explore'?TABS[st.v].map(x=>[st.v,x[0]]):EXP.flatMap(v=>TABS[v].map(x=>[v,x[0]]));
+  // v2 shell (REDESIGN_SPEC.md 4.5, approved 2026-11-29): 4 top items + Library. Each item owns existing tabs; the old
+  // TABS / MEMBERS / ALIAS / SUBT tables are untouched, so every old hash still lands where it did.
+  const T=(e,v)=>document.documentElement.lang==='vi'?v:e;
+  const IA={triage:[['obs','today']],release:[['obs','coming'],['obs','release'],['obs','weekly']],changes:[['obs','overlap']],cost:[['r1130','baseline'],['obs','cost']]};
+  const LIB=[['hist',[['obs','hist']]],['ci',[['obs','impact'],['r1130','flow'],['r1130','method'],['obs','research']]],
+    ['tests',[['gates','guide'],['gates','tiers'],['cpu','overview'],['cpu','tiers'],['cpu','cost'],['gpu','overview'],['gpu','tiers'],['gpu','explore']]]];
+  const LIBN={hist:['Release history','Lịch sử phát hành'],ci:['CI analysis','Phân tích CI'],tests:['Tests & gates','Test & gate']};
+  const IAH={triage:'obs/today',release:'obs/coming',changes:'obs/overlap',cost:'r1130/baseline',library:'obs/hist'};   // short hashes, read only (the URL keeps the #view/tab form)
+  const owner=(v,t)=>{for(const k in IA)if(IA[k].some(x=>x[0]===v&&x[1]===t))return k;return 'library';};
+  const nameOf=(v,t)=>((TABS[v]||[]).find(x=>x[0]===t)||[])[1]||t;
+  const flat=()=>{const o=owner(st.v,st.t);return o==='library'?LIB.flatMap(x=>x[1]):IA[o];};
   const SUB={
     obs:"Release owner's view: releases, release trace, the next release, CI cost and the rebase risk of open PRs after the last 24 h of merges. Data comes from local runs only.",
     r1130:"PR CI telemetry & baseline synced from raw GitHub Actions and Buildkite data",
@@ -132,7 +140,7 @@ JS = r"""
   // CI cost: one tab, CPU (GitHub Actions) / GPU (Buildkite) switch above the sections
   {const f=document.querySelector('section[data-ops="oc-sum"]');
    if(f&&!document.getElementById('nvHw')){const d=document.createElement('div');d.id='nvHw';d.className='nv-hw';d.dataset.view='obs';d.dataset.tab='opt_cpu';d.setAttribute('role','group');d.setAttribute('aria-label','CI cost');
-     d.innerHTML='<button type="button" data-hw="cpu">CPU · GitHub Actions</button><button type="button" data-hw="gpu">GPU · Buildkite</button>';f.parentNode.insertBefore(d,f);}}
+     d.className='nv-hw rd-ctl';d.innerHTML='<span class="rd-seg"><button type="button" data-hw="cpu">CPU · GitHub Actions</button><button type="button" data-hw="gpu">GPU · Buildkite</button></span><span class="sp"></span><span class="meta" id="nvHwMeta" data-ux="cost-asof"></span>';f.parentNode.insertBefore(d,f);}}
   const secs=[...document.querySelectorAll('[data-view]')];
   secs.forEach((s,i)=>{if(s.tagName==='SECTION'&&!s.id)s.id='sec-'+s.dataset.view+'-'+(s.dataset.tab||'x')+'-'+i;});
   const pills=document.getElementById('vPills'), all=document.getElementById('vAll'), sub=document.getElementById('hdrSub');
@@ -152,6 +160,7 @@ JS = r"""
     r1130:{baseline:'baseline',cpu:'baseline',green:'flow',retry:'flow',prs:'flow',track:'flow',flow:'flow',repro:'method',quality:'method',method:'method'}
   };
   function parseHash(){
+    {const m=location.hash.match(/^#(triage|release|changes|cost|library)\/?$/i);if(m)history.replaceState(null,'','#'+IAH[m[1].toLowerCase()]);}
     if(/^#weekly(?:[-_]full(?:[-_]build)?)?\/?$/i.test(location.hash))history.replaceState(null,'','#obs/weekly');   // short link #weekly
     if(/^#(?:ci[-_]?)?impact\/?$|^#before[-_]?after\/?$/i.test(location.hash))history.replaceState(null,'','#obs/impact');   // short links #impact #ci-impact #before-after
     const h=location.hash.slice(1).split('/');
@@ -170,7 +179,10 @@ JS = r"""
   const inTab=s=>s.dataset.view===st.v&&mem(st.v,st.t).includes(s.dataset.tab)&&(!(st.v==='obs'&&st.t==='cost')||s.id==='nvHw'||s.dataset.tab===(hw==='gpu'?'opt_gpu':'opt_cpu'));
   function drawPills(){
     pills.replaceChildren(); pills.style.removeProperty('--accent');   // round 3: one accent for every view
-    const rows=top(st.v)!=='explore'?TABS[st.v].map(x=>[st.v,...x]):EXP.flatMap(v=>TABS[v].map(x=>[v,x[0],x[1],x[2],EXPN[v]]));
+    // v2: the sub-tabs are the tabs of the current top item (Library: grouped); a one-tab item shows no sub-tab row
+    const own=owner(st.v,st.t);
+    const rows=own==='library'?LIB.flatMap(([g,L])=>L.map(([v,t])=>[v,t,nameOf(v,t),'',T(...LIBN[g])])):IA[own].map(([v,t])=>[v,t,nameOf(v,t),'',null]);
+    {const nv=document.querySelector('.vnav');if(nv)nv.classList.toggle('rd-solo',rows.length<2&&!all.checked);}
     let grp=null,box=pills;
     const sampleOnly=()=>{const cs=[...document.querySelectorAll('section[data-view="obs"][data-tab="research"] .rs-card')];return cs.length>0&&cs.every(c=>c.querySelector('.rs-badge'));};
     rows.forEach(([v,id,name,nums,g])=>{ if(v==='obs'&&id==='research'&&!(st.v==='obs'&&st.t==='research')&&sampleOnly()) return;
@@ -198,26 +210,28 @@ JS = r"""
       if(el) el.scrollIntoView({behavior:(matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'),block:'start'});
     },60);
   }
-  function apply(scroll,targetSub){
+  function apply(scroll,targetSub){ lastSub=targetSub||null;
     const showAll=all.checked;
     secs.forEach(s=>{const on=showAll||inTab(s); const was=!s.classList.contains('vhide'); s.classList.toggle('vhide',!on); if(on&&!was){s.classList.remove('vshow'); void s.offsetWidth; s.classList.add('vshow');}});
     secs.forEach(s=>{if(s.tagName!=='SECTION')return;const act=!showAll&&inTab(s);if(act){s.setAttribute('role','tabpanel');s.setAttribute('aria-labelledby','tab-'+st.v+'-'+st.t);}else{s.removeAttribute('role');s.removeAttribute('aria-labelledby');}});
     document.querySelectorAll('.seg [data-v]').forEach(b=>{const on=b.dataset.v===top(st.v); b.setAttribute('aria-selected',String(on)); b.tabIndex=on?0:-1;});
     pills.hidden=showAll; drawPills(); if(sub) sub.textContent=SUB[st.v];
     document.body.dataset.v=st.v; document.body.dataset.all=showAll?'1':'0'; document.querySelectorAll('#nvHw [data-hw]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.hw===hw)));
-    dispatchEvent(new CustomEvent('viewchange',{detail:{v:st.v,t:st.t,members:mem(st.v,st.t),hw}}));
+    dispatchEvent(new CustomEvent('viewchange',{detail:{v:st.v,t:st.t,members:mem(st.v,st.t),hw,sub:lastSub}}));
     {const h='#'+st.v+'/'+st.t+(st.v==='obs'&&st.t==='cost'&&hw==='gpu'?'/gpu':''); if(!/^#(e\/|ux$|decision$|docs$)/.test(location.hash)){if(PUSH&&location.hash!==h) history.pushState(null,'',h); else history.replaceState(null,'',h);} PUSH=false;} /* #e/<kind>/<id> = entity card route (build_entity_ui.py) */ try{localStorage.setItem('ciMapView7',JSON.stringify(st));}catch(e){}
     /* round 2 C9: no auto "Fit" on open (it shrank labels to 6-7 px); the map opens at its readable default, Fit stays a button */
     if(targetSub) scrollToSub(targetSub);
-    else if(scroll){const nav=document.querySelector('.vnav'); const y=nav.getBoundingClientRect().top+scrollY; if(scrollY>y) scrollTo({top:y,behavior:(matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth')});}
+    else if(scroll){const nav=document.querySelector('.vnav'),hd=document.getElementById('rdTop'); const y=nav.getBoundingClientRect().top+scrollY-(hd&&getComputedStyle(hd).position==='sticky'?hd.offsetHeight:0); if(scrollY>y) scrollTo({top:y,behavior:(matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth')});}
   }
+  let lastSub=null;   // v2: the old tab a link asked for inside a merged tab (r1130/cpu opens GPU · CPU usage on CPU)
   let PUSH=false;   // round 2 (D): a tab change by the user adds a history entry, so Back returns to the previous tab
   function show(v,t,scroll=true,targetSub=null){ PUSH=true; if(v==='explore'){v=lastExp;t=null;}
     if(!TABS[v]) return;   // not a view (e.g. a section-local data-goto such as next_release.js 'nr-scope')
     if(t&&TABS[v]&&!TABS[v].some(x=>x[0]===t)){const a=ALIAS[v]&&ALIAS[v][t];const o=t;t=a&&TABS[v].some(x=>x[0]===a)?a:TABS[v][0][0];
       if(SUBT[v+'/'+o]){if(v==='obs'&&t==='cost')hw=SUBT[v+'/'+o]==='@gpu'?'gpu':'cpu';if(!targetSub)targetSub=o;}
       else if(o!==t&&mem(v,t).includes(o)&&!targetSub)targetSub=o;} if(EXP.includes(v)){lastExp=v;try{localStorage.setItem('ciMapExp',v);}catch(e){}} if(v!==st.v){st.v=v; st.t=t||TABS[v][0][0];} else if(t){st.t=t;} apply(scroll,targetSub); }
-  window.vizNav={show,members:mem,get state(){return {v:st.v,t:st.t,hw};}};
+  window.vizNav={show,members:mem,owner,IA,LIB,LIBN,name:nameOf,get state(){return {v:st.v,t:st.t,hw,sub:lastSub};}};
+  addEventListener('langchange',()=>drawPills());   // Library group labels are written in the current language
   window.addEventListener('hashchange',()=>{if(/^#(e\/|ux$|decision$|docs$)/.test(location.hash))return; const subT=parseHash(); apply(true,subT);});
   document.querySelectorAll('.seg [data-v]').forEach(b=>b.addEventListener('click',()=>show(b.dataset.v)));
   all.addEventListener('change',()=>apply(false));
@@ -235,8 +249,104 @@ JS = r"""
   apply(false,initSub);
 })();
 </script>
+__SHELL__
 <!-- NAV:JS:END -->
 """
+
+# v2 app shell (REDESIGN_SPEC.md 4.2-4.7, slice 1). It builds the 48 px header and the 40 px release context bar and MOVES
+# the existing controls into them (search, EN/VI, theme, Shortcuts, Help text, Show all sections, build stamp, Data age,
+# Refresh data), so every id, handler and test hook keeps working. Icons: Lucide paths (ISC licence), inline, currentColor.
+SHELL = r"""<script>
+(function(){
+  const PROJ=__PROJ__;
+  const vi=()=>document.documentElement.lang==='vi',T=(e,v)=>vi()?v:e;
+  const esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+  const S=p=>'<svg class="g" viewBox="0 0 24 24" aria-hidden="true">'+p+'</svg>';
+  const IC={
+    flag:S('<path d="M4 15s1-1 4-1 5 2 8 2 4-1 4-1V3s-1 1-4 1-5-2-8-2-4 1-4 1z"/><path d="M4 22v-7"/>'),
+    pkg:S('<path d="m7.5 4.27 9 5.15"/><path d="M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z"/><path d="m3.3 7 8.7 5 8.7-5"/><path d="M12 22V12"/>'),
+    pr:S('<circle cx="18" cy="18" r="3"/><circle cx="6" cy="6" r="3"/><path d="M13 6h3a2 2 0 0 1 2 2v7"/><path d="M6 9v12"/>'),
+    gauge:S('<path d="m12 14 4-4"/><path d="M3.34 19a10 10 0 1 1 17.32 0"/>'),
+    lib:S('<path d="m16 6 4 14"/><path d="M12 6v14"/><path d="M8 8v12"/><path d="M4 4v16"/>'),
+    chev:S('<path d="m6 9 6 6 6-6"/>'),
+    more:S('<circle cx="5" cy="12" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/>'),
+    search:S('<circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/>'),
+    scale:S('<path d="m16 16 3-8 3 8c-.87.65-1.92 1-3 1s-2.13-.35-3-1Z"/><path d="m2 16 3-8 3 8c-.87.65-1.92 1-3 1s-2.13-.35-3-1Z"/><path d="M7 21h10"/><path d="M12 3v18"/><path d="M3 7h2c2 0 5-1 7-2 2 1 5 2 7 2h2"/>'),
+    x:S('<circle cx="12" cy="12" r="10"/><path d="m15 9-6 6"/><path d="m9 9 6 6"/>'),
+    check:S('<path d="M20 6 9 17l-5-5"/>'),
+    alert:S('<path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3"/><path d="M12 9v4"/><path d="M12 17h.01"/>'),
+    help:S('<circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><path d="M12 17h.01"/>')};
+  const MARK='<svg class="mk" viewBox="0 0 24 24" aria-hidden="true"><rect x="1" y="1" width="22" height="22" rx="6" fill="var(--accent)"/><path d="M6.5 11.5l3.2 3.2 7.8-7.8" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><path d="M6.5 18h11" stroke="#fff" stroke-opacity=".6" stroke-width="1.8" stroke-linecap="round"/></svg>';
+  // the rule engine's words (release_gate.py summary), the same in the context bar and the Triage hero
+  const VW={no_go:['NO-GO','CHƯA ĐƯỢC CẮT','fail','x'],unknown:['CANNOT TELL','CHƯA BIẾT','attn','help'],go_with_items:['GO WITH ITEMS','ĐƯỢC CẮT · CÒN VIỆC','attn','alert'],go:['GO','ĐƯỢC CẮT','pass','check']};
+  window.RDV={VW,IC};
+  const NAV=[['triage','Triage','Phân loại','#obs/today','flag'],['release','Release','Phát hành','#obs/coming','pkg'],['changes','Changes','Thay đổi','#obs/overlap','pr'],
+    ['cost','Baseline & cost','Baseline & chi phí','#r1130/baseline','gauge','Cost','Chi phí']];
+  const el=(tag,cls)=>{const e=document.createElement(tag);if(cls)e.className=cls;return e;};
+  let top=null,hdr=null,nav=null,tools=null,ctx=null,fresh=null,libBtn=null,libMenu=null,moreBtn=null,moreMenu=null;
+  function closeMenus(except){[[libBtn,libMenu],[moreBtn,moreMenu]].forEach(([b,m])=>{if(b&&m&&m!==except){m.hidden=true;b.setAttribute('aria-expanded','false');}});}
+  function menu(btn,m){btn.addEventListener('click',e=>{e.stopPropagation();const open=m.hidden;closeMenus(m);m.hidden=!open;btn.setAttribute('aria-expanded',String(open));if(open){const f=m.querySelector('a,button,input');if(f&&e.detail===0)f.focus();}});
+    m.addEventListener('keydown',e=>{if(e.key==='Escape'){m.hidden=true;btn.setAttribute('aria-expanded','false');btn.focus();e.stopPropagation();}});}
+  function build(){
+    if(top)return true;
+    const header=document.querySelector('.wrap > header')||document.querySelector('header');if(!header||!document.querySelector('.vnav'))return false;
+    top=el('div','rd-top');top.id='rdTop';header.before(top);top.appendChild(header);hdr=header;hdr.classList.add('rd-hdr');
+    const brand=el('a','rd-brand');brand.href='#obs/today';brand.innerHTML=MARK;const h1=hdr.querySelector('h1');if(h1)brand.appendChild(h1);hdr.prepend(brand);
+    if(PROJ){const p=el('span','rd-proj obsraw');p.textContent=PROJ;p.dataset.ux='project';brand.after(p);}
+    nav=el('nav','rd-nav');nav.id='rdNav';hdr.appendChild(nav);
+    hdr.appendChild(el('span','rd-sp'));tools=el('div','rd-tools');hdr.appendChild(tools);
+    const more=el('div','rd-more');more.innerHTML='<button type="button" class="rd-btn ghost icon" id="rdMoreBtn" aria-haspopup="true" aria-expanded="false" aria-controls="rdMoreMenu">'+IC.more+'</button><div class="rd-menu" id="rdMoreMenu" hidden></div>';
+    tools.appendChild(more);moreBtn=more.querySelector('button');moreMenu=more.querySelector('.rd-menu');menu(moreBtn,moreMenu);
+    ctx=el('div','rd-ctx');ctx.id='rdCtx';ctx.setAttribute('role','region');ctx.dataset.ux='context-bar';
+    ctx.innerHTML='<span class="rd-rel" data-ux="ctx-release"></span><a class="rd-chip lg rd-vchip" href="#obs/today" data-ux="ctx-verdict"></a><span class="rd-rules" data-ux="ctx-rules"></span><span class="rd-sp"></span><span class="rd-fresh"></span>';
+    top.appendChild(ctx);fresh=ctx.querySelector('.rd-fresh');
+    document.addEventListener('click',e=>{if(!e.target.closest('.rd-lib,.rd-more'))closeMenus(null);});
+    return true;}
+  function drawNav(){
+    if(!nav)return;const st=window.vizNav?vizNav.state:{v:'obs',t:'today'},own=window.vizNav?vizNav.owner(st.v,st.t):'triage';
+    nav.setAttribute('aria-label',T('Main','Điều hướng chính'));
+    nav.innerHTML=NAV.map(([id,en,vn,h,ic,se,sv])=>`<a href="${h}" data-ia="${id}"${own===id?' aria-current="page"':''}>${IC[ic].replace('class="g"','class="g ic"')}<span class="lb-long">${esc(T(en,vn))}</span><span class="lb-short">${esc(T(se||en,sv||vn))}</span></a>`).join('')+
+      `<div class="rd-lib${own==='library'?' on':''}"><button type="button" aria-haspopup="true" aria-expanded="false" aria-controls="rdLibMenu" data-ia="library">${IC.lib.replace('class="g"','class="g ic"')}<span class="lb-long">${T('Library','Thư viện')}</span><span class="lb-short">${T('Library','Thư viện')}</span>${IC.chev}</button><div class="rd-menu" id="rdLibMenu" hidden role="group" aria-label="${T('Library','Thư viện')}"></div></div>`;
+    libBtn=nav.querySelector('.rd-lib>button');libMenu=nav.querySelector('#rdLibMenu');menu(libBtn,libMenu);
+    if(window.vizNav){const nm=(v,t)=>{const n=vizNav.name(v,t);return window.I18N?I18N.t(n):n;};
+      libMenu.innerHTML=vizNav.LIB.map(([g,L])=>`<div class="grp"><div class="gh">${esc(T(...vizNav.LIBN[g]))}</div>${L.map(([v,t])=>`<a href="#${v}/${t}"${st.v===v&&st.t===t?' aria-current="page"':''}>${esc(nm(v,t))}</a>`).join('')}</div>`).join('');
+      libMenu.addEventListener('click',e=>{if(e.target.closest('a'))closeMenus(null);});}}
+  function drawMore(){
+    if(!moreMenu)return;moreBtn.setAttribute('aria-label',T('More: settings and views','Thêm: cài đặt và chế độ xem'));moreBtn.title=moreBtn.getAttribute('aria-label');
+    const k=document.getElementById('uxKeys');if(k&&k.parentNode!==moreMenu)moreMenu.prepend(k);
+    ['vDesc','vAll'].forEach(id=>{const i=document.getElementById(id),l=i&&i.closest('label');if(l&&l.parentNode!==moreMenu)moreMenu.appendChild(l);});
+    let lk=moreMenu.querySelector('.rd-links');if(!lk){moreMenu.appendChild(el('hr'));lk=el('div','rd-links');moreMenu.appendChild(lk);}
+    lk.innerHTML=`<a href="#decision">${T('Print / share view','Bản in / chia sẻ')}</a><a href="#docs">${T('Area guides & PR briefs','Hướng dẫn area & tóm tắt PR')}</a><a href="#ux">${T('Design system','Design system')}</a>`;}
+  function drawCtx(){
+    if(!ctx)return;let O={};try{O=JSON.parse(document.getElementById('deskData').textContent).overview||{};}catch(e){}
+    const G=O.gate||{},w=VW[G.verdict]||['…','…','unk','help'],c=G.counts||{},rc=G.next_rc||'';
+    ctx.setAttribute('aria-label',T('Release context','Bối cảnh release'));
+    ctx.querySelector('.rd-rel').innerHTML=rc?`<span>${T('Next','Tiếp theo')}</span><b class="obsraw">${esc(rc)}</b>${O.line?`<span>· ${T('line','dòng')} <span class="obsraw">${esc(O.line)}</span></span>`:''}`:'';
+    const v=ctx.querySelector('.rd-vchip');v.className='rd-chip lg rd-vchip '+w[2];
+    v.innerHTML=IC[w[3]]+`<span>${esc(T(w[0],w[1]))}</span>`+(c.hard?`<span>· ${T(`${c.hard} blocking`,`${c.hard} đang chặn`)}</span>`:'');
+    v.title=((G.summary||[])[0]?T(G.summary[0].en,G.summary[0].vi):'');
+    const r=ctx.querySelector('.rd-rules');r.innerHTML=IC.scale+`<span>${T('Rules, not AI','Theo luật, không AI')}</span>`;
+    r.title=T('Decided by release_gate.py from measured data. No model writes the verdict.','Do release_gate.py quyết định từ dữ liệu đo được. Không có mô hình nào viết verdict.');}
+  function place(){
+    if(!build())return;
+    const mv=(e,host,first)=>{if(e&&e.parentNode!==host){if(first)host.prepend(e);else host.appendChild(e);}return e;};
+    const more=tools.querySelector('.rd-more');
+    const s=document.querySelector('.ux-search');if(s&&s.parentNode!==tools){tools.insertBefore(s,tools.firstChild);if(!s.querySelector('svg.g'))s.insertAdjacentHTML('afterbegin',IC.search);}
+    const lg=document.querySelector('.lang');if(lg&&lg.parentNode!==tools)tools.insertBefore(lg,more);
+    const th=document.getElementById('themeBtn');if(th&&th.parentNode!==tools)tools.insertBefore(th,more);
+    ['hdrBuilt','uxAge','hdrRefresh','hdrRefreshSt','hdrRefreshMore','rdRfPop'].forEach(id=>mv(document.getElementById(id),fresh));
+    drawMore();}
+  function sync(){if(!nav)return;const st=vizNav.state,own=vizNav.owner(st.v,st.t);
+    nav.querySelectorAll('a[data-ia]').forEach(a=>{if(a.dataset.ia===own)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current');});
+    const lb=nav.querySelector('.rd-lib');if(lb)lb.classList.toggle('on',own==='library');
+    if(libMenu)libMenu.querySelectorAll('a').forEach(a=>{if(a.getAttribute('href')==='#'+st.v+'/'+st.t)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current');});}
+  function all(){if(!build())return;drawNav();place();drawCtx();sync();}
+  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',all);else all();
+  addEventListener('load',()=>{place();drawCtx();});[300,1200,3000].forEach(ms=>setTimeout(place,ms));
+  addEventListener('viewchange',()=>{if(nav)sync();});
+  addEventListener('langchange',()=>{drawNav();drawMore();drawCtx();sync();});
+})();
+</script>"""
 
 
 def put(page, start, end, block, anchor, before=True):
@@ -263,8 +373,26 @@ def tag_sections(page):
     if 'id="hdrSub"' not in page:
         page = page.replace('<p class="sub">How a PR becomes mergeable', '<p class="sub" id="hdrSub">How a PR becomes mergeable', 1)
     page = re.sub(r"<title>.*?</title>", "<title>Release Desk</title>", page, count=1)
-    page = re.sub(r"<h1>.*?</h1>", "<h1><span class=\"h1-pre\">LMCache ·</span> Release Desk</h1>", page, count=1)
+    # v2 (spec 4.2): the product name only; the project name moves to the switcher slot (project.toml `title`)
+    page = re.sub(r"<h1>.*?</h1>", "<h1>Release Desk</h1>", page, count=1)
+    # v2 (spec P6 / slice 6): no internal file paths in the product chrome; the trust note about the numbers stays
+    page = re.sub(r'<p class="note" style="margin-top:18px">Plan folder:.*?</p>',
+                  '<p class="note rd-foot">Numbers are from read-only analysis of Buildkite/GitHub; the proposed path is a shadow estimate, not a measured result.</p>',
+                  page, count=1, flags=re.S)
     return page
+
+
+def project_title():
+    """Project name for the header switcher slot, from project/project.toml (Track B profile). None when the profile is
+    missing or invalid: the slot is then left out, never guessed."""
+    root = _Path(__file__).resolve().parents[3]
+    sys.path.insert(0, str(root / "project"))
+    try:
+        import rd_project
+    except ImportError:
+        return None
+    p = rd_project.load_or_none(root / "project" / "project.toml")
+    return p.title if p else None
 
 
 REFRESH_BTN = '<div id="rdRfPop" role="region" aria-label="Refresh progress" hidden></div><style>#rdRfPop{position:absolute;z-index:70;width:min(600px,94vw);box-sizing:border-box;background:var(--surface-1);border:1px solid var(--border);border-radius:8px;box-shadow:var(--ux-e2);padding:12px;color:var(--text-primary);font-size:13px;text-align:left;font-weight:400;max-height:min(75vh,760px);overflow:auto}#rdRfPop[hidden]{display:none}#rdRfPop table{width:100%;border-collapse:collapse}#rdRfPop td{padding:4px 6px;border-top:1px solid var(--border);vertical-align:top}#rdRfPop .rd-g th{text-align:left;font-size:12px;font-weight:600;color:var(--text-secondary);padding:8px 6px 2px}.rd-bar{height:6px;border-radius:3px;background:var(--border);overflow:hidden;margin:6px 0 4px}.rd-bar>i{display:block;height:100%;background:var(--accent);transition:width .4s}#rdRfPop .rd-ic{width:16px;text-align:center;font-weight:600}.rd-done .rd-ic{color:var(--ok)}.rd-running .rd-ic{color:var(--accent);animation:rdp 1.2s infinite}.rd-running td{background:var(--accent-subtle)}.rd-failed .rd-ic,.rd-failed .rd-n{color:var(--bad)}.rd-pending td,.rd-skipped td{color:var(--text-secondary)}.rd-src{display:block;font-size:12px;color:var(--text-secondary)}.rd-s{white-space:nowrap;color:var(--text-secondary);text-align:right;font-variant-numeric:tabular-nums}@keyframes rdp{50%{opacity:.3}}@media (prefers-reduced-motion:reduce){.rd-running .rd-ic{animation:none}.rd-bar>i{transition:none}}@media (max-width:640px){#rdRfPop{position:fixed;left:8px;right:8px;width:auto;max-height:70vh}}@media (max-width:480px){#rdRfPop td.rd-s{display:none}}#hdrRefreshMore{background:none;border:0;color:var(--accent-text);cursor:pointer;font-size:13px;padding:0 4px;margin-left:2px}#hdrRefreshMore:focus-visible{outline:2px solid var(--ux-focus)}</style><button type="button" id="hdrRefresh" class="ux-btn" hidden style="margin-left:8px;font-size:12px;padding:2px 10px"></button><span id="hdrRefreshSt" role="status" aria-live="polite" style="margin-left:8px;font-size:12px"></span><button type="button" id="hdrRefreshMore" hidden aria-expanded="false" aria-controls="rdRfPop"></button><!--/rdRefresh-->'
@@ -276,7 +404,8 @@ def main():
     page = tag_sections(page)
     page = put(page, "/* NAV:CSS:START */", "/* NAV:CSS:END */", CSS, "@media (max-width:980px)")
     page = put(page, "<!-- NAV:HTML:START -->", "<!-- NAV:HTML:END -->", HTML, "</header>", before=False)
-    page = put(page, "<!-- NAV:JS:START -->", "<!-- NAV:JS:END -->", JS, "</body>")
+    shell = SHELL.replace("__PROJ__", json.dumps(project_title(), ensure_ascii=False).replace("</", "<\\/"))
+    page = put(page, "<!-- NAV:JS:START -->", "<!-- NAV:JS:END -->", JS.replace("__SHELL__", shell), "</body>")
     # round 2 B2 / B3: build time + oldest data source under the header (filled by JS from deskData; language aware)
     from datetime import datetime, timezone
     built = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")

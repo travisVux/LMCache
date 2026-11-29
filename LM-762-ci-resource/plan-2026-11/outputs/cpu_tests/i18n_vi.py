@@ -60,6 +60,7 @@ VI = {
     'PRs · Public CI': 'PR · Public CI',
     'race · conflict · flaky': 'race · xung đột · flaky',
     '1A · Releases': '1A · Các release',
+    'Release train': 'Chuỗi release',
     'PR safety': 'An toàn PR',
     'Optimal CI · CPU': 'Tối ưu CI · CPU',
     'Optimal CI · GPU': 'Tối ưu CI · GPU',
@@ -783,6 +784,8 @@ VI = {
         "Check và file:dòng lấy từ outputs/P2 (assert của workload), P4 (thiết kế scenario), P6 (smoke layout). Hàm là code chính mà mỗi check chạy qua (third_party/LMCache @ fcd50cea); thường check đụng nhiều code hơn liệt kê.",
     "Plan folder: LM-762-ci-resource/plan-2026-11 · Diagram source (Mermaid): 06_PR_TO_CI_MINDMAP.md · Numbers are from read-only analysis of Buildkite/GitHub; the proposed path is a shadow estimate, not a measured result.":
         "Thư mục plan: LM-762-ci-resource/plan-2026-11 · Nguồn sơ đồ (Mermaid): 06_PR_TO_CI_MINDMAP.md · Số liệu từ phân tích chỉ-đọc Buildkite/GitHub; lộ trình đề xuất là ước tính mô phỏng, chưa đo thực tế.",
+    "Numbers are from read-only analysis of Buildkite/GitHub; the proposed path is a shadow estimate, not a measured result.":
+        "Số liệu từ phân tích chỉ-đọc Buildkite/GitHub; lộ trình đề xuất là ước tính mô phỏng, chưa đo thực tế.",
     # mindmap node labels (full strings)
     "A pull request: changed files + labels": "Một pull request: file thay đổi + label",
     "L1 unit · CPU (GHA, advisory)": "L1 unit · CPU (GHA, tham khảo)",

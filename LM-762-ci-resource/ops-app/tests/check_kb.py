@@ -215,7 +215,7 @@ R.err=window.__err;const x=document.createElement('script');x.type='application/
     mm = R.get("main") or {}
     if not R.get("button") or other not in (R.get("tabs") or []): bad.append("panel button / tabs")
     if not (mm.get("props") and mm.get("add") and mm.get("del") and mm.get("ch") and mm.get("ta") and mm.get("versions")): bad.append("proposal / diff / text / versions in the page")
-    if not (R.get("rfc") or {}).get("ta", "").startswith("# RFC"): bad.append("RFC text in the page")
+    if not (R.get("rfc") or {}).get("ta", "").startswith("# PR brief"): bad.append("PR brief text in the page")
     if R.get("vi") or R.get("err") or R.get("back") != 5: bad.append("VI / errors / back")
 
     # 390 px: the panel stays inside the drawer

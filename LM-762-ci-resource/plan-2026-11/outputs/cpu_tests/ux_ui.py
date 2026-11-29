@@ -6,9 +6,7 @@ CSS = r"""
 /* UX:CSS:START */
 /* ---- design tokens (on .viz-root): spacing, type, motion. Colours, radii and elevation are in ONE block, the rd-tokens style
    (TOKENS below, round 3 D_identity 3.8), last in <head>; the old scoped colour definitions were removed ---- */
-.viz-root{--ux-s1:4px;--ux-s2:8px;--ux-s3:12px;--ux-s4:16px;--ux-s5:24px;--ux-s6:32px;
-  --ux-fs-xs:11.5px;--ux-fs-sm:12.5px;--ux-fs-md:14px;--ux-fs-lg:17px;--ux-fs-xl:24px;--ux-lh:1.45;
-  --ux-t-fast:120ms;--ux-t-med:220ms;--ux-ease:cubic-bezier(.2,.7,.2,1)}
+/* spacing / type / motion tokens: RD:TOKENS v2 (COMMON block) */
 /* WCAG AA: de-emphasis by colour, not by opacity (opacity drops contrast below 4.5:1); text on fills is set by the
    contrast guard in the JS (black or white, whichever reads better on the real background, per theme) */
 .gch.s-none,.nr-tier.prop,.seg button[aria-selected="false"] .tx small,.nr-phases li,.nr-phases .nr-ph{opacity:1!important}
@@ -79,6 +77,12 @@ CSS = r"""
 .slow .b{background:var(--ux-accent)!important}
 .ux-more>summary{cursor:pointer;font-size:var(--ux-fs-sm);color:var(--text-secondary);margin:8px 0 4px}.ux-q .ux-banner{border-left-color:var(--ux-accent)}
 .ux-banner .hd{display:flex;flex-wrap:wrap;gap:var(--ux-s2);align-items:center}
+/* A-M1: three lines of rule text from release_gate.py, so the Monitor says why in plain words (no AI) */
+.ux-rules{margin:var(--ux-s2) 0;padding:var(--ux-s2) var(--ux-s3);border-radius:var(--ux-r-md);background:var(--surface-2)}
+.ux-rules .rs-h{display:flex;gap:var(--ux-s2);align-items:center;font-size:var(--ux-fs-sm);color:var(--text-secondary);margin-bottom:4px}
+.ux-rules .rs-b{border:1px solid var(--border);border-radius:999px;padding:0 8px;font-size:11px}
+.ux-rules ol{margin:0;padding-left:20px}.ux-rules li{margin:2px 0;line-height:1.4;overflow-wrap:anywhere}
+.ux-rules li:first-child{font-weight:650}.ux-rules a{color:inherit;text-decoration-color:var(--border)}
 .ux-banner .hd h2{margin:0;font-size:var(--ux-fs-lg);line-height:1.3}
 .ux-banner .hd .ux-vt{font-size:var(--ux-fs-md);line-height:1.35;flex:1 1 240px;min-width:0}
 .ux-banner .row{display:grid;grid-template-columns:120px minmax(0,1fr);gap:var(--ux-s2);align-items:baseline;font-size:var(--ux-fs-md)}
@@ -152,21 +156,9 @@ table.ux-t2c td{border-top:1px solid var(--border);padding:6px;vertical-align:to
 body:has(#uxPrint:not([hidden])) *{visibility:hidden!important}#uxPrint,#uxPrint *{visibility:visible!important}#uxPrint{position:absolute;inset:0;padding:0;background:#fff;color:#000}#uxPrint .bar button{display:none}}
 /* ---- round 3 (expert review A_visual / B_content / C_ia): "calm desk" - 3 sizes, 2 weights, no uppercase, quiet links,
    data age in one place, help text off by default, Today banner = 3 lines + Details ---- */
-.viz-root{--ux-fs-xs:13px;--ux-fs-sm:13px;--ux-fs-md:14px;--ux-fs-lg:15px;--ux-fs-xl:20px}
-.viz-root *:not(code):not(kbd):not(pre){text-transform:none!important;letter-spacing:normal!important}
-.viz-root :is(b,strong,th,h1,h2,h3,h4,.ux-chip,.dk-chip,.tdy-v,.seg .tx b,.pills button[aria-selected="true"],.lang button,.ux-btn,.ux-card .val,.ux-card .lab,.dk-st,.ux-chip::before){font-weight:600!important}
-.viz-root :is(.dk-chip,.dk-stale,.tdy-v,.seg2,.tdy-row.hd,.sdesc .sd,.ffc .sd,.imp .sd,.ent-lab,.pills button,.lang button,.vnav label.all,.ux-keys,.ux-ev){font-size:13px!important}
-.viz-root .ent-l,.viz-root .pm-pr,.viz-root .ux-ev{text-decoration:none!important}
-.viz-root .ent-l:is(:hover,:focus-visible),.viz-root .pm-pr:is(:hover,:focus-visible),.viz-root .ux-ev:is(:hover,:focus-visible){text-decoration:underline dotted!important;text-underline-offset:2px}
-/* header + nav: one title line, one stamp line (build · Refresh data · Data ▸), seg without captions, pills without groups / badges */
+/* v2 (slice 1): the round-3 global overrides that lived here (one flat type size, no uppercase anywhere, weight 600 on
+   everything, forced 13 px chips, seg / pills header tweaks) are gone; the type scale and the shell are in RD:V2 */
 #hdrSub,header .sub{display:none!important}
-header h1{font-size:20px!important;line-height:28px!important;margin:0!important}
-.vnav .seg .tx small,.vnav .seg .ic,.pills .grp,.pills .c{display:none!important}
-.vnav{padding-top:6px!important;padding-bottom:6px!important}
-.vnav .row{gap:10px!important}
-.vnav .seg{padding:3px!important;border-radius:10px!important}.vnav .seg button{padding:4px 12px!important;gap:6px!important}.vnav .seg .tx b{font-size:13px!important}
-.pills{margin-top:4px!important}.pills button{padding:4px 10px!important}
-.vnav .ux-search{flex:0 1 240px!important}
 @media (min-width:768px){.ux-built{display:inline!important}}
 .ux-built{margin:0!important;font-size:13px!important}
 #hdrRefresh{font-size:13px!important;padding:0 8px!important}#hdrRefreshSt{font-size:13px!important}
@@ -207,47 +199,78 @@ section.ux-folded{padding-top:10px!important;padding-bottom:10px!important}secti
 
 TOKENS = r"""
 <style id="rd-tokens">
-/* RD:TOKENS - round 3 (expert review D_identity 3.8): the ONLY place colours are defined; last in <head>, so it wins.
-   Cool-neutral greys, ONE indigo accent (links, primary button, selected tab, focus, info), status = ok / warn / bad (+ -bg),
-   chart series never green / amber / red / indigo. Written by build_ux.py from ux_ui.TOKENS. */
+/* type (UI/UX Pro Max: Fira Sans + Fira Code, dashboard/data mood). Self-hosted in ops-app/frontend/fonts/ (SIL OFL 1.1, @fontsource 5.2.7) because the CSP allows no font host; a missing file falls back to the system stack. */
+@font-face{font-family:'Fira Sans';font-style:normal;font-display:swap;font-weight:400;src:url(fonts/fira-sans-vietnamese-400-normal.woff2) format('woff2');unicode-range:U+0102-0103,U+0110-0111,U+0128-0129,U+0168-0169,U+01A0-01A1,U+01AF-01B0,U+0300-0301,U+0303-0304,U+0308-0309,U+0323,U+0329,U+1EA0-1EF9,U+20AB}
+@font-face{font-family:'Fira Sans';font-style:normal;font-display:swap;font-weight:400;src:url(fonts/fira-sans-latin-ext-400-normal.woff2) format('woff2');unicode-range:U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF}
+@font-face{font-family:'Fira Sans';font-style:normal;font-display:swap;font-weight:400;src:url(fonts/fira-sans-latin-400-normal.woff2) format('woff2');unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
+@font-face{font-family:'Fira Sans';font-style:normal;font-display:swap;font-weight:500;src:url(fonts/fira-sans-vietnamese-500-normal.woff2) format('woff2');unicode-range:U+0102-0103,U+0110-0111,U+0128-0129,U+0168-0169,U+01A0-01A1,U+01AF-01B0,U+0300-0301,U+0303-0304,U+0308-0309,U+0323,U+0329,U+1EA0-1EF9,U+20AB}
+@font-face{font-family:'Fira Sans';font-style:normal;font-display:swap;font-weight:500;src:url(fonts/fira-sans-latin-ext-500-normal.woff2) format('woff2');unicode-range:U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF}
+@font-face{font-family:'Fira Sans';font-style:normal;font-display:swap;font-weight:500;src:url(fonts/fira-sans-latin-500-normal.woff2) format('woff2');unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
+@font-face{font-family:'Fira Sans';font-style:normal;font-display:swap;font-weight:600;src:url(fonts/fira-sans-vietnamese-600-normal.woff2) format('woff2');unicode-range:U+0102-0103,U+0110-0111,U+0128-0129,U+0168-0169,U+01A0-01A1,U+01AF-01B0,U+0300-0301,U+0303-0304,U+0308-0309,U+0323,U+0329,U+1EA0-1EF9,U+20AB}
+@font-face{font-family:'Fira Sans';font-style:normal;font-display:swap;font-weight:600;src:url(fonts/fira-sans-latin-ext-600-normal.woff2) format('woff2');unicode-range:U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF}
+@font-face{font-family:'Fira Sans';font-style:normal;font-display:swap;font-weight:600;src:url(fonts/fira-sans-latin-600-normal.woff2) format('woff2');unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
+@font-face{font-family:'Fira Sans';font-style:normal;font-display:swap;font-weight:700;src:url(fonts/fira-sans-vietnamese-700-normal.woff2) format('woff2');unicode-range:U+0102-0103,U+0110-0111,U+0128-0129,U+0168-0169,U+01A0-01A1,U+01AF-01B0,U+0300-0301,U+0303-0304,U+0308-0309,U+0323,U+0329,U+1EA0-1EF9,U+20AB}
+@font-face{font-family:'Fira Sans';font-style:normal;font-display:swap;font-weight:700;src:url(fonts/fira-sans-latin-ext-700-normal.woff2) format('woff2');unicode-range:U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF}
+@font-face{font-family:'Fira Sans';font-style:normal;font-display:swap;font-weight:700;src:url(fonts/fira-sans-latin-700-normal.woff2) format('woff2');unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
+@font-face{font-family:'Fira Code Variable';font-style:normal;font-display:swap;font-weight:300 700;src:url(fonts/fira-code-latin-ext-wght-normal.woff2) format('woff2-variations');unicode-range:U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF}
+@font-face{font-family:'Fira Code Variable';font-style:normal;font-display:swap;font-weight:300 700;src:url(fonts/fira-code-latin-wght-normal.woff2) format('woff2-variations');unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
+/* RD:TOKENS v2 (REDESIGN_SPEC.md 3.4, slice 1): the ONLY place colours are defined; last in <head>, so it wins.
+   Slate surfaces, ONE indigo accent (UI only), status = ok / warn / bad / info / neutral / stale (text on its -bg >= 4.5:1),
+   chart series never green / amber / red / indigo. Generated by s1_tokens.py from two dicts, so light / dark / showcase stay in sync. */
+:root{
+  /* spacing (4 px base), type, radius, layers, layout, motion: theme-independent (spec 3.1-3.3, 3.13) */
+  --sp-1:4px; --sp-2:8px; --sp-3:12px; --sp-4:16px; --sp-5:20px; --sp-6:24px; --sp-8:32px; --sp-10:40px; --sp-12:48px;
+  --fs-display:28px; --lh-display:36px; --fs-title:20px; --lh-title:28px; --fs-heading:16px; --lh-heading:24px;
+  --fs-body:14px; --lh-body:20px; --fs-body-sm:13px; --lh-body-sm:20px; --fs-label:12px; --lh-label:16px; --fs-code:12.5px; --lh-code:18px;
+  --fw-regular:400; --fw-medium:500; --fw-semibold:600;
+  --r-xs:4px; --r-ctl:6px; --r-box:8px; --r-lg:12px; --r-pill:999px;
+  --z-sticky:20; --z-header:30; --z-menu:40; --z-drawer:50; --z-toast:60;
+  --header-h:48px; --ctx-h:40px; --bottomnav-h:56px; --content-max:1280px;
+  --dur-1:120ms; --dur-2:180ms; --dur-3:240ms; --ease-out:cubic-bezier(.2,.8,.2,1); --ease-in:cubic-bezier(.4,0,1,1);
+  --font:"Fira Sans",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+  --mono:"Fira Code Variable",ui-monospace,"Cascadia Mono",Consolas,monospace;
+}
+.viz-root{--ux-s1:var(--sp-1);--ux-s2:var(--sp-2);--ux-s3:var(--sp-3);--ux-s4:var(--sp-4);--ux-s5:var(--sp-6);--ux-s6:var(--sp-8);
+  --ux-fs-xs:var(--fs-label);--ux-fs-sm:var(--fs-body-sm);--ux-fs-md:var(--fs-body);--ux-fs-lg:var(--fs-heading);--ux-fs-xl:var(--fs-title);--ux-lh:1.43;
+  --ux-t-fast:var(--dur-1);--ux-t-med:var(--dur-2);--ux-ease:var(--ease-out)}
 :root{
   color-scheme:light;
-  --bg:#f6f7f9; --surface-1:#ffffff; --surface-2:#f1f3f6;
-  --border:#e2e5ea; --border-strong:#c7ccd4; --grid:#eceff3;
-  --text-1:#14171c; --text-2:#475061; --text-3:#646c7a;
-  --accent:#4c5bd4; --accent-hover:#3f4cc0; --accent-text:#4352c9; --accent-subtle:#eef0fd; --on-accent:#fff; --focus:#4c5bd4;
-  --ok:#1b7a3d; --ok-bg:#e7f5ec; --warn:#8a5800; --warn-bg:#fdf4dc;
-  --bad:#c0322d; --bad-bg:#fdecec; --info:#4352c9; --info-bg:#eef0fd;
+  --bg:#f8fafc; --surface-1:#ffffff; --surface-2:#f1f5f9; --surface-3:#e8edf3; --border:#e2e8f0; --border-strong:#cbd5e1;
+  --grid:#eef2f6; --divider:#edf1f5; --text-1:#0f172a; --text-2:#334155; --text-3:#475569; --text-4:#5b6678;
+  --accent:#4f46e5; --accent-hover:#4338ca; --accent-text:#4338ca; --accent-subtle:#eef2ff; --accent-border:#c7d2fe; --on-accent:#ffffff;
+  --focus:#4f46e5; --ok:#15803d; --ok-bg:#ecfdf3; --ok-border:#bbf7d0; --warn:#b45309; --warn-bg:#fff7ed;
+  --warn-border:#fed7aa; --bad:#b91c1c; --bad-bg:#fef2f2; --bad-border:#fecaca; --info:#4338ca; --info-bg:#eef2ff;
+  --info-border:#c7d2fe; --neutral:#334155; --neutral-bg:#f1f5f9; --neutral-border:#cbd5e1; --stale-border:#d97706;
   --series-1:#1479b0; --series-2:#9c8a66; --series-3:#4e586c; --series-4:#3a9da2; --series-5:#6d389e; --series-6:#cc6490;
   --seq-1:#bfe3fe; --seq-2:#91c5ea; --seq-3:#58a0d1; --seq-4:#287caf; --seq-5:#1d587c;
-  --shadow-overlay:0 8px 24px rgba(20,23,28,.12),0 0 0 1px rgba(20,23,28,.06);
-  --r-ctl:6px; --r-box:8px; --r-pill:999px;
-  --font:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
-  --mono:ui-monospace,"Cascadia Mono",Consolas,monospace;
+  --shadow-1:0 1px 2px rgba(15,23,42,.06); --shadow-2:0 4px 12px rgba(15,23,42,.08),0 0 0 1px rgba(15,23,42,.06);
+  --shadow-overlay:0 12px 32px rgba(15,23,42,.16),0 0 0 1px rgba(15,23,42,.08); --scrim:rgba(15,23,42,.32);
 }
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
   color-scheme:dark;
-  --bg:#0f1115; --surface-1:#16191e; --surface-2:#1d2128;
-  --border:#2a2f37; --border-strong:#3b414c; --grid:#22262d;
-  --text-1:#e7e9ee; --text-2:#a9b0bc; --text-3:#8b93a1;
-  --accent:#5865e8; --accent-hover:#4853d6; --accent-text:#9aa3f6; --accent-subtle:#1f2340; --on-accent:#fff; --focus:#9aa3f6;
-  --ok:#4cc27a; --ok-bg:#10291a; --warn:#e3b04b; --warn-bg:#2e2410;
-  --bad:#f2726b; --bad-bg:#331717; --info:#9aa3f6; --info-bg:#1f2340;
+  --bg:#0b0f19; --surface-1:#111827; --surface-2:#182032; --surface-3:#202a3e; --border:#263043; --border-strong:#36425a;
+  --grid:#1a2232; --divider:#1c2536; --text-1:#f1f5f9; --text-2:#cbd5e1; --text-3:#94a3b8; --text-4:#8592a8;
+  --accent:#4f46e5; --accent-hover:#4338ca; --accent-text:#a5b4fc; --accent-subtle:#1e1f4a; --accent-border:#3730a3; --on-accent:#ffffff;
+  --focus:#a5b4fc; --ok:#4ade80; --ok-bg:#0f2a1c; --ok-border:#166534; --warn:#fbbf24; --warn-bg:#2b2109;
+  --warn-border:#92400e; --bad:#f87171; --bad-bg:#2e1418; --bad-border:#7f1d1d; --info:#a5b4fc; --info-bg:#1e1f4a;
+  --info-border:#3730a3; --neutral:#cbd5e1; --neutral-bg:#202a3e; --neutral-border:#36425a; --stale-border:#b45309;
   --series-1:#54a7de; --series-2:#cdbc98; --series-3:#768095; --series-4:#76cfd3; --series-5:#a877dc; --series-6:#f28cb5;
   --seq-1:#13364d; --seq-2:#1c5274; --seq-3:#2676a6; --seq-4:#58a0d1; --seq-5:#9bcbee;
-  --shadow-overlay:0 8px 24px rgba(0,0,0,.5),0 0 0 1px #2a2f37;
+  --shadow-1:none; --shadow-2:0 8px 24px rgba(0,0,0,.5),0 0 0 1px var(--border-strong);
+  --shadow-overlay:0 16px 40px rgba(0,0,0,.6),0 0 0 1px var(--border-strong); --scrim:rgba(2,6,23,.6);
 }}
-:root[data-theme="dark"]{ /* same values as the media block: keep the two in sync */
+:root[data-theme="dark"]{
   color-scheme:dark;
-  --bg:#0f1115; --surface-1:#16191e; --surface-2:#1d2128;
-  --border:#2a2f37; --border-strong:#3b414c; --grid:#22262d;
-  --text-1:#e7e9ee; --text-2:#a9b0bc; --text-3:#8b93a1;
-  --accent:#5865e8; --accent-hover:#4853d6; --accent-text:#9aa3f6; --accent-subtle:#1f2340; --on-accent:#fff; --focus:#9aa3f6;
-  --ok:#4cc27a; --ok-bg:#10291a; --warn:#e3b04b; --warn-bg:#2e2410;
-  --bad:#f2726b; --bad-bg:#331717; --info:#9aa3f6; --info-bg:#1f2340;
+  --bg:#0b0f19; --surface-1:#111827; --surface-2:#182032; --surface-3:#202a3e; --border:#263043; --border-strong:#36425a;
+  --grid:#1a2232; --divider:#1c2536; --text-1:#f1f5f9; --text-2:#cbd5e1; --text-3:#94a3b8; --text-4:#8592a8;
+  --accent:#4f46e5; --accent-hover:#4338ca; --accent-text:#a5b4fc; --accent-subtle:#1e1f4a; --accent-border:#3730a3; --on-accent:#ffffff;
+  --focus:#a5b4fc; --ok:#4ade80; --ok-bg:#0f2a1c; --ok-border:#166534; --warn:#fbbf24; --warn-bg:#2b2109;
+  --warn-border:#92400e; --bad:#f87171; --bad-bg:#2e1418; --bad-border:#7f1d1d; --info:#a5b4fc; --info-bg:#1e1f4a;
+  --info-border:#3730a3; --neutral:#cbd5e1; --neutral-bg:#202a3e; --neutral-border:#36425a; --stale-border:#b45309;
   --series-1:#54a7de; --series-2:#cdbc98; --series-3:#768095; --series-4:#76cfd3; --series-5:#a877dc; --series-6:#f28cb5;
   --seq-1:#13364d; --seq-2:#1c5274; --seq-3:#2676a6; --seq-4:#58a0d1; --seq-5:#9bcbee;
-  --shadow-overlay:0 8px 24px rgba(0,0,0,.5),0 0 0 1px #2a2f37;
+  --shadow-1:none; --shadow-2:0 8px 24px rgba(0,0,0,.5),0 0 0 1px var(--border-strong);
+  --shadow-overlay:0 16px 40px rgba(0,0,0,.6),0 0 0 1px var(--border-strong); --scrim:rgba(2,6,23,.6);
 }
 /* legacy aliases: old names keep working */
 :root,:root:not([data-theme="light"]),:root[data-theme]{
@@ -256,47 +279,55 @@ TOKENS = r"""
   --good:var(--ok); --good-text:var(--ok); --ux-ok:var(--ok);
   --warning:var(--warn); --ux-warn:var(--warn);
   --critical:var(--bad); --crit-text:var(--bad); --ux-fail:var(--bad); --muted-text:var(--text-3);
+  --stale:var(--warn); --stale-bg:transparent;
   --seq-250:var(--seq-2); --seq-450:var(--seq-4); --seq-600:var(--seq-5);
-  --ux-r-sm:var(--r-ctl); --ux-r-md:var(--r-box); --ux-r-lg:var(--r-box); --ux-r-pill:var(--r-pill); --ux-e1:none; --ux-e2:var(--shadow-overlay);
+  --ux-r-sm:var(--r-ctl); --ux-r-md:var(--r-box); --ux-r-lg:var(--r-lg); --ux-r-pill:var(--r-pill); --ux-e1:var(--shadow-1); --ux-e2:var(--shadow-2);
 }
 /* showcase frames (#ux) draw both themes side by side */
 .ux-th-light{
   color-scheme:light;
-  --bg:#f6f7f9; --surface-1:#ffffff; --surface-2:#f1f3f6;
-  --border:#e2e5ea; --border-strong:#c7ccd4; --grid:#eceff3;
-  --text-1:#14171c; --text-2:#475061; --text-3:#646c7a;
-  --accent:#4c5bd4; --accent-hover:#3f4cc0; --accent-text:#4352c9; --accent-subtle:#eef0fd; --on-accent:#fff; --focus:#4c5bd4;
-  --ok:#1b7a3d; --ok-bg:#e7f5ec; --warn:#8a5800; --warn-bg:#fdf4dc;
-  --bad:#c0322d; --bad-bg:#fdecec; --info:#4352c9; --info-bg:#eef0fd;
+  --bg:#f8fafc; --surface-1:#ffffff; --surface-2:#f1f5f9; --surface-3:#e8edf3; --border:#e2e8f0; --border-strong:#cbd5e1;
+  --grid:#eef2f6; --divider:#edf1f5; --text-1:#0f172a; --text-2:#334155; --text-3:#475569; --text-4:#5b6678;
+  --accent:#4f46e5; --accent-hover:#4338ca; --accent-text:#4338ca; --accent-subtle:#eef2ff; --accent-border:#c7d2fe; --on-accent:#ffffff;
+  --focus:#4f46e5; --ok:#15803d; --ok-bg:#ecfdf3; --ok-border:#bbf7d0; --warn:#b45309; --warn-bg:#fff7ed;
+  --warn-border:#fed7aa; --bad:#b91c1c; --bad-bg:#fef2f2; --bad-border:#fecaca; --info:#4338ca; --info-bg:#eef2ff;
+  --info-border:#c7d2fe; --neutral:#334155; --neutral-bg:#f1f5f9; --neutral-border:#cbd5e1; --stale-border:#d97706;
   --series-1:#1479b0; --series-2:#9c8a66; --series-3:#4e586c; --series-4:#3a9da2; --series-5:#6d389e; --series-6:#cc6490;
   --seq-1:#bfe3fe; --seq-2:#91c5ea; --seq-3:#58a0d1; --seq-4:#287caf; --seq-5:#1d587c;
-  --shadow-overlay:0 8px 24px rgba(20,23,28,.12),0 0 0 1px rgba(20,23,28,.06);
+  --shadow-1:0 1px 2px rgba(15,23,42,.06); --shadow-2:0 4px 12px rgba(15,23,42,.08),0 0 0 1px rgba(15,23,42,.06);
+  --shadow-overlay:0 12px 32px rgba(15,23,42,.16),0 0 0 1px rgba(15,23,42,.08); --scrim:rgba(15,23,42,.32);
   --surface-0:var(--bg); --text-primary:var(--text-1); --text-secondary:var(--text-2); --text-muted:var(--text-3);
   --ux-accent:var(--accent-text); --ux-focus:var(--focus);
   --good:var(--ok); --good-text:var(--ok); --ux-ok:var(--ok);
   --warning:var(--warn); --ux-warn:var(--warn);
   --critical:var(--bad); --crit-text:var(--bad); --ux-fail:var(--bad); --muted-text:var(--text-3);
+  --stale:var(--warn); --stale-bg:transparent;
   --seq-250:var(--seq-2); --seq-450:var(--seq-4); --seq-600:var(--seq-5);
-  --ux-r-sm:var(--r-ctl); --ux-r-md:var(--r-box); --ux-r-lg:var(--r-box); --ux-r-pill:var(--r-pill); --ux-e1:none; --ux-e2:var(--shadow-overlay);}
+  --ux-r-sm:var(--r-ctl); --ux-r-md:var(--r-box); --ux-r-lg:var(--r-lg); --ux-r-pill:var(--r-pill); --ux-e1:var(--shadow-1); --ux-e2:var(--shadow-2);
+}
 .ux-th-dark{
   color-scheme:dark;
-  --bg:#0f1115; --surface-1:#16191e; --surface-2:#1d2128;
-  --border:#2a2f37; --border-strong:#3b414c; --grid:#22262d;
-  --text-1:#e7e9ee; --text-2:#a9b0bc; --text-3:#8b93a1;
-  --accent:#5865e8; --accent-hover:#4853d6; --accent-text:#9aa3f6; --accent-subtle:#1f2340; --on-accent:#fff; --focus:#9aa3f6;
-  --ok:#4cc27a; --ok-bg:#10291a; --warn:#e3b04b; --warn-bg:#2e2410;
-  --bad:#f2726b; --bad-bg:#331717; --info:#9aa3f6; --info-bg:#1f2340;
+  --bg:#0b0f19; --surface-1:#111827; --surface-2:#182032; --surface-3:#202a3e; --border:#263043; --border-strong:#36425a;
+  --grid:#1a2232; --divider:#1c2536; --text-1:#f1f5f9; --text-2:#cbd5e1; --text-3:#94a3b8; --text-4:#8592a8;
+  --accent:#4f46e5; --accent-hover:#4338ca; --accent-text:#a5b4fc; --accent-subtle:#1e1f4a; --accent-border:#3730a3; --on-accent:#ffffff;
+  --focus:#a5b4fc; --ok:#4ade80; --ok-bg:#0f2a1c; --ok-border:#166534; --warn:#fbbf24; --warn-bg:#2b2109;
+  --warn-border:#92400e; --bad:#f87171; --bad-bg:#2e1418; --bad-border:#7f1d1d; --info:#a5b4fc; --info-bg:#1e1f4a;
+  --info-border:#3730a3; --neutral:#cbd5e1; --neutral-bg:#202a3e; --neutral-border:#36425a; --stale-border:#b45309;
   --series-1:#54a7de; --series-2:#cdbc98; --series-3:#768095; --series-4:#76cfd3; --series-5:#a877dc; --series-6:#f28cb5;
   --seq-1:#13364d; --seq-2:#1c5274; --seq-3:#2676a6; --seq-4:#58a0d1; --seq-5:#9bcbee;
-  --shadow-overlay:0 8px 24px rgba(0,0,0,.5),0 0 0 1px #2a2f37;
+  --shadow-1:none; --shadow-2:0 8px 24px rgba(0,0,0,.5),0 0 0 1px var(--border-strong);
+  --shadow-overlay:0 16px 40px rgba(0,0,0,.6),0 0 0 1px var(--border-strong); --scrim:rgba(2,6,23,.6);
   --surface-0:var(--bg); --text-primary:var(--text-1); --text-secondary:var(--text-2); --text-muted:var(--text-3);
   --ux-accent:var(--accent-text); --ux-focus:var(--focus);
   --good:var(--ok); --good-text:var(--ok); --ux-ok:var(--ok);
   --warning:var(--warn); --ux-warn:var(--warn);
   --critical:var(--bad); --crit-text:var(--bad); --ux-fail:var(--bad); --muted-text:var(--text-3);
+  --stale:var(--warn); --stale-bg:transparent;
   --seq-250:var(--seq-2); --seq-450:var(--seq-4); --seq-600:var(--seq-5);
-  --ux-r-sm:var(--r-ctl); --ux-r-md:var(--r-box); --ux-r-lg:var(--r-box); --ux-r-pill:var(--r-pill); --ux-e1:none; --ux-e2:var(--shadow-overlay);}
-.viz-root{background:var(--bg);color:var(--text-1)}
+  --ux-r-sm:var(--r-ctl); --ux-r-md:var(--r-box); --ux-r-lg:var(--r-lg); --ux-r-pill:var(--r-pill); --ux-e1:var(--shadow-1); --ux-e2:var(--shadow-2);
+}
+.viz-root{background:var(--bg);color:var(--text-1);font-family:var(--font)}
+.viz-root code,.viz-root kbd,.viz-root pre,.viz-root samp{font-family:var(--mono)}
 /* accent split (D_identity 2 / 3.7): UI = accent; --series-* is for chart marks only */
 .viz-root a:not(.ux-btn):not(.ux-pill):not(.tr-btn):not(.goto-btn),.viz-root a:not(.ux-btn):not(.ux-pill):not(.tr-btn):not(.goto-btn):visited{color:var(--accent-text)}
 .viz-root :focus-visible{outline-color:var(--focus)!important}
@@ -325,6 +356,243 @@ TOKENS = r"""
 header h1 .h1-pre{color:var(--text-3);font-weight:400}
 /* group labels only in Tests & gates (D_identity 3.6) */
 body:is([data-v="gates"],[data-v="cpu"],[data-v="gpu"]) .vnav .pills .grp{display:inline!important;font-size:13px;color:var(--text-3);padding:0 4px 0 12px;border-left:1px solid var(--border)}
+/* RD:V2:START - design system v2, slice 1 (REDESIGN_SPEC.md 3, 4, 5.1). Components builders can use (.rd-*), the app shell
+   (header 48 px + release context bar), the Triage verdict hero, and CSS-only mapping of the older components. */
+/* ---- type: one scale (display 28 · title 20 · heading 16 · body 14 · body-sm 13 · label 12 · code 12.5) ---- */
+.viz-root{font:var(--fw-regular) var(--fs-body)/var(--lh-body) var(--font);font-feature-settings:"kern","liga","calt";-webkit-font-smoothing:antialiased;padding-top:0!important}
+.viz-root .wrap{max-width:var(--content-max)}
+.viz-root :is(table,.num,.rd-chip,time,[data-num]){font-variant-numeric:tabular-nums lining-nums}
+.viz-root .num{text-align:right;white-space:nowrap}
+.viz-root .unit{font-size:.72em;font-weight:var(--fw-medium);color:var(--text-3);margin-left:2px;white-space:nowrap}
+.viz-root .label-caps{font-size:11px;line-height:16px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--text-3)}
+.viz-root section[data-view]>h2,.viz-root section[data-view]>.head h2{font:var(--fw-semibold) var(--fs-heading)/var(--lh-heading) var(--font)}
+.viz-root .card{border-radius:var(--r-box);box-shadow:var(--shadow-1)}
+.viz-root svg.g{width:16px;height:16px;flex:none;fill:none;stroke:currentColor;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round}
+/* ---- status chip (3.5): one component; .ux-chip / .dk-chip / .tdy-v / .gch keep their tinted fill from round 3 ---- */
+.rd-chip{display:inline-flex;align-items:center;gap:6px;height:20px;padding:0 8px;border-radius:var(--r-pill);font:var(--fw-medium) var(--fs-label)/var(--lh-label) var(--font);white-space:nowrap;max-width:100%;color:var(--neutral);background:var(--neutral-bg);border:1px solid transparent;vertical-align:middle;box-sizing:border-box;text-decoration:none!important}
+.rd-chip>svg.g{width:12px;height:12px;stroke-width:2}
+.rd-chip.pass{color:var(--ok);background:var(--ok-bg)}.rd-chip.fail{color:var(--bad);background:var(--bad-bg)}
+.rd-chip.attn{color:var(--warn);background:var(--warn-bg)}.rd-chip.run{color:var(--info);background:var(--info-bg)}
+.rd-chip.stale{color:var(--warn);background:transparent;border:1px dashed var(--stale-border)}
+.rd-chip.unk{color:var(--text-2);background:transparent;border:1px dashed var(--neutral-border)}
+.rd-chip.lg{height:24px;padding:0 10px;font-size:var(--fs-body-sm);font-weight:var(--fw-semibold)}
+.viz-root a.rd-chip{color:var(--neutral)!important}.viz-root a.rd-chip.pass{color:var(--ok)!important}.viz-root a.rd-chip.fail{color:var(--bad)!important}.viz-root a.rd-chip.attn{color:var(--warn)!important}.viz-root a.rd-chip.unk{color:var(--text-2)!important}
+.viz-root .ux-chip.stale{background:transparent!important;border:1px dashed var(--stale-border)!important}
+.viz-root .ux-chip.unk{background:transparent!important;border:1px dashed var(--neutral-border)!important}
+.viz-root .ux-chip{font-weight:var(--fw-medium);font-size:var(--fs-label);line-height:20px}
+/* ---- buttons (3.8) ---- */
+.rd-btn,.viz-root .ux-btn{box-sizing:border-box;display:inline-flex;align-items:center;justify-content:center;gap:6px;height:32px;padding:0 12px;border-radius:var(--r-ctl);font:var(--fw-medium) var(--fs-body-sm)/1 var(--font);color:var(--text-1);background:var(--surface-1);border:1px solid var(--border-strong);cursor:pointer;white-space:nowrap;text-decoration:none!important;transition:background var(--dur-1) var(--ease-out),border-color var(--dur-1) var(--ease-out)}
+.rd-btn{all:unset;box-sizing:border-box;display:inline-flex;align-items:center;justify-content:center;gap:6px;height:32px;padding:0 12px;border-radius:var(--r-ctl);font:var(--fw-medium) var(--fs-body-sm)/1 var(--font);color:var(--text-1);background:var(--surface-1);border:1px solid var(--border-strong);cursor:pointer;white-space:nowrap}
+.rd-btn:hover,.viz-root .ux-btn:hover{background:var(--surface-2);border-color:var(--border-strong)}
+.rd-btn.ghost{background:transparent;border-color:transparent;color:var(--text-2)}.rd-btn.ghost:hover{background:var(--surface-2);color:var(--text-1)}
+.rd-btn.icon{width:32px;padding:0}.rd-btn.sm,.viz-root .ux-btn.sm{height:28px;padding:0 10px;font-size:var(--fs-label)}
+.rd-btn:focus-visible,.viz-root .ux-btn:focus-visible{outline:2px solid var(--focus);outline-offset:1px}
+.viz-root .ux-btn.pri{height:32px}
+.viz-root .ux-btn[hidden],.rd-btn[hidden],.rd-fresh [hidden]{display:none!important}   /* a display value must never undo the hidden attribute */
+@media (pointer:coarse){.rd-btn,.viz-root .ux-btn{min-height:44px}}
+/* ---- trust components (3.7): rules badge, provenance badge, quiet evidence link ---- */
+.rd-rules{display:inline-flex;align-items:center;gap:6px;height:24px;padding:0 10px;border-radius:var(--r-pill);border:1px solid var(--border-strong);color:var(--text-2)!important;font:var(--fw-medium) var(--fs-label)/1 var(--font);background:var(--surface-1);text-decoration:none!important;white-space:nowrap}
+.rd-rules>svg.g{width:14px;height:14px}.rd-rules:hover{border-color:var(--accent-border);color:var(--text-1)!important}
+.rd-prov{display:inline-flex;align-items:center;gap:4px;height:18px;padding:0 6px;border-radius:var(--r-xs);font:var(--fw-medium) 12px/1 var(--font);color:var(--text-3);border:1px solid var(--border-strong);background:transparent}
+.rd-prov::before{content:"";width:8px;height:8px;border-radius:50%;flex:none}
+.rd-prov.measured::before{background:var(--text-3)}.rd-prov.declared::before{box-shadow:inset 0 0 0 1.5px var(--text-3)}
+.rd-prov.derived::before{background:linear-gradient(90deg,var(--text-3) 50%,transparent 50%);box-shadow:inset 0 0 0 1.5px var(--text-3)}
+.rd-prov.ai{border-style:dashed;color:var(--text-2)}
+.rd-ev,.viz-root a.ux-ev{color:var(--text-2)!important;text-decoration:none!important;font-size:var(--fs-body-sm);white-space:nowrap}
+.rd-ev:hover,.viz-root a.ux-ev:hover{color:var(--accent-text)!important;text-decoration:underline!important;text-underline-offset:2px}
+/* ---- action tag (3.6): actions are not states, so they are neutral; urgency = a priority square (0 blocks the rc, 1 today) ---- */
+.rd-act,.viz-root .tdy-v.rd-act{display:inline-flex;align-items:center;gap:6px;height:24px;padding:0 8px!important;border-radius:var(--r-ctl)!important;font:var(--fw-semibold) var(--fs-body-sm)/1 var(--font)!important;letter-spacing:0;color:var(--text-1)!important;background:var(--surface-2)!important;border:1px solid var(--border)!important;margin:0;white-space:nowrap;box-shadow:none!important}
+.viz-root .tdy-v.rd-act::before{display:none!important}
+.rd-act .p{width:8px;height:8px;border-radius:2px;flex:none;background:var(--text-4)}
+.rd-act[data-p="0"] .p{background:var(--bad)}.rd-act[data-p="1"] .p{background:var(--warn)}
+.viz-root .rd-act.agent{border-style:dashed!important}
+/* ---- segmented control (3.8) ---- */
+.rd-seg{display:inline-flex;flex-wrap:wrap;gap:2px;padding:2px;border-radius:var(--r-ctl);background:var(--surface-2);max-width:100%;box-sizing:border-box}
+.rd-seg button{all:unset;box-sizing:border-box;cursor:pointer;height:28px;padding:0 10px;border-radius:4px;font-size:var(--fs-body-sm);font-weight:500;color:var(--text-2);display:inline-flex;align-items:center;gap:6px;white-space:nowrap}
+.rd-seg button:hover{color:var(--text-1)}.rd-seg button:focus-visible{outline:2px solid var(--focus)}
+.rd-seg button[aria-pressed="true"]{background:var(--surface-1);color:var(--text-1);font-weight:600;box-shadow:var(--shadow-1),0 0 0 1px var(--border)}
+.rd-seg .n{font-size:var(--fs-label);color:var(--text-3);font-variant-numeric:tabular-nums}
+/* ---- tables (3.9): real tables wherever columns must align; identity first, evidence last and quiet ---- */
+.rd-table{width:100%;border-collapse:separate;border-spacing:0;font-size:var(--fs-body-sm);line-height:var(--lh-body-sm)}
+.rd-table thead th{text-align:left;padding:8px 12px;border-bottom:1px solid var(--border);font:600 11px/16px var(--font);letter-spacing:.06em;text-transform:uppercase;color:var(--text-3);white-space:nowrap;background:transparent}
+.rd-table td{padding:10px 12px;border-bottom:1px solid var(--divider);vertical-align:top;color:var(--text-1)}
+.rd-table tbody tr:last-child td{border-bottom:0}
+.rd-table tbody tr:hover td{background:var(--surface-2)}
+.rd-table td:first-child,.rd-table th:first-child{padding-left:4px}.rd-table td:last-child,.rd-table th:last-child{padding-right:4px}
+.rd-table .num{text-align:right}
+.rd-table .sub{display:block;color:var(--text-3);font-size:var(--fs-label);line-height:var(--lh-label);margin-top:2px}
+.rd-table .code{font:var(--fs-code)/var(--lh-code) var(--mono);color:var(--text-2);overflow-wrap:anywhere}
+.rd-table td.ev{width:1%;white-space:nowrap;text-align:right}
+.rd-table tr.known td{color:var(--text-2)}
+@media (max-width:767px){.rd-table.rd-list,.rd-table.rd-list tbody{display:block}.rd-table.rd-list thead{display:none}
+  .rd-table.rd-list tr{display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px 10px;padding:10px 0;border-bottom:1px solid var(--divider)}
+  .rd-table.rd-list td{display:block;padding:0!important;border:0;width:auto!important;text-align:left;white-space:normal}
+  .rd-table.rd-list td.wide,.rd-table.rd-list td.ev{grid-column:1/-1}
+  .rd-table.rd-list tbody tr:hover td{background:none}}
+/* ---- gate strip (5.1): one chip per dev gate with its age; the table of the last 10 builds folds under it ---- */
+.rd-gates{display:flex;flex-wrap:wrap;gap:8px}
+.rd-gates .rd-chip{height:28px;padding:0 10px;font-size:var(--fs-body-sm)}
+.rd-gates .rd-chip .age{color:var(--text-3);font-weight:400}
+.rd-gates .rd-chip.pass .age,.rd-gates .rd-chip.fail .age{color:inherit;opacity:.85}
+.rd-gates .req{font-size:var(--fs-label);color:var(--text-3)}
+.rd-fold{margin-top:12px}.rd-fold>summary{cursor:pointer;font-size:var(--fs-body-sm);color:var(--text-3);width:max-content}
+.rd-fold>summary:hover{color:var(--text-1)}.rd-fold>summary:focus-visible{outline:2px solid var(--focus);outline-offset:2px}
+.rd-meta{font:400 var(--fs-body-sm)/20px var(--font);color:var(--text-3);margin-left:8px}
+/* ---- panels (3.10) ---- */
+.rd-panel{background:var(--surface-1);border:1px solid var(--border);border-radius:var(--r-box);box-shadow:var(--shadow-1)}
+.rd-panel>.hd{display:flex;align-items:center;gap:var(--sp-3);min-height:48px;padding:var(--sp-3) var(--sp-5);border-bottom:1px solid var(--divider)}
+.rd-panel>.bd{padding:var(--sp-4) var(--sp-5)}
+/* ---- app shell (4): sticky header 48 px + release context bar; the old .vnav keeps only the sub-tabs ---- */
+/* full-bleed background without overflow: border-image outset paints outside the box but never adds scrollable overflow,
+   and unlike clip-path it does not cut the Library / more menus that drop below the bar */
+.rd-top{position:sticky;top:0;z-index:var(--z-header);margin-bottom:0;border-image:linear-gradient(to top,var(--border) 1px,var(--surface-1) 1px) fill 0 / 0 / 0 100vmax}
+.rd-top>header.rd-hdr{display:flex;align-items:center;justify-content:flex-start;gap:var(--sp-3);height:var(--header-h);margin:0;padding:0;border:0;background:none}
+.rd-brand{display:inline-flex;align-items:center;gap:8px;text-decoration:none!important;color:var(--text-1)!important;flex:none}
+.rd-brand .mk{width:22px;height:22px;flex:none;display:block}
+.rd-brand h1{font:600 15px/20px var(--font)!important;margin:0!important;letter-spacing:-.01em;white-space:nowrap;color:var(--text-1)}
+.rd-brand h1 .h1-pre{display:none}
+.rd-proj{display:inline-flex;align-items:center;height:24px;padding:0 8px;border-radius:var(--r-ctl);border:1px solid var(--border);color:var(--text-2);font-size:var(--fs-label);font-weight:500;white-space:nowrap;flex:none}
+.rd-nav{display:flex;align-items:stretch;gap:2px;height:100%;margin-left:var(--sp-2)}
+.rd-nav>a,.rd-lib>button{all:unset;box-sizing:border-box;cursor:pointer;display:inline-flex;align-items:center;gap:6px;padding:0 10px;height:100%;font-size:14px;font-weight:500;color:var(--text-2)!important;position:relative;white-space:nowrap;text-decoration:none!important}
+.rd-nav>a:hover,.rd-lib>button:hover{color:var(--text-1)!important}
+.rd-nav>a[aria-current="page"],.rd-lib.on>button{color:var(--text-1)!important;font-weight:600}
+.rd-nav>a[aria-current="page"]::after,.rd-lib.on>button::after{content:"";position:absolute;left:10px;right:10px;bottom:0;height:2px;border-radius:2px;background:var(--focus)}
+.rd-nav>a:focus-visible,.rd-lib>button:focus-visible{outline:2px solid var(--focus);outline-offset:-6px;border-radius:var(--r-ctl)}
+.rd-nav .ic,.rd-nav .lb-short{display:none}
+.rd-lib{position:relative;display:flex}.rd-lib>button>svg.g{width:14px;height:14px;transition:transform var(--dur-1) var(--ease-out)}.rd-lib>button[aria-expanded="true"]>svg.g{transform:rotate(180deg)}
+.rd-sp{flex:1 1 auto;min-width:0}
+.rd-tools{display:flex;align-items:center;gap:var(--sp-2);flex:none}
+.rd-menu{position:absolute;z-index:var(--z-menu);top:calc(100% + 4px);background:var(--surface-1);border:1px solid var(--border);border-radius:var(--r-lg);box-shadow:var(--shadow-2);padding:var(--sp-2);box-sizing:border-box}
+.rd-menu[hidden]{display:none!important}
+.rd-lib .rd-menu{left:0;width:min(560px,92vw);display:grid;grid-template-columns:1fr 1fr;gap:4px 16px;padding:12px}
+.rd-menu .grp{display:flex;flex-direction:column;gap:1px;min-width:0}
+.rd-menu .gh{font-size:11px;line-height:16px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--text-3);padding:6px 8px 4px}
+.rd-menu a{display:block;padding:6px 8px;border-radius:var(--r-ctl);color:var(--text-1)!important;text-decoration:none!important;font-size:var(--fs-body-sm);line-height:20px}
+.rd-menu a:hover,.rd-menu a:focus-visible{background:var(--surface-2);outline:none}
+.rd-menu a[aria-current="page"]{background:var(--accent-subtle);color:var(--accent-text)!important;font-weight:600}
+.rd-more{position:relative}.rd-more .rd-menu{right:0;width:290px;display:flex;flex-direction:column;gap:1px}
+.rd-more .rd-menu label,.rd-more .rd-menu #uxKeys{all:unset;box-sizing:border-box;display:flex!important;align-items:center;gap:8px;padding:6px 8px;border-radius:var(--r-ctl);font-size:var(--fs-body-sm)!important;line-height:20px;color:var(--text-1)!important;cursor:pointer;white-space:normal}
+.rd-more .rd-menu label:hover,.rd-more .rd-menu #uxKeys:hover{background:var(--surface-2)}
+.rd-more .rd-menu #uxKeys:focus-visible{outline:2px solid var(--focus)}
+.rd-more .rd-menu #uxKeys::before{content:"";width:16px;height:16px;flex:none;border-radius:4px;border:1.5px solid var(--border-strong);box-sizing:border-box}
+.rd-more .rd-menu #uxKeys[aria-pressed="true"]::before{background:var(--accent);border-color:var(--accent);box-shadow:inset 0 0 0 3px var(--surface-1)}
+.rd-more .rd-menu hr{border:0;border-top:1px solid var(--divider);margin:6px 0;width:100%}
+.rd-tools .ux-search{position:relative;flex:0 1 240px;min-width:170px}
+.rd-tools .ux-search::before{content:none}
+.rd-tools .ux-search>svg.g{position:absolute;left:9px;top:8px;color:var(--text-4);pointer-events:none}
+.rd-tools .ux-search input{height:32px;padding:0 34px 0 30px;border-radius:var(--r-ctl);border:1px solid var(--border-strong);background:var(--surface-1);font-size:var(--fs-body-sm)}
+.rd-tools .ux-search input::placeholder{color:var(--text-4)}
+.rd-tools .ux-search input:focus{border-color:var(--accent);outline:2px solid var(--focus);outline-offset:0}
+.rd-tools .ux-search kbd{top:7px;font-size:11px;background:var(--surface-2);border-color:var(--border)}
+.rd-tools .lang{display:inline-flex;gap:2px;padding:2px;margin:0;border-radius:var(--r-ctl);background:var(--surface-2);border:0}
+.rd-tools .lang button{all:unset;cursor:pointer;box-sizing:border-box;height:28px;min-width:32px;padding:0 8px;display:inline-grid;place-items:center;border-radius:4px;font-size:var(--fs-label)!important;font-weight:500;color:var(--text-2)}
+.rd-tools .lang button[aria-pressed="true"]{background:var(--surface-1);color:var(--text-1);font-weight:600;box-shadow:var(--shadow-1),0 0 0 1px var(--border)}
+.rd-tools .lang button:focus-visible{outline:2px solid var(--focus)}
+.rd-tools #themeBtn{all:unset;box-sizing:border-box;width:32px;height:32px;display:inline-grid;place-items:center;border-radius:var(--r-ctl);color:var(--text-2);cursor:pointer;font-size:15px}
+.rd-tools #themeBtn:hover{background:var(--surface-2);color:var(--text-1)}.rd-tools #themeBtn:focus-visible{outline:2px solid var(--focus)}
+/* release context bar (4.3): rc · verdict · rules · data freshness · refresh */
+.rd-ctx{display:flex;align-items:center;flex-wrap:wrap;gap:6px 12px;min-height:var(--ctx-h);padding:4px 0;border-top:1px solid var(--divider);font-size:var(--fs-body-sm);color:var(--text-2)}
+.rd-rel{display:inline-flex;align-items:baseline;gap:6px;white-space:nowrap;color:var(--text-3)}
+.rd-rel b{font:600 13px/20px var(--mono);color:var(--text-1)}
+.rd-ctx .rd-vchip:hover{filter:brightness(.96)}
+.rd-fresh{position:relative;display:inline-flex;align-items:center;gap:10px;flex-wrap:wrap}
+.rd-fresh #hdrBuilt{display:inline-flex!important;align-items:center;gap:8px;margin:0!important;font-size:var(--fs-label)!important;color:var(--text-3)!important}
+.rd-fresh #rdSync{font-size:0!important;margin-left:4px!important;gap:0!important}
+.rd-fresh .ux-age{margin:0;font-size:var(--fs-body-sm)}
+.rd-fresh .ux-age>summary{display:inline-flex;align-items:center;height:28px;padding:0 8px;border-radius:var(--r-ctl);color:var(--text-2)}
+.rd-fresh .ux-age>summary:hover{background:var(--surface-2)}
+.rd-fresh .ux-age.old>summary{color:var(--warn);border:1px dashed var(--stale-border)}
+.rd-fresh .ux-age .pop{left:auto;right:0;border-radius:var(--r-lg);box-shadow:var(--shadow-2)}
+.rd-fresh #hdrRefresh{height:28px!important;padding:0 10px!important;margin:0!important;font-size:var(--fs-label)!important}
+.rd-fresh #hdrRefreshSt{margin:0!important;font-size:var(--fs-label)!important}
+.rd-fresh #hdrRefreshMore{font-size:var(--fs-label)}
+#uxPill{display:none!important}
+.viz-root .vnav{position:static!important;margin:0 0 var(--sp-4)!important;padding:0!important;background:none!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important;border-bottom:1px solid var(--border)!important}
+.viz-root .vnav.rd-solo{border-bottom:0!important;margin:0!important}
+.viz-root .vnav.rd-solo .pills{display:none!important}
+.viz-root .vnav .row{display:none!important}
+.viz-root .vnav .pills{margin:0!important;padding:4px 0 0;gap:2px;max-width:none}
+.viz-root .vnav .pills button{padding:8px 12px 10px!important;border-radius:var(--r-ctl) var(--r-ctl) 0 0!important;font-size:var(--fs-body-sm)!important;font-weight:500;color:var(--text-2);background:none!important;box-shadow:none!important}
+.viz-root .vnav .pills button:hover{color:var(--text-1);background:var(--surface-2)!important}
+.viz-root .vnav .pills button[aria-selected="true"]{color:var(--text-1);font-weight:600}
+.viz-root .vnav .pills button[aria-selected="true"]::after{left:12px;right:12px;bottom:-1px;background:var(--focus)!important}
+.viz-root .vnav .pills .grp{display:inline!important;font-size:11px!important;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--text-3);padding:0 6px 0 14px;border-left:1px solid var(--border);align-self:center}
+.viz-root .vnav .pills .pg:first-child .grp{border-left:0;padding-left:2px}
+@media (min-width:768px) and (min-height:501px){html{scroll-padding-top:104px}}
+/* ---- Triage verdict hero (5.1): one surface, verdict word first, rules badge beside it, then why / blocker / next action ---- */
+#uxDecision.card{padding:0!important;overflow:visible}
+#uxDecision .ux-banner{border:0!important;border-radius:0!important;background:none!important;padding:var(--sp-5) var(--sp-6)!important;gap:var(--sp-3)!important}
+#uxDecision .ux-banner .hd{gap:var(--sp-3);align-items:center}
+#uxDecision .ux-banner .hd h2.rd-vt{display:inline-flex;align-items:center;flex-wrap:wrap;gap:4px 10px;margin:0;font:600 var(--fs-display)/var(--lh-display) var(--font)!important;letter-spacing:-.015em;color:var(--text-1)}
+.rd-vt .vw{display:inline-flex;align-items:center;gap:8px}.rd-vt .vw>svg.g{width:26px;height:26px;stroke-width:2.25}
+.rd-vt .vw.fail{color:var(--bad)}.rd-vt .vw.attn{color:var(--warn)}.rd-vt .vw.pass{color:var(--ok)}.rd-vt .vw.unk{color:var(--text-2)}
+.rd-vt .rc{font-weight:500;color:var(--text-2)}
+#uxDecision .ux-banner .hd .rd-rules{margin-left:auto}
+#uxDecision .ux-rules{background:none!important;border-radius:0!important;border-top:1px solid var(--divider);margin:0 calc(-1 * var(--sp-6))!important;padding:var(--sp-3) var(--sp-6) 0!important}
+#uxDecision .ux-rules .rs-h{margin-bottom:6px}
+#uxDecision .ux-rules .rs-h b{font-size:11px;line-height:16px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--text-3)}
+#uxDecision .ux-rules .rs-b{display:none}
+#uxDecision .ux-rules ol{padding-left:22px;font-size:var(--fs-body);line-height:22px}
+#uxDecision .ux-rules li::marker{color:var(--text-3);font-variant-numeric:tabular-nums}
+#uxDecision .ux-rules li:first-child{font-weight:500}
+#uxDecision .ux-banner .row{grid-template-columns:120px minmax(0,1fr)!important;font-size:var(--fs-body);border-top:1px solid var(--divider);margin:0 calc(-1 * var(--sp-6));padding:var(--sp-3) var(--sp-6) 0}
+#uxDecision .ux-banner .row>b{font-size:11px!important;line-height:20px;font-weight:600!important;letter-spacing:.06em;text-transform:uppercase;color:var(--text-3)!important}
+#uxDecision .ux-banner>.ux-det{border-top:1px solid var(--divider);margin:0 calc(-1 * var(--sp-6));padding:var(--sp-3) var(--sp-6) 0}
+#uxDecision .ux-banner>.ux-det .row{border-top:0;margin:0;padding:4px 0}
+#uxDecision .ux-banner>.ux-det>summary{font-size:var(--fs-body-sm);color:var(--text-3)}
+@media (max-width:767px){#uxDecision .ux-banner{padding:var(--sp-4)!important}#uxDecision .ux-rules,#uxDecision .ux-banner .row,#uxDecision .ux-banner>.ux-det{margin:0 calc(-1 * var(--sp-4))!important;padding-left:var(--sp-4)!important;padding-right:var(--sp-4)!important}
+  #uxDecision .ux-banner .row{grid-template-columns:minmax(0,1fr)!important}#uxDecision .ux-banner .hd h2.rd-vt{font-size:22px!important;line-height:28px!important}#uxDecision .ux-banner .hd .rd-rules{margin-left:0}}
+/* ---- focus + motion (3.13) ---- */
+.viz-root :focus-visible{outline:2px solid var(--focus);outline-offset:2px}
+.vshow{animation:rdfade var(--dur-1) var(--ease-out)}@keyframes rdfade{from{opacity:0}to{opacity:1}}
+.tile[data-goto]:hover{transform:none!important}
+@media (prefers-reduced-motion:reduce){.viz-root *,.viz-root *::before,.viz-root *::after{animation-duration:1ms!important;animation-iteration-count:1!important;transition-duration:1ms!important;scroll-behavior:auto!important}}
+/* ---- phones (4.7): static header, search on its own row, bottom navigation ---- */
+@media (max-width:767px){
+  .rd-top{position:relative}
+  .rd-top>header.rd-hdr{height:auto;min-height:48px;flex-wrap:wrap;row-gap:6px;padding:6px 0}
+  .rd-proj,.rd-tools .ux-search kbd{display:none}
+  .rd-tools{gap:6px 4px;margin-left:auto;flex:1 1 auto;flex-wrap:wrap;justify-content:flex-end;min-width:0}
+  .rd-tools .ux-search{order:10;flex:1 1 100%;min-width:0}
+  .rd-rel{white-space:normal;flex-wrap:wrap}
+  .rd-hdr>.rd-sp{display:none}
+  .rd-nav{position:fixed;left:0;right:0;bottom:0;z-index:var(--z-header);height:calc(var(--bottomnav-h) + env(safe-area-inset-bottom));padding:0 0 env(safe-area-inset-bottom);margin:0;background:var(--surface-1);border-top:1px solid var(--border);gap:0}
+  .rd-nav>a,.rd-lib>button{flex:1 1 0;flex-direction:column;justify-content:center;gap:2px;padding:0 2px;font-size:11px;min-width:0;overflow:hidden}
+  .rd-lib{flex:1 1 0;min-width:0}.rd-lib>button{width:100%}.rd-lib>button>svg.g:last-child{display:none}
+  .rd-nav .ic{display:block;width:20px;height:20px}.rd-nav .lb-long{display:none}.rd-nav .lb-short{display:inline}
+  .rd-nav>a[aria-current="page"]::after,.rd-lib.on>button::after{top:0;bottom:auto;left:25%;right:25%}
+  .rd-lib .rd-menu{position:fixed;left:8px;right:8px;bottom:calc(var(--bottomnav-h) + 8px);top:auto;width:auto;grid-template-columns:minmax(0,1fr);max-height:70vh;overflow:auto}
+  .rd-more .rd-menu{position:fixed;left:8px;right:8px;top:56px;width:auto}
+  .viz-root{padding-bottom:calc(var(--bottomnav-h) + 24px)!important}
+  .rd-fresh #hdrBuilt{display:none!important}
+  .viz-root .vnav .pills{flex-wrap:nowrap!important;overflow-x:auto}
+}
+/* ---- slice 5 (5.4): KPI strip (3.11), controls bar, panel heading parts; used by Baseline & cost ---- */
+.rd-kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));border:1px solid var(--border);border-radius:var(--r-box);background:var(--surface-1);overflow:hidden;margin:0 0 var(--sp-5)}
+.rd-kpi{display:flex;flex-direction:column;gap:4px;padding:var(--sp-4);min-width:0;box-shadow:-1px 0 0 var(--divider),0 -1px 0 var(--divider)}   /* dividers between cells, also when the strip wraps (the outer ones are clipped) */
+.rd-kpi .l{display:flex;align-items:center;flex-wrap:wrap;gap:6px;min-height:18px}
+.rd-kpi .v{font:var(--fw-semibold) var(--fs-display)/var(--lh-display) var(--font);font-variant-numeric:tabular-nums;white-space:nowrap;color:var(--text-1);letter-spacing:-.01em}
+.rd-kpi .v .unit{font-size:var(--fs-body-sm);font-weight:var(--fw-medium);margin-left:4px;letter-spacing:0}
+.rd-kpi .v .unit.q{color:var(--text-2)}
+@media (min-width:1024px){.rd-kpis.c3{grid-template-columns:repeat(3,minmax(0,1fr))}.rd-kpis.c4{grid-template-columns:repeat(4,minmax(0,1fr))}}
+.rd-kpi .d{font-size:var(--fs-label);line-height:var(--lh-label);color:var(--text-3)}
+.rd-kpi .d b{font-weight:var(--fw-semibold);color:var(--text-2);font-variant-numeric:tabular-nums}
+.rd-kpi .rd-chip{height:18px;padding:0 6px}
+.rd-ctl{display:flex;flex-wrap:wrap;align-items:center;gap:var(--sp-2) var(--sp-4);padding:var(--sp-2) 0 var(--sp-3);margin:0 0 var(--sp-4);border-bottom:1px solid var(--divider);font-size:var(--fs-body-sm);color:var(--text-2)}
+.rd-ctl .meta{color:var(--text-3);display:inline-flex;flex-wrap:wrap;align-items:center;gap:6px;min-width:0;max-width:100%}
+.rd-ctl .meta .ux-chip,.rd-ctl .meta .rd-chip{white-space:normal;height:auto;max-width:100%}
+.rd-ctl .sp{flex:1 1 auto}
+.rd-stack{display:flex;flex-direction:column;gap:var(--sp-5)}
+.rd-panel>.hd h2,.rd-panel>.hd h3{margin:0;font:var(--fw-semibold) var(--fs-heading)/var(--lh-heading) var(--font);color:var(--text-1)}
+.rd-panel>.hd .meta{color:var(--text-3);font-size:var(--fs-body-sm)}
+.rd-panel>.hd .acts{margin-left:auto;display:flex;flex-wrap:wrap;gap:var(--sp-2);align-items:center}
+.rd-panel>.bd.flush{padding:0}.rd-panel>.bd.tbl{padding:var(--sp-1) var(--sp-5) var(--sp-2);overflow-x:auto}
+.rd-panel>.ft{padding:var(--sp-3) var(--sp-5);border-top:1px solid var(--divider);color:var(--text-3);font-size:var(--fs-body-sm)}
+.rd-page-sub{margin:2px 0 var(--sp-3);color:var(--text-2);font-size:var(--fs-body)}
+@media (max-width:767px){.rd-panel>.hd,.rd-panel>.bd,.rd-panel>.ft{padding-left:var(--sp-4);padding-right:var(--sp-4)}.rd-panel>.hd{flex-wrap:wrap}.rd-kpi .v{font-size:24px;line-height:32px}}
+/* the Question / Answer box steps back on the Baseline usage sections: their one-line subtitle says it (5.4) */
+#uxQ-r1130-baseline,#uxQ-r1130-cpu{display:none}
+/* RD:V2:END */
 </style>
 """
 
@@ -366,7 +634,7 @@ JS = r"""
     if(O.shipped&&B.length)return {k:'warn',c:SHG,t:T(`${S} — decide: post1 or known issue`,`${S} — cần quyết: post1 hay known issue`)};
     if(O.shipped&&st==='unverified')return {k:'warn',c:SHG,t:T(`${S} shipped · CI data too old to confirm`,`${S} đã phát hành · dữ liệu CI quá cũ để xác nhận`)};
     if(O.shipped)return {k:'ok',c:SHG,t:T(`${S} · watch issues to ${W?md(W.until):'T+7'}`,`${S} · theo dõi issue tới ${W?md(W.until):'T+7'}`)};
-    if(st==='unverified')return {k:'warn',c:T('Unverified','Chưa kiểm chứng'),t:T('Only red evidence is older than 48 h','Bằng chứng đỏ duy nhất đã cũ hơn 48 giờ')};
+    if(st==='unverified'){const u=((O.gate||{}).unknown||[]).map(x=>x.slug);return {k:'warn',c:T('Unverified','Chưa kiểm chứng'),t:u.length?T(`No recent dev build: ${u.slice(0,2).join(', ')}${u.length>2?' …':''}`,`Không có build dev gần đây: ${u.slice(0,2).join(', ')}${u.length>2?' …':''}`):T('Only red evidence is older than 48 h','Bằng chứng đỏ duy nhất đã cũ hơn 48 giờ')};}
     if(st==='red')return {k:'fail',c:T('Blocked','Bị chặn'),t:T('Fix the blockers before the next rc','Xử lý blocker trước khi cắt rc tiếp')};
     if(st==='green'&&stale)return {k:'warn',c:T('Unverified','Chưa kiểm chứng'),t:T(`Looks ready · CI data ${ageTxt(oldest)} old`,`Có vẻ sẵn sàng · dữ liệu CI cũ ${ageTxt(oldest)}`)};
     if(st==='green')return {k:'ok',c:T('Ready to ship','Sẵn sàng phát hành'),t:T('Ready for the next rc','Sẵn sàng cho rc tiếp theo')};
@@ -404,13 +672,16 @@ JS = r"""
     if(top.kind==='publish'&&top.cmd)return T('Fix the build error, then re-run the publish job','Sửa lỗi build, rồi chạy lại job publish');return top.next?L(top.next):'';}
   function banner(){const B=O.blockers||[],top=B[0],v=verdict();
     const by={};B.forEach(b=>{by[b.kind]=(by[b.kind]||0)+1;});
-    const red=(O.dev_gates||[]).filter(g=>g.last&&g.last.state==='failed');
+    const red=(O.dev_gates||[]).filter(g=>g.state?g.state==='red':(g.last&&g.last.state==='failed'));   // A-M1: red = fresh red only (release_gate.py); an old red build is 'unknown'
     const gating=B.filter(b=>b.gating!==false&&!b.stale).length,recheck=B.filter(b=>b.gating!==false&&b.stale).length,known=B.filter(b=>b.gating===false).length;
     const decBtn=top&&top.decide_cmd&&!top.decided?` <button type="button" class="ux-btn pri" data-ux-copy="${esc(top.decide_cmd)}" title="${esc(top.decide_cmd)}">${T('Copy command','Chép lệnh')}</button>`:'';
     const evA=top&&top.evidence?` <a class="ux-ev" href="${esc(top.evidence)}" target="_blank" rel="noopener">${top.kind==='publish'?T('Failed job','Job lỗi'):T('Evidence','Bằng chứng')} ↗</a>`:'';
     const ns=nextShort(top),nl=top&&top.next?L(top.next):'';
     const nextAct=top?(ns?`<span${nl&&nl!==ns?` title="${esc(nl)}"`:''}>${esc(ns)}</span>${decBtn}${evA}`:top.cmd?`<button type="button" class="ux-btn pri" data-ux-copy="${esc(top.cmd)}" title="${esc(top.cmd)}">${T('Copy command','Chép lệnh')}</button>${evA}`:evA):'';
     const st=top?shortTitle(top):null;
+    // A-M1: three lines of rule text, written by release_gate.py from the same data as the verdict (never by a model)
+    const RS=(O.gate&&O.gate.summary)||[];
+    const rules=RS.length?`<div class="ux-rules" data-ux="rule-summary"><div class="rs-h"><b>${T('Why · rule summary','Vì sao · tóm tắt theo luật')}</b> <span class="rs-b" title="${esc(T('Written by the gate rules from measured data. No AI. The verdict comes from release_gate.py.','Do luật của gate viết từ dữ liệu đo được. Không có AI. Verdict lấy từ release_gate.py.'))}">${T('rules, not AI','luật, không phải AI')}</span></div><ol>${RS.map(l=>`<li>${l.href?`<a href="${esc(l.href)}"${/^#/.test(l.href)?'':' target="_blank" rel="noopener"'}>${esc(T(l.en,l.vi))}${/^#/.test(l.href)?'':' ↗'}</a>`:esc(T(l.en,l.vi))}</li>`).join('')}</ol></div>`:'';
     // 2026-11-26: the weekly full build (own tab #obs/weekly) shows here as one row: newest run with a result
     const WK=O.weekly||{},wl=WK.latest,WKS={passed:['ok','passed','đạt'],failed:['fail','failed','lỗi'],timed_out:['warn','timed out','quá giờ'],running:['info','running','đang chạy']};
     const wkRow=wl?`<div class="row"><b>${T('Weekly full build','Weekly full build')}</b><span data-ux="weekly">${chip((WKS[wl.verdict]||['unk'])[0],esc(T(...(WKS[wl.verdict]||[0,wl.verdict,wl.verdict]).slice(1))))}`+
@@ -422,18 +693,29 @@ JS = r"""
       `<div class="row"><b>${T('Merge queue','Hàng đợi merge')}</b><span>${queueLine()}</span></div>`,
       `<div class="row"><b>${T('Blockers','Blocker')}</b><span title="${esc(Object.entries(by).map(([k,n])=>`${n} ${T(...(KINDN[k]||[k,k]))}`).join(' · '))}">${B.length} · ${T(`${gating} blocking · ${recheck} re-check · ${known} known`,`${gating} đang chặn · ${recheck} cần kiểm lại · ${known} known issue`)} <a href="#" class="ux-ev" data-ux-jump="dkBlock">${T('List','Danh sách')} ↓</a></span></div>`,
       red.length?`<div class="row"><b>${T('Dev red','Dev đỏ')}</b><span>${red.map(g=>`<span class="ux-gate">${raw(g.slug)}${gateAge(g)>STALE_H?' '+chip('stale',T(`${ageTxt(gateAge(g))} old`,`cũ ${ageTxt(gateAge(g))}`)):''}${redIdx[g.slug]!=null?` <button type="button" class="ux-btn" data-ux="find-cause" data-pi="reg:${redIdx[g.slug]}">${T('Find cause','Tìm nguyên nhân')} →</button>`:''}</span>`).join(' ')}</span></div>`:''].filter(Boolean);
-    return `<div class="ux-banner ${v.k}" data-ux="banner"><div class="hd">${chip(v.k,esc(v.c))}<h2 data-ux="verdict" class="ux-vh">${esc(v.t)}</h2></div>`+topRow+
-      (nextAct?`<div class="row"><b>${T('Do next','Việc cần làm')}</b><span data-ux="next-action">${nextAct}</span></div>`:'')+wkRow+
+    // v2 hero (REDESIGN_SPEC.md 5.1, approved: one vocabulary): the rule engine's verdict word + target rc, the rules badge beside
+    // it. After a release ships the gate says nothing about the watch phase, so that state keeps the older status line.
+    const G=O.gate||{},RV=window.RDV||null,vw=RV&&RV.VW[G.verdict],hero=!O.shipped&&!!vw&&RS.length===3;
+    // one fact once (spec 5.1): line 1 without the verdict prefix the title already says, line 2 = the first blocker (replaces
+    // the separate "Top blocker" row; full detail is in Blockers below), line 3 = the "Do next" text, next to its command
+    const why=hero?`<div class="ux-rules" data-ux="rule-summary"><div class="rs-h"><b>${T('Why · rule summary','Vì sao · tóm tắt theo luật')}</b></div><ol>${RS.slice(0,2).map((l,i)=>{let tx=T(l.en,l.vi);if(i===0)tx=tx.replace(/^[^:]+:\s*/,'').replace(/^./,c=>c.toUpperCase());
+      return `<li>${l.href?`<a href="${esc(l.href)}"${/^#/.test(l.href)?'':' target="_blank" rel="noopener"'}>${esc(tx)}${/^#/.test(l.href)?'':' ↗'}</a>`:esc(tx)}</li>`;}).join('')}</ol></div>`:rules;
+    const doNext=hero&&top?`${esc(T(RS[2].en,RS[2].vi))}${ownerTxt(top.owner)} ${top.decide_cmd&&!top.decided?decBtn:top.cmd?`<button type="button" class="ux-btn pri" data-ux-copy="${esc(top.cmd)}" title="${esc(top.cmd)}">${T('Copy command','Chép lệnh')}</button>`:''}${evA}`:nextAct;
+    const head=(!O.shipped&&vw)?`<h2 data-ux="verdict" class="ux-vh rd-vt"><span class="vw ${vw[2]}">${RV.IC[vw[3]]}<span>${esc(T(vw[0],vw[1]))}</span></span>${G.next_rc?`<span class="rc">${G.verdict==='unknown'||!window.I18N||I18N.lang!=='vi'?T('for','cho')+' ':''}<span class="obsraw">${esc(G.next_rc)}</span></span>`:''}</h2>`+
+      `<span class="rd-rules" title="${esc(T('Decided by release_gate.py from measured data. No model writes the verdict.','Do release_gate.py quyết định từ dữ liệu đo được. Không có mô hình nào viết verdict.'))}">${RV.IC.scale}<span>${T('Rules, not AI','Theo luật, không AI')}</span></span>`
+      :`${chip(v.k,esc(v.c))}<h2 data-ux="verdict" class="ux-vh">${esc(v.t)}</h2>`;
+    return `<div class="ux-banner ${v.k}" data-ux="banner"><div class="hd">${head}</div>`+why+(hero?'':topRow)+
+      (doNext?`<div class="row"><b>${T('Do next','Việc cần làm')}</b><span data-ux="next-action">${doNext}</span></div>`:'')+wkRow+
       `<details class="ux-det" data-ux="banner-details"><summary title="${T('Release, phase, merge queue, blockers, dev red','Release, giai đoạn, hàng đợi merge, blocker, dev đỏ')}">${T('Details','Chi tiết')} (${det.length})</summary><div class="ux-detb">${det.join('')}`+
       `<div class="acts"><button type="button" class="ux-btn" data-ux-copylink="#obs/today">${T('Copy link','Chép liên kết')}</button><a class="ux-btn" href="#decision">${T('Print / share view','Bản in / chia sẻ')}</a></div></div></details></div>`;}
   function specLine(){const KB=(window.PIKB&&PIKB.docs)||{},ids=Object.keys(KB);const frs=ids.filter(i=>i.startsWith('frs:')),rfc=ids.filter(i=>i.startsWith('rfc:'));
     const st=ids.filter(i=>(KB[i].proposals||[]).length);
-    return `${frs.length} FRS · ${rfc.length} RFC · ${st.length?chip('stale',T(`${st.length} with update proposals`,`${st.length} có đề xuất cập nhật`)):chip('info',T('no update pending','không có cập nhật chờ'))} <span class="pi-why">${T('docs match the local facts; those facts are only as fresh as the data ages above','tài liệu khớp fact local; fact chỉ mới như tuổi dữ liệu ở trên')}</span> <a href="#docs" class="ux-ev">${T('Open the FRS list','Mở danh sách FRS')} →</a>`;}
+    return `${frs.length} ${T('area guides','hướng dẫn area')} · ${rfc.length} ${T('PR briefs','tóm tắt PR')} · ${st.length?chip('stale',T(`${st.length} with update proposals`,`${st.length} có đề xuất cập nhật`)):chip('info',T('no update pending','không có cập nhật chờ'))} <span class="pi-why">${T('docs match the local facts; those facts are only as fresh as the data ages above','tài liệu khớp fact local; fact chỉ mới như tuổi dữ liệu ở trên')}</span> <a href="#docs" class="ux-ev">${T('Open the area guides','Mở danh sách hướng dẫn area')} →</a>`;}
   function docsList(){const KB=(window.PIKB&&PIKB.docs)||{};const D=(window.PI&&PI.data)||{areas:{}};
     const rows=Object.entries(KB).filter(([i])=>i.startsWith('frs:')).sort((a,b)=>b[1].proposals.length-a[1].proposals.length||a[0].localeCompare(b[0]));
-    return `<div class="in"><div class="bar"><h1>${T('Specs (FRS per code area)','Đặc tả (FRS theo code area)')}</h1><a class="ux-btn" href="#obs/today">${T('Close','Đóng')}</a></div>`+
-      `<p class="pi-why">${T('One FRS per code area, versioned in ops.db. Stale = an update proposal is open (facts changed). Type an F-id (F05) in the jump box to filter by feature.','Mỗi code area một FRS, có version trong ops.db. Cũ = có đề xuất cập nhật đang mở (fact đã đổi). Gõ F-id (F05) vào ô nhảy để lọc theo feature.')}</p>`+
-      `<table class="ux-t2c" data-ux="docs-list"><thead><tr><th>FRS</th><th>${T('Features','Feature')}</th><th>${T('Version','Phiên bản')}</th><th>${T('State','Trạng thái')}</th></tr></thead><tbody>${rows.map(([id,d])=>`<tr><td data-l="FRS"><a href="#" class="ux-ev" data-pi="doc:${esc(id)}">${esc(id.slice(4))}</a> <span class="obsraw">${esc((D.areas[id.slice(4)]||{}).t||'')}</span></td><td data-l="${T('Features','Feature')}">${esc(((D.areas[id.slice(4)]||{}).F||[]).join(' '))}</td><td data-l="${T('Version','Phiên bản')}">v${esc(d.v)}</td><td data-l="${T('State','Trạng thái')}">${window.PIKB&&PIKB.docAge?PIKB.docAge(d):''}</td></tr>`).join('')}</tbody></table></div>`;}
+    return `<div class="in"><div class="bar"><h1>${T('Area guides (one per code area)','Hướng dẫn area (mỗi code area một bản)')}</h1><a class="ux-btn" href="#obs/today">${T('Close','Đóng')}</a></div>`+
+      `<p class="pi-why">${T('One area guide per code area, versioned in ops.db. Stale = an update proposal is open (facts changed). Type an F-id (F05) in the jump box to filter by feature.','Mỗi code area một bản hướng dẫn, có version trong ops.db. Cũ = có đề xuất cập nhật đang mở (fact đã đổi). Gõ F-id (F05) vào ô nhảy để lọc theo feature.')}</p>`+
+      `<table class="ux-t2c" data-ux="docs-list"><thead><tr><th>${T('Area','Area')}</th><th>${T('Features','Feature')}</th><th>${T('Version','Phiên bản')}</th><th>${T('State','Trạng thái')}</th></tr></thead><tbody>${rows.map(([id,d])=>`<tr><td data-l="${T('Area','Area')}"><a href="#" class="ux-ev" data-pi="doc:${esc(id)}">${esc(id.slice(4))}</a> <span class="obsraw">${esc((D.areas[id.slice(4)]||{}).t||'')}</span></td><td data-l="${T('Features','Feature')}">${esc(((D.areas[id.slice(4)]||{}).F||[]).join(' '))}</td><td data-l="${T('Version','Phiên bản')}">v${esc(d.v)}</td><td data-l="${T('State','Trạng thái')}">${window.PIKB&&PIKB.docAge?PIKB.docAge(d):''}</td></tr>`).join('')}</tbody></table></div>`;}
   function drawBanner(){let s=document.getElementById('uxDecision');const where=document.getElementById('dkWhere');if(!where)return;
     if(!s){s=document.createElement('section');s.id='uxDecision';s.className='card ux-sec';s.dataset.view='obs';s.dataset.tab='today';
       const bar=document.getElementById('obsBar');(bar&&!bar.closest('.ux-age')&&(bar.compareDocumentPosition(where)&Node.DOCUMENT_POSITION_FOLLOWING)?bar:where).before(s);}   // decision above the snapshot bar
@@ -444,16 +726,19 @@ JS = r"""
   function setFold(s,open){if(!s)return;s.classList.toggle('ux-folded',!open);const b=s.querySelector('.ux-fold');if(b){b.setAttribute('aria-expanded',String(open));const a=b.querySelector('.ar');if(a)a.textContent=open?'▾':'▸';}}
   function foldToday(){const od=h=>h>STALE_H?` · <span class="old">${T(`${ageTxt(h)} old`,`cũ ${ageTxt(h)}`)}</span>`:'';
     const B=O.blockers||[],D=O.decisions||[],G=O.dev_gates||[];
-    const openD=D.filter(d=>d.status==='open').length,red=G.filter(g=>g.last&&g.last.state==='failed').length,gh=Math.min(...G.map(gateAge).filter(x=>!isNaN(x)));
+    const GD=(O.gate&&O.gate.dev)||[],openD=D.filter(d=>d.status==='open').length,red=GD.length?GD.filter(g=>g.state==='red').length:G.filter(g=>g.last&&g.last.state==='failed').length,unk=GD.filter(g=>g.state==='unknown'||g.state==='no_data').length,gh=Math.min(...G.map(gateAge).filter(x=>!isNaN(x)));
     const gating=B.filter(b=>b.gating!==false&&!b.stale).length,recheck=B.filter(b=>b.gating!==false&&b.stale).length,known=B.filter(b=>b.gating===false).length;
-    const S={dkDecide:T(`${openD} open of ${D.length}`,`${openD} còn mở / ${D.length}`)+(openD?od(srcAge('release_prep')):''),
-      dkBlock:T(`${B.length} · ${gating} blocking · ${recheck} re-check · ${known} known`,`${B.length} · ${gating} đang chặn · ${recheck} cần kiểm lại · ${known} known issue`),
-      dkGates:T(`${red} of ${G.length} red`,`${red} / ${G.length} đỏ`)+od(gh)};
+    // v2 (spec 5.1): Blockers and Dev gates are open panels now (their count sits next to the title, build_desk.py); only Decisions folds
+    const S={dkDecide:T(`${openD} open of ${D.length}`,`${openD} còn mở / ${D.length}`)+(openD?od(srcAge('release_prep')):'')};
+    ['dkBlock','dkGates'].forEach(id=>{const s=document.getElementById(id);if(!s)return;s.classList.remove('ux-folded');const b=s.querySelector('.head .ux-fold');if(b)b.remove();});
+    // v2 (spec 3.12): no card that only says "nothing" - Decisions with no decision at all is hidden (any decision, even closed, shows it)
+    {const dd=document.getElementById('dkDecide');if(dd)dd.classList.toggle('ux-gone',D.length===0);}
     Object.entries(S).forEach(([id,txt])=>{const s=document.getElementById(id);const hd=s&&s.querySelector('.head');if(!hd)return;let b=hd.querySelector('.ux-fold');
       if(!b){b=document.createElement('button');b.type='button';b.className='ux-fold';b.setAttribute('aria-controls',id);const h2=hd.querySelector('h2');if(h2)h2.after(b);else hd.prepend(b);
         b.addEventListener('click',()=>{const open=s.classList.contains('ux-folded');setFold(s,open);try{localStorage.setItem(FOLD_KEY+id,open?'1':'0');}catch(e){}});
         let open=false;try{open=localStorage.getItem(FOLD_KEY+id)==='1';}catch(e){}s.classList.toggle('ux-folded',!open);}
-      const open=!s.classList.contains('ux-folded');b.innerHTML=`<span class="ar" aria-hidden="true">${open?'▾':'▸'}</span> ${txt}`;b.setAttribute('aria-expanded',String(open));});}
+      const open=!s.classList.contains('ux-folded');b.innerHTML=`<span class="ar" aria-hidden="true">${open?'▾':'▸'}</span> ${txt}`;b.setAttribute('aria-expanded',String(open));});
+}
   // ---------------------------------------------------------------- round 3 (A_visual 4.6, B_content 2.4): data age in one place, on the build-stamp line;
   // the PR / CI snapshot strip (#obsBar, with its warnings) moves into this popover
   function drawAge(){const hb=document.getElementById('hdrBuilt');if(!hb)return;let d=document.getElementById('uxAge');
@@ -464,7 +749,7 @@ JS = r"""
     const A=(O.ages||[]).map(a=>({lab:a.label.split(' (')[0],h:ageH(a.at),at:a.at})).sort((x,y)=>(isNaN(y.h)?0:y.h)-(isNaN(x.h)?0:x.h)),old=A.filter(a=>a.h>STALE_H);
     const bar=document.getElementById('obsBar');if(bar&&d.contains(bar))bar.remove();
     d.classList.toggle('old',old.length>0);const wasOpen=d.open;
-    d.innerHTML=`<summary>${old.length?T(`Data: ${old.length} sources old`,`Dữ liệu: ${old.length} nguồn cũ`):T('Data: up to date','Dữ liệu: mới')} ▸</summary><div class="pop" role="group" aria-label="${T('Data sources','Nguồn dữ liệu')}"><table><tbody>`+
+    d.innerHTML=`<summary>${old.length?T(`Data: ${old.length} source${old.length===1?'':'s'} old`,`Dữ liệu: ${old.length} nguồn cũ`):T('Data: up to date','Dữ liệu: mới')} ▸</summary><div class="pop" role="group" aria-label="${T('Data sources','Nguồn dữ liệu')}"><table><tbody>`+
       A.map(a=>`<tr><td class="obsraw">${esc(a.lab)}</td><td class="${a.h>STALE_H?'old':''}">${a.h>STALE_H?T(`${ageTxt(a.h)} old`,`cũ ${ageTxt(a.h)}`):ageTxt(a.h)}</td><td class="m">${esc(String(a.at||'').slice(0,16).replace('T',' '))}</td></tr>`).join('')+
       `</tbody></table><p class="m">${T('Older than 48 h counts as old. The 07:00 daily run or "Refresh data" updates it.','Cũ hơn 48 giờ là cũ. Lần chạy 07:00 hằng ngày hoặc nút "Làm mới dữ liệu" sẽ cập nhật.')}</p><div class="ux-agebar"></div></div>`;
     d.open=wasOpen;if(bar)d.querySelector('.ux-agebar').appendChild(bar);}
@@ -513,7 +798,10 @@ JS = r"""
   // ---------------------------------------------------------------- PR Inspector: merge verdict + copy link
   // expert review B1: the verdict uses ALL required checks of branch protection (PI.data.req), not only the gates the
   // change class implies, plus the review decision and the mergeable state; missing / stale / unknown-age data is never "Safe".
-  function mergeVerdict(n){const M=PI.model(n),p=M.p||{};const g=PI.gstates(p);let snapH=ageH(PI.data.snap_at);if(isNaN(snapH))snapH=Infinity;
+  // slice 3 (REDESIGN_SPEC.md 5.3): mode 'standing' = the chip line under the PR title (required n/N, review, mergeable, data age,
+  // next step); the banner (Validation tab) keeps the verdict, Also, Check first, owners and data age. Required checks are listed
+  // once, in the Validation table, so the banner no longer repeats them.
+  function mergeVerdict(n,mode){const M=PI.model(n),p=M.p||{};const g=PI.gstates(p);let snapH=ageH(PI.data.snap_at);if(isNaN(snapH))snapH=Infinity;
     // review 2026-11-26: required list and every N/N count come from PI.data.req (branch protection); gate states are the
     // merged rv.g / ck.g (PI.gstates, same merge as the gate tables) in the shared vocabulary (PI.stateWord)
     const req=(PI.data.req&&PI.data.req.length?PI.data.req:['DCO','Check code quality','k3-unit-tests','k3-multiprocess-test']),NR=req.length;
@@ -583,22 +871,35 @@ JS = r"""
     const line=!M.p?T(`Not in the local index: open #${n} on GitHub.`,`Không có trong index local: mở #${n} trên GitHub.`):merged?T('Merged: CI gates are history.','Đã merge: các CI gate giờ là lịch sử.'):
       noData&&!p.st?T('State missing: the CI gates of this PR are not known here.','Thiếu trạng thái: chưa biết các CI gate của PR này ở đây.'):noData?T(`Not in the PR snapshot of ${snapDay}: open GitHub.`,`Không có trong snapshot PR ngày ${snapDay}: mở GitHub.`):T(`State ${p.st}: CI gates are not tracked.`,`Trạng thái ${p.st}: không theo dõi CI gate.`);
     const gh=`<a href="https://github.com/LMCache/LMCache/pull/${esc(n)}" target="_blank" rel="noopener">GitHub ↗</a>`;
+    if(mode==='standing'){const I=PI.ic||{},C=(c,ic,txt,tip)=>`<span class="rd-chip ${c}"${tip?` title="${esc(tip)}"`:''}>${ic||''}${esc(txt)}</span>`;
+      const cap=x=>String(x||'').replace(/^./,c=>c.toUpperCase());
+      if(hist)return C(k==='info'?'':'unk',k==='info'?'':I.help,SHORT[k])+`<span class="nx">${esc(k==='info'?t:line)}</span>`;
+      const rq=failed.length?'fail':nOk===NR?'pass':'attn';
+      let h=C(rq,rq==='pass'?I.check:rq==='fail'?I.x:I.alert,T(`${nOk}/${NR} required passed`,`${nOk}/${NR} check bắt buộc đạt`),T(`branch protection: ${NR} checks + 1 approval`,`branch protection: ${NR} check + 1 approval`))+
+        (isDraft?C('attn',I.alert,T('draft','nháp')):'')+
+        C(rd==='APPROVED'?'pass':rd?'attn':'unk',rd==='APPROVED'?I.check:rd?I.alert:I.help,rdW)+
+        C(mg==='MERGEABLE'?'pass':mg==='CONFLICTING'?'fail':'unk',mg==='MERGEABLE'?I.check:mg==='CONFLICTING'?I.x:I.help,mg==='MERGEABLE'||mg==='CONFLICTING'?mgW:T('mergeable unknown (GitHub)','chưa rõ merge được (GitHub)'),T(`GitHub says ${mg||'nothing'}`,`GitHub báo ${mg||'không có'}`))+
+        (snapH>STALE_H?C('stale',I.clock,T(`PR data ${ageTxt(snapH)} old`,`dữ liệu PR đã ${ageTxt(snapH)}`)):'');
+      const onlyCheck=B.length&&B.every(r=>r.id==='mg'||r.id==='stale');
+      const nx=k==='ok'?t:onlyCheck&&nOk===NR&&rd==='APPROVED'?T('All required checks passed and approved: confirm the merge box on GitHub.','Mọi check bắt buộc đã đạt và đã approve: xác nhận ô merge trên GitHub.'):(B[0].first||B[0].t);
+      return h+`<span class="nx">${esc(cap(nx))}</span>`;}
     return `<div class="ux-banner ${k==='info'||k==='unk'?'':k}" data-ux="merge-verdict"><div class="hd">${chip(k,esc(SHORT[k]))}<b class="ux-vt">${esc(t)}</b></div>`+
       (also.length?`<div class="row" data-ux="also"><b>${T('Also','Ngoài ra')}</b><span>${also.map(r=>esc(r.s)).join(' · ')}</span></div>`:'')+
       (hist?`<div class="row" data-ux="gates-history"><b>${T('CI gates','CI gate')}</b><span>${esc(line)} ${gh}</span></div>`:
-      `<div class="row"><b>${T('Check first','Kiểm tra trước')}</b><span>${esc(first)} <button type="button" class="ux-btn" data-ux-pv="${view}">${T('view','góc nhìn')} ${view} · ${esc(T(...((PI.views||[])[view-1]||['',''])))} →</button></span></div>`+
-      `<div class="row"><b>${T('Required checks','Kiểm tra bắt buộc')} (${nOk}/${NR})</b><span data-ux="req-checks">${st.map(([x,v])=>ckChip(x,v)).join(' ')}${mpBy||g.smoke?' '+ckChip('k3-multiprocess-smoke',smoke)+` <span class="m">· ${T('smoke: not required yet','smoke: chưa bắt buộc')}</span>`:''}${head?` <span class="m">· ${T('head','commit head')} <code class="obsraw">${esc(head)}</code></span>`:''}</span></div>`+
-      `<div class="row"><b>${T('Review · merge','Review · merge')}</b><span>${chip(rd==='APPROVED'?'ok':rd?'warn':'unk',esc(rdW))} ${chip(mg==='MERGEABLE'?'ok':mg==='CONFLICTING'?'fail':'unk',esc(mgW))} <span class="m">${T(`branch protection: ${NR} checks + 1 approval`,`branch protection: ${NR} check + 1 approval`)}</span></span></div>`)+
+      `<div class="row"><b>${T('Check first','Kiểm tra trước')}</b><span>${esc(first)} <button type="button" class="rd-btn sm" data-ux-pv="${view}">${T('Risk','Rủi ro')} · ${esc(T(...((PI.views||[])[view-1]||['',''])))} →</button></span></div>`+
+      (mpBy||g.smoke||head?`<div class="row"><b>${T('Checks on','Check trên')}</b><span data-ux="req-checks">${head?`${T('head commit','commit head')} <code class="obsraw">${esc(head)}</code>`:''}${mpBy||g.smoke?` · ${ckChip('k3-multiprocess-smoke',smoke)} <span class="m">${T('smoke: not required yet','smoke: chưa bắt buộc')}</span>`:''}</span></div>`:''))+
       `<div class="row"><b>${T('Owners','Người sở hữu')}</b><span>${(p.own||[]).length?p.own.map(o=>`<span class="obsraw">${esc(o)}</span>`).join(', ')+` <span class="m">CODEOWNERS</span>`:`<span class="m">${T('no CODEOWNERS rule for these files','không có luật CODEOWNERS cho các file này')}</span>`}</span></div>`+
       `<div class="row"><b>${T('Data age','Tuổi dữ liệu')}</b><span>${ageChip(T('PR snapshot','snapshot PR'),snapH)} ${ageChip(T('patches','patch'),ageH(PI.data.patches_at))} ${ageChip(T('overlap','chồng lấn'),ovH,24)}</span></div></div>`;}
   addEventListener('pirender',e=>{const d=e.detail||{},dr=document.getElementById('piDrawer');if(!d.key||!dr)return;
     const bar=dr.querySelector('.pi-bar');if(bar&&!bar.querySelector('[data-ux="copy-link"]')){const b=document.createElement('button');b.type='button';b.className='pi-btn';b.dataset.ux='copy-link';b.textContent=T('Copy link','Sao chép liên kết');bar.appendChild(b);}
-    if(d.key.startsWith('pr:')&&d.dir==='fwd'){const body=dr.querySelector('#piBody');if(body&&!body.querySelector('[data-ux="merge-verdict"]'))body.insertAdjacentHTML('afterbegin',mergeVerdict(d.key.slice(3)));}});
+    if(d.key.startsWith('pr:')&&d.dir==='fwd'){const n=d.key.slice(3),st=dr.querySelector('[data-pi-slot="standing"]');if(st)st.innerHTML=mergeVerdict(n,'standing');
+      const slot=dr.querySelector('[data-pi-slot="verdict"]'),body=dr.querySelector('#piBody');
+      if(!dr.querySelector('[data-ux="merge-verdict"]')){if(slot)slot.innerHTML=mergeVerdict(n);else if(body)body.insertAdjacentHTML('afterbegin',mergeVerdict(n));}}});
   // ---------------------------------------------------------------- search / jump box
   let IDX=null;
   function index(){if(IDX)return IDX;const D=window.PI?PI.data:{prs:{},F:{},areas:{}},E=(window.ENT&&ENT.data&&ENT.data.nodes)||{},KB=(window.PIKB&&PIKB.docs)||{};IDX=[];
     Object.entries(D.prs).forEach(([n,p])=>IDX.push({k:'pr',key:'pr:'+n,l:'#'+n+' '+(p.t||''),s:p.st||'',n}));
-    Object.entries(D.F||{}).forEach(([f,x])=>IDX.push({k:'feature',key:'F:'+f,l:f+' '+(x.name||''),s:T('FRS docs','tài liệu FRS'),f}));
+    Object.entries(D.F||{}).forEach(([f,x])=>IDX.push({k:'feature',key:'F:'+f,l:f+' '+(x.name||''),s:T('area guide','hướng dẫn area'),f}));
     Object.entries(KB).forEach(([id,d])=>IDX.push({k:id.startsWith('frs')?'frs':'rfc',key:'doc:'+id,l:id+' '+(d.title||''),s:'v'+d.v+(d.proposals.length?' · '+d.proposals.length+' ⚑':'')}));
     Object.entries(D.areas||{}).forEach(([a,x])=>IDX.push({k:'area',key:'feature:'+a,l:a+' '+(x.t||''),s:(x.F||[]).join(' ')}));
     Object.values(E).forEach(nd=>{if(nd.kind==='ci')IDX.push({k:'gate',key:'ci:'+nd.id,l:nd.id+' '+(nd.title||''),s:nd.required?T('required','bắt buộc'):''});
@@ -725,7 +1026,8 @@ JS = r"""
   function syncVis(){const st=window.vizNav&&vizNav.state;if(!st)return;const all=document.body.dataset.all==='1';
     {const pl=document.getElementById('uxPill');if(pl)pl.hidden=st.v==='obs'&&st.t==='today';}
     document.querySelectorAll('.ux-sec').forEach(x=>{
-      const on=all||(x.dataset.view===st.v&&(vizNav.members?vizNav.members(st.v,st.t):[st.t]).includes(x.dataset.tab));x.classList.toggle('vhide',!on);});}
+      const hwOk=!(st.v==='obs'&&st.t==='cost'&&/^opt_(cpu|gpu)$/.test(x.dataset.tab||''))||x.dataset.tab===(st.hw==='gpu'?'opt_gpu':'opt_cpu');   // CI cost: the CPU / GPU switch
+      const on=all||(x.dataset.view===st.v&&hwOk&&(vizNav.members?vizNav.members(st.v,st.t):[st.t]).includes(x.dataset.tab));x.classList.toggle('vhide',!on);});}
   addEventListener('viewchange',syncVis);
   // contrast guard: text on a coloured fill gets black or white, whichever has the higher contrast on the real fill
   const cv=document.createElement('canvas');cv.width=cv.height=1;const cx=cv.getContext('2d',{willReadFrequently:true});
@@ -796,7 +1098,7 @@ JS = r"""
         n.innerHTML=`${chip('stale',T(`"Now" is ${ageTxt(h)} old`,`"Now" đã cũ ${ageTxt(h)}`))} ${T(`"Now" below is the 24 h file ops_ci_24h.json collected ${String((AGES.ops_ci_24h||{}).at||'?').slice(0,16).replace('T',' ')} UTC, not the last 24 h.`,`"Now" bên dưới là file 24 giờ ops_ci_24h.json thu lúc ${String((AGES.ops_ci_24h||{}).at||'?').slice(0,16).replace('T',' ')} UTC, không phải 24 giờ vừa qua.`)}`;}else if(n)n.remove();}}
   // ---------------------------------------------------------------- CI cost home (expert review C5 / C9 / U9): one place that
   // reconciles every cost figure of the page (window, unit, definition, where), with $ rates the reader sets and owners
-  function costHome(){const fmtN=x=>x==null||isNaN(x)?'?':Number(x).toLocaleString('en-US');const R=J('r11Data'),G=R.gpu||{},C=R.cpu||{},RT=R.retry||{},P1=UXD.p1||{},OW=UXD.owners||{};
+  function costHome(hw){const fmtN=x=>x==null||isNaN(x)?'?':Number(x).toLocaleString('en-US');const R=J('r11Data'),G=R.gpu||{},C=R.cpu||{},RT=R.retry||{},P1=UXD.p1||{},OW=UXD.owners||{};
     const V=(((OPS.opt||{}).v3||{}).stage_costs)||{},cell=k=>(V.cells||{})[k]||{},at=(AGES.ops_ci_24h||{}).at;
     let rate={};try{rate=JSON.parse(localStorage.getItem('uxRates')||'{}');}catch(e){}
     // round 2 G3: CPU rate per runner class (Linux / macOS); the old single 'cpu' rate is read as the Linux rate
@@ -836,20 +1138,52 @@ JS = r"""
     const ov=[];rows.forEach((a,i)=>rows.forEach((b,j)=>{if(j<=i||a[7]==null||b[7]==null||a[2].includes('GPU')!==b[2].includes('GPU'))return;const A_=IV[a[6]],B_=IV[b[6]];if(!A_[0]||!B_[0])return;
       if(Date.parse(A_[0])<Date.parse(B_[1])&&Date.parse(B_[0])<Date.parse(A_[1]))[a[0],b[0]].forEach(n=>{if(!ov.includes(n))ov.push(n);});}));
     const warn=ov.length?`<p class="sub ux-stalebox" data-ux="cost-overlap">${chip('stale',T('do not add','không cộng'))} ${T(`These rows with a $ figure overlap in time or are parts of one another, so a sum double-counts: `,`Các dòng có số $ này chồng nhau về thời gian hoặc là một phần của nhau, nên cộng lại sẽ tính trùng: `)}<span>${esc(ov.join(' · '))}</span></p>`:'';
-    return `<h2>${T('CI cost at a glance','Chi phí CI tổng quan')}</h2><p class="sub">${T('All CI cost figures. Different windows are not comparable.','Mọi số chi phí CI. Khác khung thời gian thì không so được.')}</p>`+asof+
-      `<div class="ux-t2c-wrap"><table class="ux-t2c" data-ux="cost-home"><thead><tr><th>${T('Metric','Chỉ số')}</th><th>${T('Window','Khung')}</th><th>${T('Value','Giá trị')}</th><th>${T('Rate / share / $','Tốc độ / tỷ lệ / $')}</th><th>${T('Definition','Định nghĩa')}</th><th></th></tr></thead><tbody>`+
-      rows.map(r=>`<tr><td data-l="${T('Metric','Chỉ số')}">${esc(r[0])}</td><td data-l="${T('Window','Khung')}">${esc(r[1])}</td><td data-l="${T('Value','Giá trị')}"><b>${esc(r[2])}</b></td><td data-l="${T('Rate','Tốc độ')}">${esc(r[3])}</td><td data-l="${T('Definition','Định nghĩa')}">${esc(r[4])}</td><td><a href="#${r[5]}" class="ux-ev">${T('details','chi tiết')} →</a></td></tr>`).join('')+`</tbody></table></div>`+
+    // v2 (REDESIGN_SPEC.md 5.4): one KPI strip per hardware (value + unit + provenance; a stale chip on an older window);
+    // the reconciliation table, the $ rates and the owners move into "Method & definitions"; the windows go to the controls bar
+    COST_ASOF=asof.replace(/^<p class="sub" data-ux="cost-asof">/,'').replace(/<\/p>$/,'');
+    const PVT={measured:[T('measured','đo được'),T('Counted directly from the CI data of that window.','Đếm trực tiếp từ dữ liệu CI của khung đó.')],
+      derived:[T('derived','suy ra'),T('Computed, not metered: run minutes × GPUs per job (static map), or a share of another figure.','Tính ra, không đo trực tiếp: phút chạy × số GPU mỗi job (bảng tĩnh), hoặc một phần của số khác.')]};
+    const prov=k=>`<span class="rd-prov ${k}" title="${esc(PVT[k][1])}">${esc(PVT[k][0])}</span>`;
+    const winChip=(end,lab)=>{const d=ageD(end);return d!=null&&d>2?`<span class="rd-chip stale" title="${esc(T('This figure uses an older window than the rest of the tab.','Số này dùng khung cũ hơn phần còn lại của tab.'))}">${esc(lab)}${esc(ageS(d))}</span>`:'';};
+    const nv=t=>{const m=String(t).match(/^([?\d.,]+)\s*(.*)$/);return m?`${esc(m[1])}${m[2]?`<span class="unit">${esc(m[2])}</span>`:''}`:esc(t);};
+    const kpi=(lab,pk,val,d,extra,href)=>`<div class="rd-kpi"><div class="l"><span class="label-caps">${esc(lab)}</span>${prov(pk)}${extra||''}</div><div class="v">${nv(val)}</div><div class="d">${d}${href?` <a href="#${href}" class="ux-ev">${T('details','chi tiết')} →</a>`:''}</div></div>`;
+    const sample=T('24 h sample','mẫu 24 giờ'),smpChip=winChip(sEnd,sample)||`<span class="rd-chip">${esc(sample)}</span>`,p1Chip=winChip(pEnd,T('first window (P1)','khung đầu (P1)'));
+    const K=hw==='gpu'?[
+        kpi(T('PR GPU time','GPU của PR'),'derived',fmtN(G.gpu_h)+' GPU-h',esc(`${fmtN(G.gpu_h_day)} GPU-h/${T('day','ngày')} · MP + unit`+usd(G.gpu_h,'gpu')),'','r1130/baseline'),
+        kpi(T('GPU lost to failed first tries','GPU mất vì lần đầu fail'),'derived',fmtN(RT.gpu_h)+' GPU-h',esc(`${RT.share_gpu}% ${T('of PR GPU','GPU của PR')}`+usd(RT.gpu_h,'gpu')),'','r1130/retry'),
+        kpi(T('Cancelled GPU','GPU bị huỷ'),'derived',fmtN(G.cancel_gpu_h)+' GPU-h',esc(T('new push, fast-fail','push mới, fast-fail')+usd(G.cancel_gpu_h,'gpu')),'','r1130/baseline'),
+        kpi(T('GPU, PR + approve stages','GPU, giai đoạn PR + approve'),'measured',fmtN((cell('created|GPU').total||0)+(cell('approve|GPU').total||0))+' job-min',esc(T('one day; GPUs per job not applied','một ngày; chưa nhân số GPU mỗi job')),smpChip),
+        kpi(T('MP pipeline only','Chỉ pipeline MP'),'derived',fmtN(P1.gpu_h)+' GPU-h',esc(`${fmtN(P1.builds)} ${T('builds','build')} · ${fmtN(P1.prs)} PR`),p1Chip,'gpu/overview'),
+        kpi(T('GPU retries, first window','GPU chạy lại, khung đầu'),'measured',fmtN(P1.retry_gpu_min)+' GPU-min',esc(`${P1.gpu_h?(P1.retry_gpu_min/60/P1.gpu_h*100).toFixed(1):'?'}% ${T('of MP PR GPU','GPU PR của MP')}`),p1Chip,'gpu/overview')]
+      :[
+        kpi(T('CPU time, GitHub Actions','Thời gian CPU, GitHub Actions'),'measured',fmtN(C.job_h)+' job-h',esc(`${fmtN(C.job_h_day)} job-h/${T('day','ngày')} = ${fmtN(Math.round((C.job_h_day||0)*60))} job-min/${T('day','ngày')}`+usd(C.job_h,'cpu')),'','r1130/cpu'),
+        kpi(T('CPU re-runs','CPU chạy lại'),'measured',fmtN(C.rerun_h)+' job-h',esc(`${C.rerun_share}% · ${T('failed first tries','lần đầu fail')} ${fmtN(RT.cpu_h)} job-h`),'','r1130/cpu'),
+        osT?kpi(T('macOS runners','Runner macOS'),'measured',fmtN(OS.macOS||0)+' job-h',esc(T('part of the CPU time','một phần của thời gian CPU')),''):'',
+        kpi(T('CPU time, PR stage','Thời gian CPU, giai đoạn PR'),'measured',fmtN(cell('created|CPU').total)+' job-min',esc(T('one day: not comparable with a 30-day mean','một ngày: không so được với trung bình 30 ngày')),smpChip)];
+    const m_=(gM!=null||cM!=null)?`<div class="rd-kpi"><div class="l"><span class="label-caps">${T('Monthly run-rate','Chi phí mỗi tháng')}</span>${prov('derived')}</div><div class="v">≈ $${fmtN(Math.round((mon(gM)||0)+(mon(cM)||0)))}</div><div class="d">${T('from your rates · see Method & definitions','từ đơn giá bạn nhập · xem Phương pháp & định nghĩa')}</div></div>`:'';
+    const title=hw==='gpu'?T('CI cost · Buildkite (GPU and accelerator agents)','Chi phí CI · Buildkite (agent GPU và accelerator)'):T('CI cost · GitHub Actions (CPU runners)','Chi phí CI · GitHub Actions (runner CPU)');
+    const sub=hw==='gpu'?T(`${fmtN(G.gpu_h)} GPU-h of PR builds in ${days} days (${win}).`,`${fmtN(G.gpu_h)} GPU-h của build PR trong ${days} ngày (${win}).`):T(`${fmtN(C.job_h)} CPU job-h on PR commits in ${days} days (${win}).`,`${fmtN(C.job_h)} giờ job CPU trên commit của PR trong ${days} ngày (${win}).`);
+    return `<h2>${esc(title)}</h2><p class="rd-page-sub">${esc(sub)}</p><div class="rd-kpis${hw==='gpu'?' c3':''}" data-ux="cost-kpis">${K.join('')}${m_}</div>`+
+      `<details class="rd-fold ux-costmethod"><summary>${T('Method & definitions: every CI cost figure, windows, $ rates, owners','Phương pháp & định nghĩa: mọi số chi phí CI, khung, đơn giá $, phụ trách')}</summary>`+
+      `<p class="sub">${T('All CI cost figures. Different windows are not comparable.','Mọi số chi phí CI. Khác khung thời gian thì không so được.')}</p>`+
+      `<div class="ux-t2c-wrap"><table class="rd-table" data-ux="cost-home"><thead><tr><th>${T('Metric','Chỉ số')}</th><th>${T('Window','Khung')}</th><th class="num">${T('Value','Giá trị')}</th><th>${T('Rate / share / $','Tốc độ / tỷ lệ / $')}</th><th>${T('Definition','Định nghĩa')}</th><th></th></tr></thead><tbody>`+
+      rows.map(r=>`<tr><td data-l="${T('Metric','Chỉ số')}">${esc(r[0])}</td><td data-l="${T('Window','Khung')}">${esc(r[1])}</td><td class="num" data-l="${T('Value','Giá trị')}">${nv(r[2])}</td><td data-l="${T('Rate','Tốc độ')}">${esc(r[3])}</td><td data-l="${T('Definition','Định nghĩa')}">${esc(r[4])}</td><td class="ev"><a href="#${r[5]}" class="ux-ev">${T('details','chi tiết')} →</a></td></tr>`).join('')+`</tbody></table></div>`+
       monthly+warn+
       `<p class="sub" data-ux="cost-rates">${T('$ estimate: set your rates (kept in this browser only)','Ước tính $: nhập đơn giá (chỉ lưu trong trình duyệt này)')} · <label>$/GPU-h <input type="number" min="0" step="0.01" data-ux-rate="gpu" value="${rate.gpu||''}" style="width:80px"></label> · <label>${T('$/CPU job-h, Linux','$/giờ job CPU, Linux')} <input type="number" min="0" step="0.001" data-ux-rate="cpu_linux" value="${rate.cpu_linux||rate.cpu||''}" style="width:80px"></label> · <label>${T('$/CPU job-h, macOS','$/giờ job CPU, macOS')} <input type="number" min="0" step="0.001" data-ux-rate="cpu_mac" value="${rate.cpu_mac||''}" placeholder="${T('= Linux','= Linux')}" style="width:80px"></label></p>`+
-      `<p class="sub">${T('Owners','Phụ trách')}: ${own||T('no CODEOWNERS rule for the pipeline files','không có luật CODEOWNERS cho file pipeline')}</p>`;}
+      `<p class="sub">${T('Owners','Phụ trách')}: ${own||T('no CODEOWNERS rule for the pipeline files','không có luật CODEOWNERS cho file pipeline')}</p></details>`;}
+  let COST_ASOF='';
+  // CI cost: one head section per hardware side (CPU before oc-sum, GPU before og-sum); the data windows go into the controls bar #nvHw
   function drawCostHome(){const mem=(window.vizNav&&vizNav.members)?vizNav.members('obs','cost'):['cost'];
-    const first=[...document.querySelectorAll('section[data-view="obs"]')].find(x=>mem.includes(x.dataset.tab)&&x.id!=='uxCost');if(!first)return;let s=document.getElementById('uxCost');
-    if(!s){s=document.createElement('section');s.id='uxCost';s.className='card ux-sec';s.dataset.view='obs';s.dataset.tab=first.dataset.tab;first.before(s);
-      s.addEventListener('change',e=>{const k=e.target.dataset&&e.target.dataset.uxRate;if(!k)return;let r={};try{r=JSON.parse(localStorage.getItem('uxRates')||'{}');}catch(x){}r[k]=parseFloat(e.target.value)||0;try{localStorage.setItem('uxRates',JSON.stringify(r));}catch(x){}s.innerHTML=costHome();});}
-    s.innerHTML=costHome();
+    [['cpu','uxCost','opt_cpu'],['gpu','uxCostG','opt_gpu']].forEach(([hw,id,tab])=>{const want=mem.includes(tab)?tab:(hw==='cpu'?mem[0]:null);if(!want)return;
+      const first=[...document.querySelectorAll('section[data-view="obs"]')].find(x=>x.dataset.tab===want&&!x.classList.contains('ux-sec'));if(!first)return;
+      let s=document.getElementById(id);
+      if(!s){s=document.createElement('section');s.id=id;s.className='card ux-sec rd-costhead';s.dataset.view='obs';s.dataset.tab=want;first.before(s);
+        s.addEventListener('change',e=>{const k=e.target.dataset&&e.target.dataset.uxRate;if(!k)return;let r={};try{r=JSON.parse(localStorage.getItem('uxRates')||'{}');}catch(x){}r[k]=parseFloat(e.target.value)||0;try{localStorage.setItem('uxRates',JSON.stringify(r));}catch(x){}drawCostHome();});}
+      const d0=s.querySelector('details.ux-costmethod'),op=!!(d0&&d0.open);s.innerHTML=costHome(hw);if(op)s.querySelector('details.ux-costmethod').open=true;});
+    const m=document.getElementById('nvHwMeta');if(m)m.innerHTML=COST_ASOF;
     const homes=['cpu/cost','gpu/tiers'].flatMap(vt=>{const [v,t]=vt.split('/');const m=(window.vizNav&&vizNav.members)?vizNav.members(v,t):[t];return m.map(x=>`section[data-view="${v}"][data-tab="${x}"]`);});
     [...new Set(homes.map(sel=>document.querySelector(sel)).filter(Boolean)),...document.querySelectorAll('section[data-r11="baseline"],section[data-r11="retry"]')].forEach(x=>{
-      if(x.querySelector('.ux-costhome'))return;const h=x.querySelector('h2');if(!h)return;h.insertAdjacentHTML('afterend',`<p class="sub ux-costhome">${T('All CI cost figures, reconciled across windows:','Mọi con số chi phí CI, đối chiếu giữa các khung:')} <a href="#obs/cost" class="ux-ev">${T('CI cost at a glance','Chi phí CI tổng quan')} →</a></p>`);});}
+      if(x.querySelector('.ux-costhome'))return;const h=x.querySelector('h2');if(!h)return;h.insertAdjacentHTML('afterend',`<p class="sub ux-costhome">${T('All CI cost figures, reconciled across windows:','Mọi con số chi phí CI, đối chiếu giữa các khung:')} <a href="#obs/cost" class="ux-ev">${T('CI cost · Method & definitions','Chi phí CI · Phương pháp & định nghĩa')} →</a></p>`);});}
   // ---------------------------------------------------------------- section numbers follow the merged tabs (review U8):
   // in Release Management, tab N (TABS number) holds sections NA, NB, ... in page order; the old numbers came from the old tabs
   const TABNUM={today:0,hist:1,release:2,coming:3,cost:4,overlap:5,research:6,weekly:7,impact:8};
@@ -857,8 +1191,12 @@ JS = r"""
     Object.entries(TABNUM).forEach(([t,N])=>{const mem=new Set(vizNav.members('obs',t)||[t]);let i=0;
       document.querySelectorAll('section[data-view="obs"] h2').forEach(h=>{const sx=h.closest('section[data-view]');if(!sx||!mem.has(sx.dataset.tab))return;
         const tw=document.createTreeWalker(h,NodeFilter.SHOW_TEXT);let tn=null;while(tw.nextNode()){if(tw.currentNode.textContent.trim()){tn=tw.currentNode;break;}}if(!tn)return;const m=tn.textContent.match(/^(\s*)\d+[A-Z]?(\s·\s)/);if(!m)return;
-        tn.textContent=m[1]+N+String.fromCharCode(65+i)+m[2]+tn.textContent.slice(m[0].length);i++;});});}
-  addEventListener('viewchange',()=>setTimeout(renumber,0));
+        // v2 (spec 3.2): no section numbers in visible headings
+        tn.textContent=m[1]+tn.textContent.slice(m[0].length);i++;});});
+    // slice 6: the same on every other view (Library pages: gates, cpu, gpu, r1130); ids / data attributes keep the numbers
+    document.querySelectorAll('section[data-view]:not([data-view="obs"]) h2').forEach(h=>{const tw=document.createTreeWalker(h,NodeFilter.SHOW_TEXT);
+      while(tw.nextNode()){const n=tw.currentNode;if(!n.textContent.trim())continue;const m=n.textContent.match(/^(\s*)\d+[A-Za-z]?(?:\s?[–-]\s?\d+[A-Za-z]?)?\s·\s/);if(m)n.textContent=m[1]+n.textContent.slice(m[0].length);break;}});}
+  addEventListener('viewchange',()=>setTimeout(renumber,0));addEventListener('langchange',()=>setTimeout(renumber,0));
   // round 2 D4: sections that describe the PROPOSED tier policy say so next to their title (today: 4 required checks)
   function proposedTags(){document.querySelectorAll('section[data-view="gates"] h2').forEach(h=>{const tx=h.textContent;
       if(!/Change class|Change impact|Loại thay đổi|Tác động thay đổi/.test(tx))return;let b=h.querySelector('.ux-prop');

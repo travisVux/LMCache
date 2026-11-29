@@ -7,65 +7,118 @@ UI strings go through T(en, vi); raw data (titles, paths, author names) is wrapp
 
 CSS = r"""
 /* PI:CSS:START */
-.pi-drawer{position:fixed;top:0;right:0;bottom:0;width:min(780px,100vw);z-index:55;background:var(--surface-1);color:var(--text-primary);border-left:1px solid var(--border);box-shadow:-8px 0 28px rgba(0,0,0,.2);display:flex;flex-direction:column;transform:translateX(102%);transition:transform .18s ease;visibility:hidden}
-.pi-drawer.on{transform:none;visibility:visible;box-shadow:-8px 0 28px rgba(0,0,0,.2),0 0 0 100vmax rgba(0,0,0,.22)}
-.pi-hd{padding:14px 18px 10px;border-bottom:1px solid var(--border);display:flex;flex-direction:column;gap:6px}
-.pi-hd .pi-row{display:flex;gap:8px;align-items:flex-start;flex-wrap:wrap}
-.pi-hd h3{margin:0;font-size:15px;line-height:1.35;flex:1;min-width:0;overflow-wrap:anywhere}
-.pi-x{all:unset;cursor:pointer;font-size:18px;line-height:1;padding:4px 8px;border-radius:8px;color:var(--text-secondary)}
-.pi-x:hover,.pi-x:focus-visible{background:var(--surface-2);color:var(--text-primary)}
-.pi-meta{font-size:12px;color:var(--text-secondary);display:flex;flex-wrap:wrap;gap:4px 12px}
-.pi-meta a{color:var(--series-1)}
-.pi-st{font-size:11px;font-weight:700;border-radius:999px;padding:1px 8px;border:1px solid var(--border)}
-.pi-st.open{color:var(--series-1)}.pi-st.merged{color:var(--series-3)}.pi-st.closed{color:var(--text-muted)}
+/* v2 (REDESIGN_SPEC.md 5.3): 880 px drawer, one header (title, meta, standing chips, actions), ONE tab row
+   Impact / Validation / Risk / Spec; full-screen sheet on phones. Old view ids stay as aliases (pr_inspector_ui.py JS). */
+.pi-drawer{position:fixed;top:0;right:0;bottom:0;width:min(880px,100vw);box-sizing:border-box;z-index:55;background:var(--surface-1);color:var(--text-1);border-left:1px solid var(--border);border-radius:var(--r-lg) 0 0 var(--r-lg);display:flex;flex-direction:column;transform:translateX(102%);transition:transform .18s var(--ease-in,ease);visibility:hidden;overflow:hidden}
+.pi-drawer.on{transform:none;visibility:visible;transition:transform .24s var(--ease-out,ease);box-shadow:var(--shadow-overlay),0 0 0 100vmax var(--scrim)}
+.pi-hd{padding:var(--sp-4) var(--sp-6) 0;border-bottom:1px solid var(--border);display:flex;flex-direction:column;gap:var(--sp-2);flex:none}
+.pi-hd .pi-row{display:flex;gap:var(--sp-2);align-items:flex-start;min-width:0}
+.pi-hd h3{margin:0;font:600 var(--fs-heading)/var(--lh-heading) var(--font);flex:1;min-width:0;overflow-wrap:anywhere;color:var(--text-1)}
+.pi-kick{font-size:var(--fs-label);line-height:var(--lh-label);color:var(--text-3)}
+.pi-x.rd-btn{flex:none;margin:-4px -8px 0 0;color:var(--text-2)}
+.pi-x.rd-btn>svg.g{width:18px;height:18px}
+.pi-x.rd-btn:focus:not(:focus-visible){outline:none}
+.pi-meta{font-size:var(--fs-body-sm);line-height:20px;color:var(--text-3);display:flex;flex-wrap:wrap;align-items:center;gap:2px 12px;min-width:0}
+.pi-meta a{color:var(--accent-text)}
+.pi-meta>span{min-width:0;overflow-wrap:anywhere}
+#piDrawer .rd-chip.pi-st{color:var(--neutral)!important;background:var(--neutral-bg)!important}
+.pi-stand{display:flex;flex-wrap:wrap;align-items:center;gap:6px 8px;min-height:24px}
+.pi-stand .rd-chip{white-space:normal;height:auto;min-height:24px;line-height:18px}
+.pi-stand .nx{font-size:var(--fs-body-sm);color:var(--text-2);font-weight:500;min-width:0;overflow-wrap:anywhere}
+.pi-stand .nx::before{content:"\25B8  ";color:var(--text-3)}
 .pi-bar{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
-.pi-seg{display:inline-flex;background:var(--surface-2);border-radius:10px;padding:3px;gap:3px;flex-wrap:wrap}
-.pi-seg button{all:unset;cursor:pointer;font-size:12.5px;padding:5px 11px;border-radius:8px;color:var(--text-secondary)}
-.pi-seg button[aria-selected="true"]{background:var(--surface-1);color:var(--text-primary);font-weight:650;box-shadow:0 0 0 1px var(--border)}
-.pi-seg button:focus-visible,.pi-btn:focus-visible{outline:2px solid var(--series-1)}
-.pi-btn{all:unset;cursor:pointer;font-size:12px;padding:4px 10px;border-radius:8px;border:1px solid var(--border);color:var(--text-secondary);background:var(--surface-1)}
-.pi-btn:hover{border-color:var(--series-1);color:var(--text-primary)}
-.pi-btn[hidden],.pi-x[hidden]{display:none}
-.pi-body{flex:1;overflow:auto;padding:12px 18px 40px}
-.pi-flow{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:30px;margin:4px 0 12px;align-items:start}
-.pi-col{background:transparent;border:1px solid var(--border);border-radius:10px;padding:8px;min-width:0}
+.pi-bar .pi-btn{all:unset;box-sizing:border-box;display:inline-flex;align-items:center;gap:6px;height:28px;padding:0 10px;border-radius:var(--r-ctl);border:1px solid var(--border-strong);background:var(--surface-1);color:var(--text-1);font:500 var(--fs-label)/1 var(--font);cursor:pointer;white-space:nowrap}
+.pi-bar .pi-btn:hover{background:var(--surface-2)}
+.pi-bar .pi-btn:focus-visible{outline:2px solid var(--focus);outline-offset:1px}
+/* the one tab row: underline in --focus like the shell sub-tabs */
+.pi-tabs{display:flex;gap:2px;margin:var(--sp-1) calc(-1 * var(--sp-2)) -1px}
+.pi-tabs button{all:unset;box-sizing:border-box;position:relative;cursor:pointer;display:inline-flex;align-items:center;gap:6px;height:40px;padding:0 var(--sp-3);font:500 var(--fs-body-sm)/1 var(--font);color:var(--text-2);white-space:nowrap;border-radius:var(--r-ctl) var(--r-ctl) 0 0}
+.pi-tabs button:hover{color:var(--text-1);background:var(--surface-2)}
+.pi-tabs button[aria-selected="true"]{color:var(--text-1);font-weight:600}
+.pi-tabs button[aria-selected="true"]::after{content:"";position:absolute;left:var(--sp-3);right:var(--sp-3);bottom:0;height:2px;border-radius:2px;background:var(--focus)}
+.pi-tabs button:focus-visible{outline:2px solid var(--focus);outline-offset:-2px}
+.pi-tabs .n{font-size:var(--fs-label);font-weight:500;color:var(--text-3);font-variant-numeric:tabular-nums}
+.pi-tabs .n.fail{color:var(--bad)}.pi-tabs .n.attn{color:var(--warn)}
+.pi-body{flex:1;overflow:auto;padding:var(--sp-4) var(--sp-6) var(--sp-10);overscroll-behavior:contain}
+.pi-panel[hidden]{display:none!important}
+.pi-panel>h4:first-child{margin-top:0}
+.pi-panel h4,.pi-view h4{margin:var(--sp-5) 0 var(--sp-2);font:600 11px/16px var(--font);letter-spacing:.06em;text-transform:uppercase;color:var(--text-3)}
+.pi-panel h4 .rd-chip{margin-left:6px;letter-spacing:0;text-transform:none}
+.pi-lead{font-size:var(--fs-body-sm);color:var(--text-2);margin:0 0 var(--sp-2)}
+/* Impact: compact map header (was the 270 px flow drawing) */
+.pi-maphd{display:flex;flex-wrap:wrap;align-items:center;gap:6px 8px;margin:0 0 var(--sp-2)}
+.pi-maphd .label-caps{margin-right:auto}
+.pi-maphd .pi-anim{margin:0}
+.pi-flow{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:var(--sp-6);margin:0 0 var(--sp-2);align-items:start;padding:var(--sp-3);border:1px solid var(--border);border-radius:var(--r-box);background:var(--surface-1)}
+.pi-col{background:transparent;border:0;padding:0;min-width:0}
 .pi-col .pi-chip{position:relative;z-index:1}
-.pi-flow .pi-col .pi-chip{display:block;width:fit-content;max-width:100%;margin:3px 0}
-.pi-col h5{margin:0 0 6px;font-size:11px;letter-spacing:.04em;text-transform:uppercase;color:var(--text-muted)}
-.pi-chip{display:inline-block;font-size:11.5px;border:1px solid var(--border);border-radius:999px;padding:1px 8px;margin:2px 3px 2px 0;background:var(--surface-1);max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;vertical-align:middle}
-.pi-chip.focus{border-color:var(--series-2);box-shadow:0 0 0 1px var(--series-2)}
+.pi-flow .pi-col .pi-chip{display:block;width:fit-content;max-width:100%;margin:0 0 4px}
+.pi-col h5{margin:0 0 6px;font:600 11px/16px var(--font);letter-spacing:.06em;text-transform:uppercase;color:var(--text-3)}
+.pi-col h5 .k{display:block;letter-spacing:0;text-transform:none;font-weight:400}
+.pi-chip{display:inline-block;font-size:var(--fs-label);line-height:20px;border:1px solid var(--border);border-radius:var(--r-pill);padding:0 8px;margin:2px 3px 2px 0;background:var(--surface-1);max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;vertical-align:middle;color:var(--text-1)}
+.pi-chip.focus{box-shadow:0 0 0 2px var(--focus)!important}
 .pi-flow .pi-col:last-child .pi-chip{white-space:normal;max-width:100%}
-.pi-draft{font-size:10px;color:var(--text-muted);border:1px dashed var(--border);border-radius:6px;padding:0 4px;margin-left:4px}
-.pi-tabs{margin:6px 0 10px}
-.pi-view h4{margin:14px 0 6px;font-size:12.5px;color:var(--text-secondary)}
-.pi-items{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:6px}
-.pi-items>li{border:1px solid var(--border);border-radius:10px;padding:8px 10px;font-size:13px;line-height:1.45;overflow-wrap:anywhere}
-.pi-items>li.focus{border-color:var(--series-2)}
-.pi-ev{margin-top:4px;font-size:11.5px;color:var(--text-secondary);display:flex;flex-wrap:wrap;gap:2px 10px}
-.pi-ev a{color:var(--series-1)}
-.pi-ev code,.pi-items code{font-size:11px}
-.pi-unk{display:inline-block;font-size:11px;font-weight:700;color:var(--warning,#b7791f);border:1px dashed currentColor;border-radius:6px;padding:0 6px}
-.pi-why{font-size:11.5px;color:var(--text-muted)}
-.pi-check{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:4px}
-.pi-check li{display:flex;gap:8px;align-items:flex-start;font-size:13px;line-height:1.4}
-.pi-check input{margin-top:3px;flex:none}
-.pi-check .q{color:var(--text-secondary)}
-.pi-gt{width:100%;border-collapse:collapse;font-size:12.5px}
-.pi-gt td{border-top:1px solid var(--border);padding:5px 6px;vertical-align:top;overflow-wrap:anywhere}
-.pi-g{font-size:11px;font-weight:700;border-radius:999px;padding:1px 8px;white-space:nowrap}
-.pi-g.req{color:var(--series-1);border:1px solid currentColor}
-.pi-g.cond{color:var(--text-secondary);border:1px dashed currentColor}
-.pi-g.risk{color:var(--critical,#c0392b);border:1px solid currentColor}
-.pi-g.adv{color:var(--text-muted);border:1px dotted currentColor}
+.pi-draft{font-size:11px;color:var(--text-3);border:1px dashed var(--border-strong);border-radius:var(--r-xs);padding:0 4px;margin-left:4px}
+/* tables: changed code, checks */
+#piDrawer .rd-table td{padding:8px 10px}
+#piDrawer .rd-table a{color:var(--accent-text)}
+#piDrawer .rd-table tr.focus td{background:var(--accent-subtle)}
+#piDrawer .rd-table code{font:var(--fs-label)/18px var(--mono)}
+#piDrawer .rd-table .rd-chip{white-space:nowrap}
+.pi-fn{color:var(--text-3);font-size:var(--fs-label)}
+.pi-fn code{color:var(--text-2)}
+.pi-num{white-space:nowrap;font-variant-numeric:tabular-nums;color:var(--text-3);text-align:right}
+.pi-sec{margin-top:var(--sp-5)}
+.pi-sec:first-child{margin-top:0}
+.pi-failtop{border:1px solid var(--bad-border);border-radius:var(--r-box);padding:var(--sp-3) var(--sp-4);margin-bottom:var(--sp-4)}
+.pi-failtop>h4:first-child{margin-top:0}
+/* Risk: lens sub-select + sections */
+.pi-lenses{margin:0 0 var(--sp-3)}
+.pi-lenses button .rd-chip{height:18px;padding:0 6px}
+.pi-items{list-style:none;margin:0;padding:0;display:flex;flex-direction:column}
+.pi-items>li{border-bottom:1px solid var(--divider);padding:var(--sp-2) 0;font-size:var(--fs-body-sm);line-height:var(--lh-body-sm);overflow-wrap:anywhere;color:var(--text-1)}
+.pi-items>li:last-child{border-bottom:0}
+.pi-items>li.focus{box-shadow:inset 3px 0 0 var(--focus);padding-left:var(--sp-3)}
+.pi-items>li:focus-visible{outline:2px solid var(--focus);outline-offset:-2px}
+.pi-ev{margin-top:4px;font-size:var(--fs-label);line-height:var(--lh-label);color:var(--text-3);display:flex;flex-wrap:wrap;gap:2px 10px}
+.pi-ev a,.pi-items a{color:var(--accent-text)}
+.pi-ev code,.pi-items code{font-size:11.5px}
+.pi-unk{display:inline-block;font-size:var(--fs-label);font-weight:600;color:var(--text-2);border:1px dashed var(--neutral-border);border-radius:var(--r-pill);padding:0 6px;line-height:18px}
+.pi-why{font-size:var(--fs-label);color:var(--text-3)}
+.pi-check{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:6px}
+.pi-check li{display:flex;gap:8px;align-items:flex-start;font-size:var(--fs-body-sm);line-height:var(--lh-body-sm)}
+.pi-check input{margin-top:3px;flex:none;accent-color:var(--accent)}
+.pi-check .q{color:var(--text-2)}
+.pi-gtnote{font-size:var(--fs-body-sm);color:var(--text-2);margin:var(--sp-3) 0 0}
+.pi-gt{width:100%;border-collapse:collapse;font-size:var(--fs-body-sm)}
+.pi-gt td{border-top:1px solid var(--divider);padding:6px 8px;vertical-align:top;overflow-wrap:anywhere}
+.pi-g{font-size:var(--fs-label);font-weight:500;border-radius:var(--r-pill);padding:0 8px;white-space:nowrap;line-height:20px;display:inline-block}
+.pi-g.req{color:var(--text-1);border:1px solid var(--border-strong)}
+.pi-g.cond{color:var(--text-2);border:1px dashed var(--border-strong)}
+.pi-g.risk{color:var(--warn);background:var(--warn-bg);border:1px solid transparent}
+.pi-g.adv{color:var(--text-3);border:1px dotted var(--border-strong)}
 .pi-s{display:inline-block;white-space:nowrap;font-size:11px;line-height:1.5;border-radius:6px;padding:0 5px;border:1px solid var(--border);vertical-align:1px}
-.pi-col .pi-s{display:block;width:fit-content;margin:2px 0 0;font-size:10.5px}
-.pi-s.ok{color:var(--series-3)}.pi-s.bad{color:var(--critical,#c0392b)}.pi-s.wait{color:var(--text-muted)}
-.pi-st+.pi-why{overflow-wrap:anywhere}
-.pi-src{font-size:11.5px;color:var(--text-muted);margin-top:14px;border-top:1px dashed var(--border);padding-top:8px}
+.pi-s.ok{color:var(--ok)}.pi-s.bad{color:var(--bad)}.pi-s.wait{color:var(--text-3)}
+.pi-src{font-size:var(--fs-label);line-height:var(--lh-label);color:var(--text-3);margin-top:var(--sp-6);border-top:1px solid var(--divider);padding-top:var(--sp-3)}
 .pi-list{display:flex;flex-direction:column;gap:6px}
 .pi-start{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0}
-@media (max-width:600px){.pi-drawer{left:0;width:auto;border-left:0}.pi-flow{grid-template-columns:minmax(0,1fr)}.pi-hd,.pi-body{padding-left:12px;padding-right:12px}.pi-gt td{display:block;border-top:0;padding:2px 4px}.pi-gt tr{display:block;border-top:1px solid var(--border);padding:4px 0}}
-@media (prefers-reduced-motion:reduce){.pi-drawer{transition:none}}
+.pi-btn{all:unset;box-sizing:border-box;cursor:pointer;display:inline-flex;align-items:center;gap:6px;min-height:28px;padding:2px 10px;border-radius:var(--r-ctl);border:1px solid var(--border-strong);color:var(--text-1);background:var(--surface-1);font:500 var(--fs-label)/1.3 var(--font);max-width:100%;overflow-wrap:anywhere}
+.pi-btn:hover{background:var(--surface-2)}
+.pi-btn:focus-visible{outline:2px solid var(--focus);outline-offset:1px}
+.pi-btn[hidden],.pi-x[hidden]{display:none}
+#piDrawer .ux-banner[data-ux="merge-verdict"]{border-left-width:1px!important;box-shadow:none;padding:var(--sp-3) var(--sp-4);margin-bottom:var(--sp-4)}
+@media (max-width:600px){
+  .pi-drawer{left:0;width:auto;border-left:0;border-radius:0}
+  .pi-x.rd-btn{margin:-4px 0 0}
+  .pi-hd{padding:var(--sp-3) var(--sp-4) 0}.pi-body{padding:var(--sp-3) var(--sp-4) var(--sp-10)}
+  .pi-flow{grid-template-columns:minmax(0,1fr);gap:var(--sp-3)}
+  .pi-tabs{display:grid;grid-template-columns:repeat(4,minmax(0,auto));justify-content:space-between;margin:0 0 -1px;gap:0}
+  .pi-tabs button{justify-content:center;padding:0 6px;font-size:var(--fs-label);gap:4px;min-width:0}
+  .pi-tabs button[aria-selected="true"]::after{left:6px;right:6px}
+  .pi-gt td{display:block;border-top:0;padding:2px 4px}.pi-gt tr{display:block;border-top:1px solid var(--divider);padding:4px 0}
+}
+@media (max-width:380px){.pi-tabs .n{display:none}}
+@media (prefers-reduced-motion:reduce){.pi-drawer,.pi-drawer.on{transition:none}}
 /* PI:CSS:END */
 """
 
@@ -73,7 +126,8 @@ JS = r"""
 <!-- PI:JS:START -->
 <script>
 /* PR Inspector (build_pr_inspector.py, pr_inspector_ui.py). window.piOpen(key, opts) -> true when it opened.
-   key: 'pr:<num>' | 'bug:<signature id>' | 'reg:<index>' ; opts: {dir:'fwd'|'back', view:1..5, focus:'<code area>'} */
+   key: 'pr:<num>[/v1..v5|/back|/docs|/impact|/validation|/risk|/spec]' | 'bug:<signature id>' | 'reg:<index>' | 'doc:<id>'
+   opts: {tab:'impact'|'validation'|'risk'|'spec', view:1..5 (risk lens; implies tab risk), dir:'back' (= validation), docs:true (= spec), focus:'<code area>'} */
 (function(){
   /** @typedef {[string,string,number,number,string[],string[],string,number]} PiFile  path, status, +lines, -lines, functions, classes, area, first new line */
   const D=JSON.parse(document.getElementById('piData').textContent);
@@ -125,12 +179,26 @@ JS = r"""
     queue:['queue','hàng đợi (queue)'],event:['event / wait','event / wait'],cuda_stream:['CUDA stream / sync','CUDA stream / sync'],atomic:['atomic','atomic'],
     sleep:['sleep','sleep'],clock:['wall clock','đồng hồ thực'],random:['random / uuid','random / uuid'],timeout:['fixed timeout','timeout cố định'],
     port:['fixed port / socket','port cố định / socket'],env:['environment variable','biến môi trường'],set_order:['set iteration order','thứ tự duyệt set'],gc:['gc / weakref','gc / weakref']};
-  const VIEWS=[['feature.internal','feature.internal'],['among features','giữa các feature'],['flaky & non-deterministic','flaky & không tất định'],['race & concurrency','race & đồng thời'],['semantic conflict','xung đột ngữ nghĩa']];
+  // the five risk lenses (old "views" 1-5): sections of the Risk tab; #e/pr/N/vK and {view:K} land on lens K
+  const VIEWS=[['Feature internal','Bên trong feature'],['Among features','Giữa các feature'],['Flaky & non-deterministic','Flaky & không tất định'],['Race & concurrency','Race & đồng thời'],['Semantic conflict','Xung đột ngữ nghĩa']];
+  // the one tab row (REDESIGN_SPEC.md 5.3, owner decision A-M2): old direction "Failures → cause" = Validation, old views = Risk,
+  // old "RFC / FRS" button = Spec, the old flow + changed code = Impact
+  const TABS=[['impact','Impact','Tác động'],['validation','Validation','Kiểm chứng'],['risk','Risk','Rủi ro'],['spec','Spec','Đặc tả']];
+  const TABALIAS={impact:'impact',validation:'validation',back:'validation',risk:'risk',spec:'spec',docs:'spec'};
+  const SV=p=>'<svg class="g" viewBox="0 0 24 24" aria-hidden="true">'+p+'</svg>';   // Lucide paths (ISC)
+  const IC={check:SV('<path d="M20 6 9 17l-5-5"/>'),x:SV('<circle cx="12" cy="12" r="10"/><path d="m15 9-6 6"/><path d="m9 9 6 6"/>'),close:SV('<path d="M18 6 6 18"/><path d="m6 6 12 12"/>'),
+    clock:SV('<circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/>'),help:SV('<circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><path d="M12 17h.01"/>'),
+    alert:SV('<path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3"/><path d="M12 9v4"/><path d="M12 17h.01"/>'),
+    ext:SV('<path d="M15 3h6v6"/><path d="M10 14 21 3"/><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/>')};
+  /** v2 status chip of a check state: green = passed only; running = info; waiting / missing = attention; no data = unknown */
+  const stChip=(v,key)=>{const w=stateWord(v,key);const c={ok:'pass',fail:'fail',cancel:'fail',running:'run',missing:'attn',label:'attn',bypass:'attn'}[w.s]||'unk';
+    const ic={pass:IC.check,fail:IC.x,run:IC.clock,attn:IC.alert,unk:IC.help}[c];
+    return `<span class="rd-chip ${c}" data-st="${w.s}"${w.tip?` title="${esc(w.tip)}"`:''}>${ic}${esc(w.t)}</span>`;};
 
   const root=document.getElementById('root')||document.body;
   const dr=document.createElement('aside');dr.id='piDrawer';dr.className='pi-drawer';dr.setAttribute('role','dialog');dr.setAttribute('aria-hidden','true');dr.setAttribute('aria-labelledby','piTitle');
   root.appendChild(dr);
-  let cur=null,dir='fwd',view=1,focus=null,opener=null;
+  let cur=null,dir='fwd',view=1,focus=null,opener=null,tab='impact';
 
   // ---------------------------------------------------------------- model of one PR (forward direction)
   function model(n){
@@ -164,7 +232,8 @@ JS = r"""
   const scanOf=p=>D.scan[p];
 
   // ---------------------------------------------------------------- the 5 views: findings (evidence or unknown), checklist, gates
-  function v1(M){const I=[],C=[],GS=baseGates(M);
+  // Impact tab: what the PR changes, grouped by code area (the findings of the old view 1)
+  function changedItems(M){const I=[];
     if(!M.files.length) I.push(item(T('Changed files and functions','File và hàm thay đổi')+': '+unk(M.p&&M.p.st==='open'?T('this open PR is not among the 100 patches in overlap_patches.json','PR mở này không nằm trong 100 patch của overlap_patches.json'):T('no diff in local data (merge commit not in the local clone)','không có diff trong dữ liệu local (merge commit không có trong clone local)'))));
     else{const by={};M.files.forEach(f=>{const a=/^tests\//.test(f[0])?'tests':(f[6]&&D.areas[f[6]]?f[6]:(/^docs\/|\.md$/.test(f[0])?'docs':'other'));(by[a]=by[a]||[]).push(f);});
       const order=[...M.areas.filter(a=>by[a]),...Object.keys(by).filter(a=>!M.areas.includes(a))];
@@ -173,14 +242,26 @@ JS = r"""
           :`<b>${a==='tests'?T('Tests','Test'):a==='docs'?T('Docs','Tài liệu'):T('Other files','File khác')}</b>`;
         const body=fs.map(f=>`${fileA(M,f,(scanOf(f[0])&&scanOf(f[0]).d&&f[4][0]&&scanOf(f[0]).d[f[4][0]])||f[7])} <span class="pi-why">+${f[2]} −${f[3]}</span>${f[4].length?' · '+T('functions','hàm')+': '+f[4].map(code).join(' '):''}${f[5].length?' · '+T('classes','lớp')+': '+f[5].map(code).join(' '):''}`).join('<br>');
         I.push(item(head,body,focus===a?'focus':''));});}
-    // review m1: tests edited = entity edges, else the test files in this PR's own file list
-    const TESTF=/(^|\/)tests?\/|(^|\/)test_[^/]*\.py$|_test\.(py|rs|cc|cpp)$/;
-    const te=((M.p&&M.p.te)||[]).length?M.p.te:(M.files||[]).filter(f=>TESTF.test(f[0])).map(f=>'test:'+f[0]);
+    return I;}
+  // review m1: tests edited = entity edges, else the test files in this PR's own file list
+  const TESTF=/(^|\/)tests?\/|(^|\/)test_[^/]*\.py$|_test\.(py|rs|cc|cpp)$/;
+  const testsOf=M=>((M.p&&M.p.te)||[]).length?M.p.te:(M.files||[]).filter(f=>TESTF.test(f[0])).map(f=>'test:'+f[0]);
+  // Validation tab: tests edited by the PR and the command to run them
+  function testItems(M){const I=[],te=testsOf(M);
     I.push(te.length?item(T(`Tests edited by this PR (${te.length})`,`Test được PR này sửa (${te.length})`),te.slice(0,12).map(t=>entA(t,code(short(t.slice(5))))).join(' ')):
       item(!M.files.length?unk(T('No file list for this PR: what it changes is not known here.','Không có danh sách file của PR này: chưa biết PR đổi gì.')):M.codeF.length?T('No test file was edited in this PR.','PR này không sửa file test nào.'):T('No code outside tests and docs changed.','Không đổi code ngoài test và tài liệu.'),M.files.length?(M.p.st==='open'?ext(`${GH}/pull/${M.n}/files`,T('Files','File')+' ↗'):code('git show '+(M.p.sha||''))):unk(T('no file list','không có danh sách file'))));
     {const tp=te.map(t=>t.slice(5)).filter(x=>/\.py$/.test(x)).slice(0,10);   // round 2 F10: which tests to run locally for this PR
-      if(tp.length)I.push(item(T('Run these tests before you push','Chạy các test này trước khi push'),`<code class="obsraw">pytest -q ${tp.map(esc).join(' ')}</code> <button type="button" class="ux-btn" data-ux-copy="pytest -q ${esc(tp.join(' '))}">${T('Copy','Sao chép')}</button>`));}
-    const fn=[...new Set(M.codeF.flatMap(f=>f[4]))].slice(0,6);
+      if(tp.length)I.push(item(T('Run these tests before you push','Chạy các test này trước khi push'),`<code class="obsraw">pytest -q ${tp.map(esc).join(' ')}</code> <button type="button" class="rd-btn sm" data-ux-copy="pytest -q ${esc(tp.join(' '))}">${T('Copy','Sao chép')}</button>`));}
+    return I;}
+  // Risk lens 1 (feature internal): the contract of every edited function / class; the files themselves are on Impact
+  function v1(M){const I=[],C=[],GS=baseGates(M),te=testsOf(M);
+    const fns=[...new Set(M.codeF.flatMap(f=>f[4]))],cls=[...new Set(M.codeF.flatMap(f=>f[5]))];
+    if(!M.files.length) I.push(item(T('Edited functions and classes','Hàm và lớp bị sửa')+': '+unk(M.p&&M.p.st==='open'?T('this open PR is not among the 100 patches in overlap_patches.json','PR mở này không nằm trong 100 patch của overlap_patches.json'):T('no diff in local data (merge commit not in the local clone)','không có diff trong dữ liệu local (merge commit không có trong clone local)'))));
+    else if(!fns.length&&!cls.length) I.push(item(M.codeF.length?T('No named function or class is edited (module-level or config lines only).','Không sửa hàm hay lớp có tên (chỉ dòng cấp module hoặc config).'):T('No code outside tests and docs changed.','Không đổi code ngoài test và tài liệu.'),`<button type="button" class="pi-btn" data-pi-tab="impact">${T('Changed code','Code thay đổi')} →</button>`));
+    else I.push(item(T(`Edited code whose contract must hold: ${fns.length} function(s), ${cls.length} class(es) in ${M.areas.length||1} code area(s)`,`Code bị sửa phải giữ hợp đồng: ${fns.length} hàm, ${cls.length} lớp trong ${M.areas.length||1} code area`),
+      fns.slice(0,10).map(code).join(' ')+(cls.length?' · '+T('classes','lớp')+': '+cls.slice(0,6).map(code).join(' '):'')+` <button type="button" class="pi-btn" data-pi-tab="impact">${T('Changed code','Code thay đổi')} →</button>`,M.areas.includes(focus)?'focus':''));
+    if(M.files.length) I.push(item(te.length?T(`Tests edited by this PR: ${te.length}`,`Test được PR này sửa: ${te.length}`):T('No test file was edited in this PR.','PR này không sửa file test nào.'),`<button type="button" class="pi-btn" data-pi-tab="validation">${T('Validation','Kiểm chứng')} →</button>`));
+    const fn=fns.slice(0,6);
     C.push(T('Each edited function keeps its contract: inputs, return value, errors raised, side effects.','Mỗi hàm bị sửa giữ nguyên hợp đồng: đầu vào, giá trị trả về, lỗi ném ra, tác dụng phụ.'));
     if(fn.length) C.push(T(`Who calls ${fn.join(', ')}? Were those callers checked or tested?`,`Ai gọi ${fn.join(', ')}? Các chỗ gọi đó đã được xem hoặc test chưa?`));
     if(M.codeF.length&&!te.length) C.push(T('No test was edited: ask for a test that fails without this change.','Không sửa test nào: yêu cầu một test fail khi không có thay đổi này.'));
@@ -290,13 +371,13 @@ JS = r"""
   const KIND={req:['required','bắt buộc'],cond:['conditional','có điều kiện'],risk:['at risk','có rủi ro'],adv:['advisory','tham khảo']};
   const KDESC={req:['● required: branch protection blocks the merge until it passes','● bắt buộc: branch protection chặn merge tới khi nó đạt'],cond:['◐ conditional: runs only when its paths or a label match','◐ có điều kiện: chỉ chạy khi path hoặc nhãn khớp'],
     risk:['at risk: likely to fail or out of date for this PR','có rủi ro: dễ thất bại hoặc đã cũ với PR này'],adv:['○ advisory: shown for information, does not block the merge','○ tham khảo: để biết thêm, không chặn merge']};
-  function gatesTable(M,gs){const seen=new Set();gs=gs.filter(g=>{const k=g.name+g.kind;if(seen.has(k))return false;seen.add(k);return true;});
-    const tipOf=name=>{const x=M.gates.find(y=>y.name===name);return x?tierTip(x):'';};
-    return `<table class="pi-gt"><tbody>${gs.map(g=>`<tr><td><span class="pi-g ${g.kind}" title="${esc(L(KDESC[g.kind]))}">${esc(L(KIND[g.kind]))}</span></td><td><b class="obsraw">${esc(g.name)}</b> ${chk(gstate(M,g.name),GKEY[g.name])}</td><td class="pi-why"${tipOf(g.name)?` title="${esc(tipOf(g.name))}"`:''}>${esc(g.why||'')}</td></tr>`).join('')}</tbody></table>`;}
-  function viewHtml(M,i){const r=VFN[i-1](M);
-    return `<section class="pi-view" data-pi-view="${i}"><ol class="pi-items">${r.I.join('')}</ol>`+
+  // a lens "has something to check": edited code that matches its scan, an overlap with shared functions, or a gate it puts at risk
+  const lensCount=(r,i)=>(i?r.I.filter(h=>h.startsWith('<li class="focus"')).length:0)+new Set(r.G.filter(g=>g.kind==='risk').map(g=>g.name)).size;
+  function viewHtml(M,i,r){r=r||VFN[i-1](M);const n=lensCount(r,i-1),risk=r.G.filter(g=>g.kind==='risk'),seen=new Set();
+    return `<section class="pi-view" data-pi-view="${i}" id="piLens${i}"><h4>${esc(L(VIEWS[i-1]))} ${n?`<span class="rd-chip attn">${IC.alert}${T(`${n} to check`,`${n} cần xem`)}</span>`:`<span class="rd-chip">${T('none found','không thấy gì')}</span>`}</h4><ol class="pi-items">${r.I.join('')}</ol>`+
       `<h4>${T('Reviewer checklist','Checklist cho reviewer')}</h4><ul class="pi-check">${r.C.map((c,j)=>`<li><input type="checkbox" id="piC${i}_${j}"><label for="piC${i}_${j}" class="q">${esc(c)}</label></li>`).join('')}</ul>`+
-      `<h4>${T('CI gates that cover it','Các CI gate bao phủ')}</h4>${gatesTable(M,r.G)}</section>`;}
+      `<p class="pi-gtnote">${risk.length?`<b>${T('CI gates at risk','CI gate có rủi ro')}:</b> `+risk.filter(g=>!seen.has(g.name)&&seen.add(g.name)).map(g=>`<span class="obsraw">${esc(g.name)}</span> <span class="pi-why">(${esc(g.why||'')})</span>`).join(' · '):T('This lens puts no CI gate at risk.','Góc nhìn này không đặt CI gate nào vào rủi ro.')} <button type="button" class="pi-btn" data-pi-tab="validation">${T('CI gates','CI gate')} →</button></p></section>`;}
+  // Impact map: modules -> code areas -> features -> gates; the gate states are NOT repeated here (they live once, in Validation)
   function flowHtml(M){const g=M.gates.slice().sort((a,b)=>a.lvl-b.lvl);
     const col=(h,body)=>`<div class="pi-col"><h5>${h}</h5>${body||unk(T('no data','không có dữ liệu'))}</div>`;
     const mods=[...new Set(M.codeF.map(f=>f[0].split('/').slice(0,-1).slice(-2).join('/')))].slice(0,8);
@@ -304,18 +385,39 @@ JS = r"""
       col(T('Modules','Module'),mods.map(m=>`<span class="pi-chip obsraw" data-pn="m:${esc(m)}" tabindex="0" title="${esc(m)}">${esc(m)}</span>`).join(''))+
       col(T('Code areas','Code area'),M.areas.map(a=>`<span class="pi-chip${focus===a?' focus':''}" data-pn="a:${esc(a)}" tabindex="0" title="${esc(D.areas[a].t)}">${esc(a)}</span>`).join(''))+
       col(T('Features (F-ids, draft)','Feature (F-id, nháp)'),M.F.map(f=>`<span class="pi-chip" data-pn="f:${esc(f)}" tabindex="0" title="${esc((D.F[f]||{}).name||'')}">${esc(f)}</span>`).join(''))+
-      col(T('CI gates · ● required ◐ conditional ○ advisory','CI gate · ● bắt buộc ◐ có điều kiện ○ tham khảo'),g.map(x=>{const kd=x.lvl===1&&x.req?'req':x.lvl===2?'cond':'adv';return `<span class="pi-chip" data-pn="g:${esc(x.name)}" tabindex="0" title="${esc(L(KDESC[kd])+(tierTip(x)?'\n'+tierTip(x):''))}">${kd==='req'?'● ':kd==='cond'?'◐ ':'○ '}<span class="obsraw">${esc(x.name)}</span> ${chk(gstate(M,x.name),GKEY[x.name])}</span>`;}).join(''))+`</div>`;}
-  function backHtml(M){const p=M.p||{},parts=[];
+      col(T('CI gates','CI gate')+`<span class="k">${T('● required ◐ conditional ○ advisory','● bắt buộc ◐ có điều kiện ○ tham khảo')}</span>`,g.map(x=>{const kd=x.lvl===1&&x.req?'req':x.lvl===2?'cond':'adv';return `<span class="pi-chip" data-pn="g:${esc(x.name)}" tabindex="0" title="${esc(L(KDESC[kd])+(tierTip(x)?'\n'+tierTip(x):''))}">${kd==='req'?'● ':kd==='cond'?'◐ ':'○ '}<span class="obsraw">${esc(x.name)}</span></span>`;}).join(''))+`</div>`;}
+  /** required checks of branch protection (D.req) on the head commit: n passed of N; same rule as the merge verdict (bypassed MP needs smoke) */
+  function reqCount(M){const req=(D.req&&D.req.length?D.req:['DCO','Check code quality','k3-unit-tests','k3-multiprocess-test']),g=M.p?gstates(M.p):{},smoke=stateNorm(g.smoke);
+    const st=req.map(x=>[x,stateNorm(g[GKEY[x]])]),ok=([x,v])=>v==='ok'||(v==='bypass'&&smoke==='ok');
+    return {req,n:st.filter(ok).length,N:req.length,fail:st.some(([x,v])=>v==='fail'||v==='cancel'),known:!!(M.p&&(M.p.ck||M.p.rv))&&M.p.st!=='merged'};}
+  /** Validation: ONE row per gate (required checks of branch protection + the gates the change class implies + every lens's rows) */
+  function checksTable(M,R){const rc=reqCount(M),RANK={req:0,cond:1,adv:2},rows=new Map();
+    const add=g=>{const r=rows.get(g.name)||{name:g.name,kind:null,why:[],risk:[]};
+      if(g.kind==='risk'){if(g.why&&!r.risk.includes(g.why))r.risk.push(g.why);}
+      else{if(!r.kind||RANK[g.kind]<RANK[r.kind])r.kind=g.kind;if(g.why&&!r.why.includes(g.why))r.why.push(g.why);}
+      rows.set(g.name,r);};
+    rc.req.forEach(x=>add(G(x,'req',T('branch protection: required for merge','branch protection: bắt buộc để merge'))));
+    baseGates(M).forEach(add);R.forEach(r=>r.G.forEach(add));
+    const L_=[...rows.values()].map(r=>Object.assign(r,{kind:r.kind||(M.gates.find(x=>x.name===r.name&&x.req)?'req':'cond')})).sort((a,b)=>RANK[a.kind]-RANK[b.kind]||(b.risk.length-a.risk.length));
+    const url=(M.p?gstates(M.p)._url:null)||{};
+    const tipOf=name=>{const x=M.gates.find(y=>y.name===name);return x?tierTip(x):'';};
+    return `<table class="rd-table rd-list pi-checks"><thead><tr><th>${T('Gate','Gate')}</th><th>${T('Kind','Loại')}</th><th>${T('Status','Trạng thái')}</th><th class="ev"></th></tr></thead><tbody>`+
+      L_.map(r=>{const k=GKEY[r.name],u=k&&url[k];return `<tr data-gate="${esc(r.name)}"><td class="wide"><b class="obsraw">${esc(r.name)}</b>`+
+        r.why.slice(0,2).map(w=>`<span class="sub"${tipOf(r.name)?` title="${esc(tipOf(r.name))}"`:''}>${esc(w)}</span>`).join('')+
+        r.risk.map(w=>`<span class="sub"><span class="pi-g risk">${esc(L(KIND.risk))}</span> ${esc(w)}</span>`).join('')+`</td>`+
+        `<td><span class="pi-g ${r.kind}" title="${esc(L(KDESC[r.kind]))}">${esc(L(KIND[r.kind]))}</span></td><td>${stChip(gstate(M,r.name),k)}</td>`+
+        `<td class="ev">${u&&/^https:\/\//.test(u)?`<a class="rd-ev" href="${esc(u)}" target="_blank" rel="noopener">${T('run','run')} ↗</a>`:''}</td></tr>`;}).join('')+`</tbody></table>`;}
+  function failItems(M){const p=M.p||{},parts=[];
     const bs=(p.b||[]).map(b=>[b,D.builds[b]||{}]);
     parts.push(item(T(`CI builds of this PR in the index (${bs.length})`,`Build CI của PR này trong index (${bs.length})`),bs.length?bs.slice(0,10).map(([b,B])=>`${ext(B.url,raw(b.slice(6))+' ↗')} ${chk(B.st)} <span class="pi-why">${esc(B.sha||'')}</span>${(B.sig||[]).map(s=>` <button type="button" class="pi-btn" data-pi="bug:${esc(s)}">${raw((D.bugs[s]||{}).t||s)}</button>`).join('')}`).join('<br>'):unk(T('no build of this PR in the entity index','không có build của PR này trong entity index'))));
     const fixes=Object.entries(D.bugs).filter(([s,b])=>(b.fx||[]).includes(String(M.n)));
     if(fixes.length) parts.push(item(T('This PR fixes these failure signatures','PR này sửa các signature lỗi này'),fixes.map(([s,b])=>`<button type="button" class="pi-btn" data-pi="bug:${esc(s)}">${raw(b.t)}</button>`).join(' ')));
-    const regs=D.reg.map((r,i)=>[r,i]).filter(([r])=>r.prs.includes(+M.n));
+    const regs=regsOf(M);
     parts.push(item(regs.length?T('This PR is inside the commit range of a dev regression','PR này nằm trong khoảng commit của một regression trên dev'):T('Not inside any dev regression range found locally.','Không nằm trong khoảng regression dev nào tìm được ở local.'),
       regs.length?regs.map(([r,i])=>`<button type="button" class="pi-btn" data-pi="reg:${i}">${raw(r.pipe)} #${esc(r.green.num)} → #${esc(r.red.num)}</button>`).join(' '):code('ops.db bk_build (dev) + git log')));
     const rt=p.rt||[];
     if(rt.length) parts.push(item(T(`Retries of this PR (${rt.length})`,`Lần chạy lại của PR này (${rt.length})`),rt.slice(0,6).map(r=>`${ext(r[4],raw(r[0]+' · '+r[1]))} <span class="obsraw">${esc(r[2])}: ${esc((r[3]||'').slice(0,80))}</span>`).join('<br>')));
-    return `<ol class="pi-items">${parts.join('')}</ol>`+startHtml();}
+    return parts;}
   function startHtml(){const top=Object.entries(D.bugs).sort((a,b)=>(b[1].n||0)-(a[1].n||0)).slice(0,8);
     return `<h4>${T('Start from a failure','Bắt đầu từ một lỗi')}</h4><div class="pi-start">${D.reg.map((r,i)=>`<button type="button" class="pi-btn" data-pi="reg:${i}">${T('dev red','dev đỏ')}: ${raw(r.pipe)} #${esc(r.red.num)}</button>`).join('')}</div>`+
       `<div class="pi-start">${top.map(([s,b])=>`<button type="button" class="pi-btn" data-pi="bug:${esc(s)}">${raw(b.t)} <span class="pi-why">${esc(b.n||'')}</span></button>`).join('')}</div>`;}
@@ -333,74 +435,114 @@ JS = r"""
       ((r.green.approx||r.red.approx)?`<div class="pi-why">${T('Approximate range: ops.db has no commit for these dev builds, so the dev commit just before each build was created is used (local clone).','Khoảng ước lượng: ops.db không có commit cho các build dev này nên dùng commit dev ngay trước lúc tạo build (clone local).')}</div>`:'')+`</div>`+
       `<h4>${T(`Commits in the range (${r.commits.length})`,`Commit trong khoảng (${r.commits.length})`)}</h4><ol class="pi-items">${!r.commits.length&&r.why?item(unk(esc(r.why))):r.commits.length?r.commits.map(c=>{const m=(c[1].match(/\(#(\d+)\)/)||[])[1];return m?suspect(m,c[0]):item(`${code(c[0])} ${raw(c[1])}`,unk(T('no PR number in the commit subject','không có số PR trong tiêu đề commit')));}).join(''):item(unk(T('same commit or not in the local clone: the failure may be flaky or infrastructure','cùng commit hoặc không có trong clone local: lỗi có thể do flaky hoặc hạ tầng')))}</ol>`;}
 
+  // default tab: Validation when a required check fails now or the PR sits in a dev regression range, else Impact
+  const regsOf=M=>D.reg.map((r,i)=>[r,i]).filter(([r])=>r.prs.includes(+M.n));
+  const defTab=M=>reqCount(M).fail||regsOf(M).length?'validation':'impact';
   function setHash(){if(!cur)return;let h=null;
-    if(cur.startsWith('pr:'))h='#e/pr/'+cur.slice(3)+(dir==='back'?'/back':view>1?'/v'+view:'');else if(cur.startsWith('doc:'))h='#e/doc/'+cur.slice(4);
+    if(cur.startsWith('pr:')){const M=model(cur.slice(3));h='#e/pr/'+cur.slice(3)+(tab==='risk'?'/v'+view:tab===defTab(M)?'':'/'+tab);}
+    else if(cur.startsWith('doc:'))h='#e/doc/'+cur.slice(4);
     if(h&&location.hash!==h)history.replaceState(null,'',h);}
+  const xBtn=()=>`<button type="button" class="rd-btn ghost icon pi-x" data-pi-close aria-label="${T('Close','Đóng')}" title="${T('Close (Esc)','Đóng (Esc)')}">${IC.close}</button>`;
+  function impactHtml(M){
+    return `<div class="pi-maphd"><span class="label-caps">${T('Impact map','Bản đồ tác động')}</span><span data-pi-slot="anim"></span>`+
+      (window.openPrMap?`<button type="button" class="rd-btn sm ghost" data-pi-map="${esc(M.n)}" title="${T('The previous PR map overlay, kept for one more release','Lớp phủ PR map cũ, giữ thêm một bản phát hành')}">${T('Classic PR map','PR map cổ điển')} ${IC.ext}</button>`:'')+`</div>`+
+      flowHtml(M)+`<h4>${T('Changed code','Code thay đổi')}</h4><ol class="pi-items">${changedItems(M).join('')}</ol><div data-pi-slot="seq"></div>`;}
+  function validationHtml(M,R){const rc=reqCount(M),hot=rc.fail||regsOf(M).length>0;
+    const fail=`<section class="pi-sec${hot?' pi-failtop':''}" data-pi-sec="failures"><h4>${T('Failures → cause','Lỗi → nguyên nhân')}${hot?` <span class="rd-chip fail">${IC.x}${rc.fail?T('a required check failed','một check bắt buộc thất bại'):T('in a dev regression range','trong khoảng regression dev')}</span>`:''}</h4><ol class="pi-items">${failItems(M).join('')}</ol></section>`;
+    const checks=`<section class="pi-sec" data-pi-sec="checks"><h4>${T('CI gates that cover it','Các CI gate bao phủ')}</h4>${checksTable(M,R)}</section>`;
+    const tests=`<section class="pi-sec" data-pi-sec="tests"><h4>${T('Tests','Test')}</h4><ol class="pi-items">${testItems(M).join('')}</ol></section>`;
+    const start=`<details class="rd-fold pi-sec"><summary>${T('Start from any failure (dev red, top signatures)','Bắt đầu từ một lỗi bất kỳ (dev đỏ, signature hàng đầu)')}</summary>${startHtml()}</details>`;
+    return (hot?fail:'')+`<div data-pi-slot="verdict"></div>`+checks+tests+(hot?'':fail)+start;}
+  function riskHtml(M,R){const cnt=R.map(lensCount);
+    return `<div class="rd-seg pi-lenses" role="group" aria-label="${T('Risk lens','Góc nhìn rủi ro')}">${VIEWS.map((v,i)=>`<button type="button" data-pi-v="${i+1}" aria-pressed="${view===i+1}" aria-controls="piLens${i+1}">${esc(L(v))} <span class="n">${cnt[i]||0}</span></button>`).join('')}</div>`+viewHtml(M,view,R[view-1]);}
+  function specCount(n){if(!window.PIKB)return {n:0,props:0};const ds=PIKB.docsFor(n);return {n:ds.filter(x=>x[1]).length,props:ds.reduce((s,x)=>s+(x[1]?x[1].proposals.length:0),0)};}
   function render(){const k=cur;if(!k)return;
     let h='';
-    if(k.startsWith('doc:')) h=`<div class="pi-hd"><div class="pi-row"><span class="pi-why" style="flex:1">${T('Knowledge base · RFC / FRS','Knowledge base · RFC / FRS')}</span><button type="button" class="pi-x" data-pi-close aria-label="${T('Close','Đóng')}">✕</button></div><div class="pi-bar"></div></div><div class="pi-body" id="piBody">${window.PIKB?PIKB.docHtml(k.slice(4)):''}</div>`;
-    else if(k.startsWith('bug:')) h=`<div class="pi-hd"><div class="pi-row"><span class="pi-why" style="flex:1">${T('Backward · failure → PR, commit, feature, logic','Ngược · lỗi → PR, commit, feature, logic')}</span><button type="button" class="pi-x" data-pi-close aria-label="${T('Close','Đóng')}">✕</button></div></div><div class="pi-body">${bugHtml(k.slice(4))}${startHtml()}${srcHtml()}</div>`;
-    else if(k.startsWith('reg:')) h=`<div class="pi-hd"><div class="pi-row"><span class="pi-why" style="flex:1">${T('Backward · dev regression → PR, commit, feature, logic','Ngược · regression dev → PR, commit, feature, logic')}</span><button type="button" class="pi-x" data-pi-close aria-label="${T('Close','Đóng')}">✕</button></div></div><div class="pi-body">${regHtml(+k.slice(4))}${startHtml()}${srcHtml()}</div>`;
-    else{const n=k.slice(3),M=model(n),p=M.p||{};
-      const rv=p.rv?`<span>${T('queue','hàng đợi')}: <b title="${esc(p.rv.sub)}" data-q="${esc(p.rv.sub)}">${esc(L(QW[p.rv.sub]||[p.rv.sub,p.rv.sub]))}</b></span>`:'';
+    if(k.startsWith('doc:')) h=`<div class="pi-hd"><div class="pi-row"><span class="pi-kick" style="flex:1">${T('Knowledge base · PR brief and area guides','Knowledge base · tóm tắt PR và hướng dẫn area')}</span>${xBtn()}</div><div class="pi-bar"></div></div><div class="pi-body" id="piBody">${window.PIKB?PIKB.docHtml(k.slice(4)):''}</div>`;
+    else if(k.startsWith('bug:')) h=`<div class="pi-hd"><div class="pi-row"><span class="pi-kick" style="flex:1">${T('Backward · failure → PR, commit, feature, logic','Ngược · lỗi → PR, commit, feature, logic')}</span>${xBtn()}</div></div><div class="pi-body">${bugHtml(k.slice(4))}${startHtml()}${srcHtml()}</div>`;
+    else if(k.startsWith('reg:')) h=`<div class="pi-hd"><div class="pi-row"><span class="pi-kick" style="flex:1">${T('Backward · dev regression → PR, commit, feature, logic','Ngược · regression dev → PR, commit, feature, logic')}</span>${xBtn()}</div></div><div class="pi-body">${regHtml(+k.slice(4))}${startHtml()}${srcHtml()}</div>`;
+    else{const n=k.slice(3),M=model(n),p=M.p||{},R=VFN.map(f=>f(M)),rc=reqCount(M),sc=specCount(n),rk=R.reduce((s,r,i)=>s+lensCount(r,i),0);
       // review P0-4: "title not in snapshot" when the PR is indexed without a title; "not in the local index" only when it is absent
       const ttl=p.t?raw(p.t):`<span class="pi-why">${M.p?T('title not in snapshot','không có tiêu đề trong snapshot'):T('not in the local index','không có trong index local')}</span>`;
-      const noSt=M.p?`<span class="pi-st closed" title="${T('the PR is in the local index, but no state was recorded','PR có trong index local nhưng không ghi trạng thái')}">${T('state missing','thiếu trạng thái')}</span>`:`<span class="pi-st closed">${T('absent from the index','không có trong index')}</span>`;
-      h=`<div class="pi-hd"><div class="pi-why">${T('PR check','Kiểm tra PR')}</div><div class="pi-row"><h3 id="piTitle">#${esc(n)} ${ttl}</h3><button type="button" class="pi-x" data-pi-close aria-label="${T('Close','Đóng')}">✕</button></div>`+
-        `<div class="pi-meta">${p.st?((p.st==='open'||p.st==='draft')&&(p.rel||[]).length?`<span class="pi-st merged" title="${T('a release contains it','một release chứa nó')}">merged</span><span class="pi-why">${T(`in ${p.rel.join(', ')}; the PR snapshot of ${(D.snap_at||'?').slice(0,10)} still said ${p.st}`,`có trong ${p.rel.join(', ')}; snapshot PR ngày ${(D.snap_at||'?').slice(0,10)} vẫn ghi ${p.st}`)}</span>`:`<span class="pi-st ${esc(p.st)}" title="${T('state in the PR snapshot','trạng thái trong snapshot PR')}">${esc(p.st)}</span><span class="pi-why">${T('as of','tính đến')} ${esc((D.snap_at||'?').slice(0,10))}</span>`):noSt}${p.au?`<span>${T('author','tác giả')} ${raw(p.au)}</span>`:''}${p.sha?`<span>${code(p.sha)}</span>`:''}${(p.rel||[]).length?`<span>${T('shipped in','phát hành trong')} ${p.rel.map(r=>entA('release:'+r,raw(r))).join(' ')}</span>`:''}${(p.lab||[]).length?`<span class="obsraw">${esc(p.lab.join(', '))}</span>`:''}${rv}`+
-        `<span>${ext(`${GH}/pull/${n}`,'GitHub ↗')} ${ext(`${GH}/pull/${n}/files`,T('Files','File')+' ↗')} ${ext(`${GH}/pull/${n}/checks`,'Checks ↗')}</span></div>`+
-        `<div class="pi-bar"><div class="pi-seg" role="tablist" aria-label="${T('Direction','Chiều')}"><button type="button" role="tab" data-pi-dir="fwd" aria-selected="${dir==='fwd'}">${T('Impact of this PR','Ảnh hưởng của PR')}</button><button type="button" role="tab" data-pi-dir="back" aria-selected="${dir==='back'}">${T('Failures → cause','Lỗi → nguyên nhân')}</button></div>`+
-        (window.openPrMap?`<button type="button" class="pi-btn" data-pi-map="${esc(n)}">${T('PR map','PR map')} ↗</button>`:'')+`</div></div>`;
-      let body='';
-      if(dir==='back') body=backHtml(M);
-      else body=flowHtml(M)+`<div class="pi-seg pi-tabs" role="tablist" aria-label="${T('Views','Góc nhìn')}">${VIEWS.map((v,i)=>`<button type="button" role="tab" data-pi-v="${i+1}" aria-selected="${view===i+1}">${i+1} · ${esc(L(v))}</button>`).join('')}</div>`+viewHtml(M,view);
-      h+=`<div class="pi-body" id="piBody">${body}${srcHtml(M)}</div>`;}
+      const noSt=M.p?`<span class="rd-chip unk pi-st closed" title="${T('the PR is in the local index, but no state was recorded','PR có trong index local nhưng không ghi trạng thái')}">${T('state missing','thiếu trạng thái')}</span>`:`<span class="rd-chip unk pi-st closed">${T('absent from the index','không có trong index')}</span>`;
+      const stW={open:T('open','mở'),draft:T('draft','nháp'),merged:T('merged','đã merge'),closed:T('closed','đã đóng')};
+      const cnt={impact:'',validation:rc.known?`<span class="n${rc.fail?' fail':rc.n<rc.N?' attn':''}">${rc.n}/${rc.N}</span>`:'',risk:`<span class="n${rk?' attn':''}">${rk}</span>`,spec:`<span class="n">${sc.n}${sc.props?' · '+sc.props+' ⚑':''}</span>`};
+      h=`<div class="pi-hd"><div class="pi-row"><h3 id="piTitle">#${esc(n)} ${ttl}</h3>${xBtn()}</div>`+
+        `<div class="pi-meta">${p.st?((p.st==='open'||p.st==='draft')&&(p.rel||[]).length?`<span class="rd-chip pi-st merged" title="${T('a release contains it','một release chứa nó')}">${stW.merged}</span><span class="pi-why">${T(`in ${p.rel.join(', ')}; the PR snapshot of ${(D.snap_at||'?').slice(0,10)} still said ${p.st}`,`có trong ${p.rel.join(', ')}; snapshot PR ngày ${(D.snap_at||'?').slice(0,10)} vẫn ghi ${p.st}`)}</span>`:`<span class="rd-chip pi-st ${esc(p.st)}" title="${T('state in the PR snapshot','trạng thái trong snapshot PR')}">${esc(stW[p.st]||p.st)}</span><span>${T('as of','tính đến')} ${esc((D.snap_at||'?').slice(0,10))}</span>`):noSt}${p.au?`<span class="obsraw">${esc(p.au)}</span>`:''}${p.sha?`<span>${code(p.sha)}</span>`:''}${(p.rel||[]).length?`<span>${T('shipped in','phát hành trong')} ${p.rel.map(r=>entA('release:'+r,raw(r))).join(' ')}</span>`:''}${(p.lab||[]).length?`<span class="obsraw" title="${T('labels','nhãn')}">${esc(p.lab.join(', '))}</span>`:''}${p.rv?`<span class="pi-why" title="${esc(p.rv.sub)}" data-q="${esc(p.rv.sub)}">${T('queue','hàng đợi')}: ${esc(L(QW[p.rv.sub]||[p.rv.sub,p.rv.sub]))}</span>`:''}</div>`+
+        `<div class="pi-stand" data-pi-slot="standing"></div>`+
+        `<div class="pi-bar"><a class="pi-btn" href="${GH}/pull/${esc(n)}" target="_blank" rel="noopener">GitHub ${IC.ext}</a><a class="pi-btn" href="${GH}/pull/${esc(n)}/files" target="_blank" rel="noopener">${T('Files','File')} ${IC.ext}</a><a class="pi-btn" href="${GH}/pull/${esc(n)}/checks" target="_blank" rel="noopener">Checks ${IC.ext}</a></div>`+
+        `<div class="pi-tabs" role="tablist" aria-label="${T('PR inspector sections','Các phần của PR inspector')}">${TABS.map(([id,en,vi])=>`<button type="button" role="tab" id="piT-${id}" data-pi-tab="${id}" aria-controls="piP-${id}" aria-selected="${tab===id}"${id==='spec'?` data-kbopen="${esc(n)}"`:''}>${T(en,vi)} ${cnt[id]}</button>`).join('')}</div></div>`;
+      const pan=(id,html)=>`<section class="pi-panel" role="tabpanel" id="piP-${id}" aria-labelledby="piT-${id}" data-pi-panel="${id}"${tab===id?'':' hidden'}>${html}</section>`;
+      h+=`<div class="pi-body" id="piBody">`+pan('impact',impactHtml(M))+pan('validation',validationHtml(M,R))+pan('risk',riskHtml(M,R))+
+        pan('spec',`<div id="piSpecBody">${window.PIKB&&PIKB.panelHtml?PIKB.panelHtml(n):unk(T('the knowledge base is not loaded','knowledge base chưa được nạp'))}</div>`)+srcHtml(M)+`</div>`;}
     dr.innerHTML=h;setHash();
-    dispatchEvent(new CustomEvent('pirender',{detail:{key:cur,dir,view,focus}}));}   // phase B (pr_inspector_seq.py) adds flow animation + sequence diagrams
+    // pr_inspector_seq.py (map animation + sequence diagrams), pr_inspector_kb.py (Spec), ux_ui.py (standing line + verdict) fill the slots
+    dispatchEvent(new CustomEvent('pirender',{detail:{key:cur,dir:k.startsWith('pr:')?'fwd':dir,tab,view,focus}}));}
+  /** switch tab without re-rendering (keeps the map animation, sequence state, checkboxes) */
+  function setTab(t,o){t=TABALIAS[t]||t;if(!cur||!cur.startsWith('pr:')||!dr.querySelector('#piP-'+t))return false;tab=t;dir=t==='validation'?'back':'fwd';
+    dr.querySelectorAll('[data-pi-tab][role="tab"]').forEach(b=>b.setAttribute('aria-selected',String(b.dataset.piTab===t)));
+    dr.querySelectorAll('.pi-panel').forEach(p=>{p.hidden=p.dataset.piPanel!==t;});
+    const b=dr.querySelector('#piBody');if(b&&!(o&&o.keep))b.scrollTop=0;setHash();
+    if(t==='impact')dispatchEvent(new Event('resize'));   // the map links are measured; a hidden panel has no size
+    dispatchEvent(new CustomEvent('pitab',{detail:{key:cur,tab:t,view}}));return true;}
   function srcHtml(M){const s=M&&M.p?({patch:T('patch of the open PR (overlap_patches.json)','patch của PR mở (overlap_patches.json)'),git:T('merge commit diff from the local clone','diff của merge commit từ clone local')}[M.p.src]||T('no file list','không có danh sách file')):'';
     return `<div class="pi-src">${T('Local data only','Chỉ dữ liệu local')}: ${T('built','dựng lúc')} ${esc(D.made)} UTC · ${T('entities','entities')} ${esc(D.snap_at||'?')} · ${T('patches','patch')} ${esc((D.patches_at||'?').slice(0,16))} · ${T('clone','clone')} ${code((D.head||'?').slice(0,8))}${s?' · '+T('files from','file lấy từ')+' '+s:''}. ${T('F map is a draft (next_release.py AREA_F).','Map F là bản nháp (next_release.py AREA_F).')}</div>`;}
 
   // ---------------------------------------------------------------- open / close / events
   const WS=window.WSTACK||(window.WSTACK=(function(){const S=[];const z=()=>S.forEach((x,i)=>{x.el.style.zIndex=String(80+i);});const drop=el=>{const i=S.findIndex(x=>x.el===el);if(i>=0)S.splice(i,1);};const live=()=>{for(let i=S.length-1;i>=0;i--){if(S[i].el.isConnected&&S[i].on())return S[i];S.splice(i,1);}return null;};addEventListener('keydown',e=>{if(e.key!=='Escape'||e.defaultPrevented)return;const t=e.target;if(t&&t.closest&&t.closest('input,textarea,select'))return;const top=live();if(!top)return;e.preventDefault();e.stopImmediatePropagation();top.close();},true);return{push(el,close,on){drop(el);S.push({el,close,on:on||(()=>el.classList.contains('on'))});el.inert=false;z();},pop(el){drop(el);el.style.zIndex='';z();},top(){const t=live();return t&&t.el;},has(el){return S.some(x=>x.el===el);}};})());
-  function open(k,o){o=o||{};
-    const sm=String(k).match(/^(pr:\d+)\/(v[1-5]|back|docs)$/);   // deep link of a state: #e/pr/N/v3, /back, /docs (UX round 1)
-    if(sm){k=sm[1];if(sm[2]==='back')o.dir='back';else if(sm[2]==='docs')o.docs=true;else o.view=+sm[2].slice(1);}
+  // deep links of a state (UX round 1 + slice 3): #e/pr/N/v3 (lens 3 of Risk), /back (old "Failures → cause" = Validation),
+  // /docs (old RFC / FRS = Spec), and the tab names /impact /validation /risk /spec
+  const SUFFIX=/^(pr:\d+)\/(v[1-5]|back|docs|impact|validation|risk|spec)$/;
+  function open(k,o){o=Object.assign({},o||{});
+    const sm=String(k).match(SUFFIX);
+    if(sm){k=sm[1];if(/^v[1-5]$/.test(sm[2]))o.view=+sm[2].slice(1);else o.tab=sm[2];}
     if(/^pr:\d+$/.test(k)){}else if(/^bug:/.test(k)){if(!D.bugs[k.slice(4)])return false;}else if(/^reg:\d+$/.test(k)){if(!D.reg[+k.slice(4)])return false;}
     else if(/^doc:/.test(k)){if(!window.PIKB||!PIKB.docs[k.slice(4)])return false;}else return false;
     if(!dr.classList.contains('on'))opener=document.activeElement;
-    cur=k;dir=o.dir||(k.startsWith('pr:')?'fwd':'back');view=o.view||1;focus=o.focus||null;
+    cur=k;view=o.view&&o.view>=1&&o.view<=5?+o.view:1;focus=o.focus||null;
+    if(k.startsWith('pr:')){tab=TABALIAS[o.tab]||(o.dir==='back'?'validation':o.docs?'spec':o.view?'risk':focus?'impact':defTab(model(k.slice(3))));dir=tab==='validation'?'back':'fwd';}
+    else dir='back';
     render();dr.classList.add('on');dr.setAttribute('aria-hidden','false');WS.push(dr,close);
+    // focus the close button; its ring shows for keyboard focus only (:focus-visible), not after a mouse click
     const x=dr.querySelector('[data-pi-close]');if(x)x.focus({preventScroll:true});
-    if(focus){const f=dr.querySelector('.pi-items>li.focus');if(f)f.scrollIntoView({block:'nearest'});}
-    if(o.docs){const b=dr.querySelector('[data-kbopen]');if(b)b.click();}
-    dispatchEvent(new CustomEvent('piopen',{detail:{key:k,dir,view}}));return true;}
+    if(focus){const f=dr.querySelector('.pi-panel:not([hidden]) .pi-items>li.focus,.pi-panel:not([hidden]) .pi-chip.focus');if(f)f.scrollIntoView({block:'nearest'});}
+    else if(tab==='risk'&&o.view){const s=dr.querySelector('#piLens'+view);if(s)s.scrollIntoView({block:'nearest'});}
+    dispatchEvent(new CustomEvent('piopen',{detail:{key:k,dir,view,tab}}));return true;}
   function close(){if(!dr.classList.contains('on'))return;dr.classList.remove('on');dr.setAttribute('aria-hidden','true');WS.pop(dr);cur=null;dispatchEvent(new Event('piclose'));
     const s=window.vizNav&&vizNav.state;if(s&&/^#e\/(pr|doc)\//.test(location.hash))history.replaceState(null,'','#'+s.v+'/'+s.t);
     if(opener&&opener.isConnected&&opener.focus)opener.focus({preventScroll:true});opener=null;}
+  const tabBtn=t=>dr.querySelector(`.pi-tabs [data-pi-tab="${t}"]`);
   dr.addEventListener('click',e=>{
     if(e.target.closest('[data-pi-close]'))return close();
-    const d=e.target.closest('[data-pi-dir]');if(d){dir=d.dataset.piDir;render();return;}
-    const v=e.target.closest('[data-pi-v]');if(v){view=+v.dataset.piV;render();dispatchEvent(new CustomEvent('piopen',{detail:{key:cur,dir,view}}));const b=dr.querySelector(`[data-pi-v="${view}"]`);if(b)b.focus();return;}
+    const t=e.target.closest('[data-pi-tab]');if(t){const inRow=!!t.closest('.pi-tabs');if(setTab(t.dataset.piTab,{keep:inRow})&&!inRow){const b=tabBtn(tab);if(b)b.focus({preventScroll:true});}return;}
+    const d=e.target.closest('[data-pi-dir]');if(d){setTab(d.dataset.piDir==='back'?'validation':'impact');return;}   // old direction buttons (none left in the drawer)
+    const v=e.target.closest('[data-pi-v]');if(v){view=+v.dataset.piV;tab='risk';dir='fwd';render();dispatchEvent(new CustomEvent('piopen',{detail:{key:cur,dir,view,tab}}));const b=dr.querySelector(`[data-pi-v="${view}"]`);if(b)b.focus();return;}
     const m=e.target.closest('[data-pi-map]');if(m&&window.openPrMap){openPrMap(m.dataset.piMap);return;}
     if(e.target.closest('[data-goto]'))close();
   });
+  // WAI-ARIA tabs: arrows / Home / End move between the four tabs (automatic activation)
+  dr.addEventListener('keydown',e=>{const b=e.target.closest&&e.target.closest('.pi-tabs [role="tab"]');if(!b)return;
+    const ids=TABS.map(x=>x[0]);let i=ids.indexOf(b.dataset.piTab);
+    if(e.key==='ArrowRight')i=(i+1)%ids.length;else if(e.key==='ArrowLeft')i=(i+ids.length-1)%ids.length;else if(e.key==='Home')i=0;else if(e.key==='End')i=ids.length-1;else return;
+    e.preventDefault();setTab(ids[i]);const n=tabBtn(ids[i]);if(n)n.focus();});
   // any [data-pi] anywhere; a feature chip in a row that names exactly one PR opens that PR focused on the feature (PR.feature)
   window.addEventListener('click',e=>{   // window capture: runs before the entity card's document handler
     if(e.ctrlKey||e.metaKey||e.shiftKey||e.button)return;
     const a=e.target.closest&&e.target.closest('[data-pi]');
-    if(a){e.preventDefault();e.stopPropagation();open(a.dataset.pi,{view:+a.dataset.piView||undefined,dir:a.dataset.piDir});return;}
+    if(a){e.preventDefault();e.stopPropagation();open(a.dataset.pi,{view:+a.dataset.piView||undefined,dir:a.dataset.piDir,tab:a.dataset.piTab});return;}
     if(e.target.closest&&e.target.closest('#piDrawer,#entDrawer,.ent-drawer,#pmOv'))return;
     const f=e.target.closest&&e.target.closest('[data-ent^="feature:"]');if(!f)return;
     const row=f.closest('tr,li,.tdy-row');if(!row)return;
     const ps=[...new Set([...row.querySelectorAll('[data-ent^="pr:"]')].map(x=>x.dataset.ent))];
-    if(ps.length===1){e.preventDefault();e.stopPropagation();open(ps[0],{view:1,focus:f.dataset.ent.slice(8)});}
+    if(ps.length===1){e.preventDefault();e.stopPropagation();open(ps[0],{tab:'impact',focus:f.dataset.ent.slice(8)});}
   },true);
   document.addEventListener('keydown',e=>{if(e.key==='Escape'&&dr.classList.contains('on')&&WS.top()===dr)close();});   // fallback; WSTACK closes the top window first
   addEventListener('langchange',()=>{if(cur)render();});
-  window.piOpen=open;window.piClose=close;window.PI={open,close,model,data:D,views:VIEWS,stateNorm,stateWord,gstates,gkey:GKEY,queueWord:q=>L(QW[q]||[q,q]),levelWord:l=>L(LV[l]||[l,l])};
+  window.piOpen=open;window.piClose=close;window.PI={open,close,model,data:D,views:VIEWS,tabs:TABS,tab:setTab,state:()=>({key:cur,tab,view,dir}),reqCount,stChip,ic:IC,
+    stateNorm,stateWord,gstates,gkey:GKEY,queueWord:q=>L(QW[q]||[q,q]),levelWord:l=>L(LV[l]||[l,l])};
   // a shared #e/pr/N link: the entity card may have opened before this script; the Inspector is the PR view now
-  window.PI.check=(M,i)=>VFN[i-1](M).C;   // checklist of a view (UX: "check first" in the merge verdict)
-  {const m=location.hash.match(/^#e\/(pr\/\d+(?:\/(?:v[1-5]|back|docs))?|doc\/.+)$/);if(m){if(window.closeEntity)closeEntity();setTimeout(()=>open(m[1].replace('/',':')),0);}}
+  window.PI.check=(M,i)=>VFN[i-1](M).C;   // checklist of a lens (UX: "check first" in the merge verdict)
+  {const m=location.hash.match(/^#e\/(pr\/\d+(?:\/(?:v[1-5]|back|docs|impact|validation|risk|spec))?|doc\/.+)$/);if(m){if(window.closeEntity)closeEntity();setTimeout(()=>open(m[1].replace('/',':')),0);}}
 })();
 </script>
 <!-- PI:JS:END -->

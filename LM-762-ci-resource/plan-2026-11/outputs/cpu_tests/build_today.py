@@ -266,28 +266,22 @@ def build():
                  history_from=at(g.get("history_from")))
 
     # ---------------------------------------------------------- Go / No-Go for the next RC + rollback target ($GOOD)
+    # ONE verdict: release_gate.py computes it once (model.overview -> release_desk.json overview.gate). This tab only renders it;
+    # it never decides on its own (review 2026-11-27 P1-8). A gate that is missing is not a GO: fail closed.
     gate = None
     if desk:
+        og = (desk.get("overview") or {}).get("gate")
+        if not og:
+            og = dict(verdict="unknown", reasons=[dict(kind="recheck", n=1, items=["overview.gate"], goto="obs/today", ev=None,
+                                                      en="release gate not computed (re-run export_page_data.py)",
+                                                      vi="chưa tính release gate (chạy lại export_page_data.py)")],
+                      known=[], unknown=[], dev=[], counts=dict(hard=0, soft=0, known=0, unknown=0), stale_days=None,
+                      summary=[dict(en="CANNOT TELL: the release gate was not computed", vi="CHƯA BIẾT: chưa tính release gate", href=None)] * 3)
         lt = (desk.get("releases") or {}).get(desk.get("latest")) or {}
-        pub_err = sorted({j["name"] for r in lt.get("runs") or [] for j in r.get("failed_jobs") or []})
-        reasons = [
-            dict(kind="publish", n=len(pub_err), en=f"publish.yml errors on {desk.get('latest')}", vi=f"lỗi publish.yml trên {desk.get('latest')}",
-                 items=pub_err, goto="obs/release"),
-            dict(kind="artifact", n=len(lt.get("missing") or []), en=f"artifacts missing or wrong on {desk.get('latest')}",
-                 vi=f"artifact thiếu hoặc sai trên {desk.get('latest')}", items=[m["label"] for m in lt.get("missing") or []], goto="obs/release"),
-            dict(kind="dev_red", n=len(known_red) + vcount_pre(rows, "triage"), en="dev gate pipelines red", vi="pipeline gate trên dev đang đỏ",
-                 items=[k["slug"] for k in known_red], goto="obs/today"),
-            dict(kind="block", n=vcount_pre(rows, "block"), en="release-blocking bugs without a merged fix", vi="bug chặn release chưa có bản sửa",
-                 items=[r["label"] for r in rows if r["verb"] == "block"], goto="obs/today"),
-            dict(kind="carry", n=len(carry), en="carry-over blockers open", vi="blocker mang từ bản trước còn mở", items=[r["id"] for r in carry], goto="obs/coming"),
-            dict(kind="decide", n=len(decide_open), en="release decisions open", vi="quyết định release còn mở", items=decide_open,
-                 hinted=[d for d in decide_open if d in (desk.get("hints") or {})], goto="obs/coming"),
-        ]
-        hard = sum(r["n"] for r in reasons if r["kind"] in ("publish", "artifact", "dev_red", "block"))
-        soft = sum(r["n"] for r in reasons if r["kind"] in ("carry", "decide"))
         st = (desk.get("releases") or {}).get(desk.get("stable")) or {}
-        gate = dict(next_rc=desk.get("next_rc") or nxt, latest=desk.get("latest"), stable=desk.get("stable"),
-                    verdict="no_go" if hard else ("go_with_items" if soft else "go"), reasons=reasons,
+        gate = dict(next_rc=og.get("next_rc") or desk.get("next_rc") or nxt, latest=desk.get("latest"), stable=desk.get("stable"),
+                    verdict=og["verdict"], reasons=og["reasons"], known=og["known"], unknown=og["unknown"], dev=og["dev"],
+                    counts=og["counts"], summary=og["summary"], stale_days=og.get("stale_days"),
                     latest_art=[lt.get("n_ok"), lt.get("n_expected")], stable_art=[st.get("n_ok"), st.get("n_expected")],
                     stable_missing=[m["label"] for m in st.get("missing") or []], good=desk.get("good"), core=desk.get("core"),
                     hints=desk.get("hints") or {}, sources=desk.get("sources") or [], checked=src_at.get("registries"))
@@ -333,7 +327,7 @@ HTML = r"""
   <div id="tdyBody"></div>
 </section>
 <section class="card" data-view="obs" data-tab="release" id="relVerdict">
-  <div class="head"><h2 id="relH">1 · Verdict per release</h2><p class="sub" id="relSub"></p></div>
+  <div class="head"><h2 id="relH">Verdict per release</h2><p class="sub" id="relSub"></p></div>
   <div id="relBody"></div>
 </section>
 <section class="card" data-view="obs" data-tab="overlap" id="ovReady">
@@ -359,33 +353,40 @@ CSS = r"""
 .tdy-row{display:grid;grid-template-columns:170px minmax(0,1.6fr) minmax(0,1.3fr) max-content;gap:4px 14px;align-items:baseline;padding:8px 4px;border-bottom:1px solid var(--border)}
 .tdy-row.hd{font-size:10.5px;font-weight:700;letter-spacing:.05em;text-transform:uppercase;color:var(--text-muted);padding-top:6px;padding-bottom:6px}
 .tdy-obj{min-width:0;display:flex;gap:8px;align-items:baseline}
-#todaySec .tdy-row.hd,#todaySec .tdy-row.pr .tdy-obj .t{display:none}
+#todaySec .tdy-row.hd{display:none}
 .tdy-obj .t{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--text-secondary)}
 .tdy-obj .id{font-weight:650;white-space:nowrap}
 .tdy-why{color:var(--text-primary)}
-.tdy-ev{font-weight:600;color:var(--series-1);white-space:nowrap}
+.tdy-ev{font-weight:600;color:var(--accent-text);white-space:nowrap}
 .tdy-v{display:inline-flex;align-items:center;gap:6px;font-size:11px;font-weight:750;letter-spacing:.03em;padding:2px 8px;border-radius:6px;border:1.5px solid var(--border);color:var(--text-primary);white-space:nowrap;cursor:help;margin:0 4px 2px 0;background:var(--surface-1)}
 .tdy-v::before{content:"";width:7px;height:7px;border-radius:50%;background:var(--text-muted);flex:none}
 .tdy-v.t-act{border-color:var(--critical)}.tdy-v.t-act::before{background:var(--critical)}
 .tdy-v.t-do{border-color:var(--warning)}.tdy-v.t-do::before{background:var(--warning)}
 .tdy-v.t-ok{border-color:var(--good)}.tdy-v.t-ok::before{background:var(--good)}
 .tdy-v.agent{border-style:dashed}
-.tdy-v:focus-visible{outline:2px solid var(--series-1);outline-offset:1px}
-.tdy-more{all:unset;cursor:pointer;margin:10px 4px 0;font-size:12.5px;font-weight:600;color:var(--series-1)}
+.tdy-v:focus-visible{outline:2px solid var(--focus);outline-offset:1px}
+.tdy-more{all:unset;cursor:pointer;margin:10px 4px 0;font-size:12.5px;font-weight:600;color:var(--accent-text)}
 .tdy-more:hover{text-decoration:underline}
-.tdy-more:focus-visible{outline:2px solid var(--series-1)}
+.tdy-more:focus-visible{outline:2px solid var(--focus)}
 .tdy-empty{padding:18px 4px;color:var(--text-secondary)}
 .tdy-foot{margin-top:16px;display:flex;flex-direction:column;gap:6px;font-size:12.5px;color:var(--text-secondary)}
-.tdy-foot button{all:unset;cursor:pointer;color:var(--series-1);font-weight:600}
+.tdy-foot button{all:unset;cursor:pointer;color:var(--accent-text);font-weight:600}
 .tdy-foot button:hover{text-decoration:underline}
-.tdy-foot button:focus-visible{outline:2px solid var(--series-1)}
+.tdy-foot button:focus-visible{outline:2px solid var(--focus)}
 .tdy-rules{margin-top:14px;border:1px solid var(--border);border-radius:8px;padding:0 12px}
 .tdy-rules>summary{cursor:pointer;padding:8px 0;font-weight:650;font-size:12.5px;color:var(--text-secondary)}
 .tdy-rules dl{display:grid;grid-template-columns:max-content 1fr;gap:6px 12px;margin:4px 0 12px;font-size:12.5px}
 .tdy-rules dd{margin:0;color:var(--text-secondary)}
 .tdy-tip{position:fixed;z-index:90;max-width:340px;padding:7px 10px;border-radius:8px;background:var(--surface-2);color:var(--text-primary);border:1px solid var(--border);box-shadow:0 6px 18px rgba(0,0,0,.18);font-size:12px;line-height:1.4;pointer-events:none;display:none}
-.rel-row{display:grid;grid-template-columns:110px 210px minmax(0,1.6fr) minmax(0,1fr) max-content;gap:4px 14px;align-items:baseline;padding:8px 4px;border-bottom:1px solid var(--border)}
-.rel-row.hd{font-size:10.5px;font-weight:700;letter-spacing:.05em;text-transform:uppercase;color:var(--text-muted);padding:6px 4px}
+/* v2 (REDESIGN_SPEC.md 3.9 / 5.2): Releases verdict = one .rd-table; chips with the .rd-chip metrics; quiet links */
+.rel-feats{list-style:none;margin:0;padding:0;display:flex;flex-wrap:wrap;align-items:baseline}
+.rel-t td.rel-tag{width:120px;white-space:nowrap}.rel-t td.rel-tag a,.rel-t td.rel-tag b{font:600 var(--fs-code)/20px var(--mono)}
+.rel-t td.rel-v{width:300px}
+.rel-reg{margin-top:4px;color:var(--text-3);font-size:var(--fs-label);line-height:var(--lh-label)}
+.viz-root .rel-t .tdy-v,.viz-root #relVerdict .mx .tdy-v{height:20px;padding:0 8px!important;font:500 var(--fs-label)/20px var(--font)!important;letter-spacing:0!important;margin:0 6px 0 0;cursor:help;white-space:nowrap}
+.viz-root .rel-t .tdy-v::before,.viz-root #relVerdict .mx .tdy-v::before{display:none!important}
+#relVerdict .rel-feat a,#relVerdict .rel-t td.rel-tag a,#relVerdict .rel-t td a[data-ent]{color:var(--text-1)!important;text-decoration:none!important}
+#relVerdict .rel-feat a:hover,#relVerdict .rel-t td a[data-ent]:hover{color:var(--accent-text)!important;text-decoration:underline!important}
 .rel-feat{display:inline-flex;align-items:center;gap:4px;margin:0 10px 2px 0;white-space:nowrap}
 .rel-feat i{width:7px;height:7px;border-radius:50%;background:var(--text-muted)}.rel-feat i.green{background:var(--good)}.rel-feat i.red{background:var(--critical)}
 .rel-feat small,.rel-meta{color:var(--text-muted);font-size:11.5px}
@@ -396,13 +397,13 @@ CSS = r"""
 .gng ul{margin:6px 0 0;padding-left:18px;font-size:12.5px;line-height:1.55;color:var(--text-primary)}
 .gng-cell{border-left:1px solid var(--border);padding-left:10px;min-width:0}
 .gng-foot{grid-column:1/-1;font-size:11.5px;color:var(--text-muted)}
-.gng-go{all:unset;cursor:pointer;color:var(--series-1);font-weight:700;padding:0 4px}
-.gng-go:focus-visible,.tdy-copy:focus-visible{outline:2px solid var(--series-1)}
+.gng-go{all:unset;cursor:pointer;color:var(--accent-text);font-weight:700;padding:0 4px}
+.gng-go:focus-visible,.tdy-copy:focus-visible{outline:2px solid var(--focus)}
 .tdy-hint{font-size:11.5px;color:var(--warning);font-weight:600}
 .tdy-stale{display:inline-block;font-size:10.5px;font-weight:700;padding:0 6px;border-radius:5px;border:1px dashed var(--warning);color:var(--warning);white-space:nowrap;margin-left:4px}
 .tdy-err{display:block;margin-top:3px;font-family:ui-monospace,Consolas,monospace;font-size:11.5px;color:var(--critical);overflow-wrap:anywhere}
 .tdy-old{color:var(--warning);font-weight:600}
-.tdy-src{margin-top:4px;font-size:11.5px}.tdy-src>summary{cursor:pointer;color:var(--series-1)}
+.tdy-src{margin-top:4px;font-size:11.5px}.tdy-src>summary{cursor:pointer;color:var(--accent-text)}
 .tdy-ready{margin-top:12px;border:1px solid var(--border);border-radius:8px;padding:0 12px}
 .tdy-ready>summary{cursor:pointer;padding:8px 0;font-size:12.5px;color:var(--text-primary)}
 .tdy-rtab{width:100%;border-collapse:collapse;font-size:12.5px}
@@ -410,14 +411,24 @@ CSS = r"""
 .tdy-rtab td{padding:5px 6px;border-bottom:1px solid var(--border);vertical-align:top}
 .tdy-rt{max-width:420px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .tdy-rtab.mx td:not(:first-child),.tdy-rtab.mx th:not(:first-child){text-align:center}
-.tdy-copy{all:unset;cursor:pointer;font-size:11.5px;font-weight:600;color:var(--series-1);white-space:nowrap}
+.tdy-copy{all:unset;cursor:pointer;font-size:11.5px;font-weight:600;color:var(--accent-text);white-space:nowrap}
 .mx-h{margin:18px 0 2px;font-size:14px}
 .tdy-scroll{overflow-x:auto;max-width:100%;-webkit-overflow-scrolling:touch}
 @media (max-width:900px){.gng{grid-template-columns:repeat(2,minmax(0,1fr))}.gng-main{grid-column:1/-1}.gng-cell{border-left:0;padding-left:0;border-top:1px solid var(--border);padding-top:6px}}
 @media (max-width:520px){.gng{grid-template-columns:1fr}.tdy-rt{max-width:180px}}
-@media (max-width:900px){.rel-row{grid-template-columns:auto minmax(0,1fr)}.rel-row.hd{display:none}.rel-row>:nth-child(n+3){grid-column:1/-1}}
+@media (max-width:767px){.rel-t td.rel-tag,.rel-t td.rel-v{width:auto}.rel-t td.rel-v{grid-column:1/-1}}
 @media (max-width:900px){.tdy-tiles{grid-template-columns:repeat(2,minmax(0,1fr))}}
-@media (max-width:700px){.tdy-row{grid-template-columns:auto minmax(0,1fr)}.tdy-row.hd{display:none}.tdy-why,.tdy-ev{grid-column:1/-1}.tdy-why{padding-left:2px}}
+@media (max-width:700px){.tdy-row{grid-template-columns:auto minmax(0,1fr)}.tdy-row.hd{display:none}.tdy-why,.tdy-ev{grid-column:1/-1}.tdy-why{padding-left:2px}
+  .tdy-obj{flex-wrap:wrap;row-gap:2px}.tdy-obj .t{flex:1 1 100%;white-space:normal;overflow-wrap:anywhere}}   /* v2: id and title never overlap at 375 px */
+/* v2 inbox (REDESIGN_SPEC.md 5.1): a real table; rows keep class tdy-row / tdy-obj / tdy-why for the checks that read them */
+.tdy-seg{margin:0 0 12px}
+@media (min-width:768px){.tdy-table tr.tdy-row{display:table-row;padding:0;border:0}.tdy-table td.tdy-obj{display:table-cell}
+  .tdy-table td.act{width:1%;white-space:nowrap}
+  .tdy-table td.tdy-obj{width:40%;max-width:0}.tdy-table .tdy-obj .id{font-weight:600;margin-right:6px;white-space:nowrap}
+  .tdy-table .tdy-obj .t{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--text-2);margin-top:2px}}
+.tdy-table .tdy-err{display:block;margin-top:2px;font:var(--fs-code)/var(--lh-code) var(--mono);color:var(--text-2)!important}
+.tdy-list{border-top:0}
+@media (max-width:767px){.tdy-table .tdy-obj,.tdy-table .tdy-obj .id,.tdy-table .tdy-obj .t{min-width:0;white-space:normal;overflow-wrap:anywhere}}
 /* TODAY:CSS:END */
 """
 
@@ -437,6 +448,16 @@ JS = r"""
     const tip=(by==='agent'?'✦ Trace Agent · ':T('Rule · ','Luật · '))+(rule?L(rule):'');
     return `<span class="tdy-v t-${v[2]}${by==='agent'?' agent':''}" data-verb="${esc(verb)}" tabindex="0" data-rule="${esc(tip)}">${by==='agent'?'✦ ':''}${esc((s=>s.charAt(0)+s.slice(1).toLowerCase())(String(T(v[0],v[1]))))}</span>`;};   // round 3: sentence case
   window.TODAY.chip=chip;
+  // v2 (REDESIGN_SPEC.md 3.6): in the inbox a verb is an ACTION, not a state - neutral tag, urgency by a priority square
+  // (0 = blocks the rc, 1 = today, 2 = when you can), never by green / amber. The rule sentence stays the tooltip.
+  const PRI={act:0,do:1};
+  const vlab=verb=>{const v=D.verbs[verb]||[verb,verb];return (s=>s.charAt(0)+s.slice(1).toLowerCase())(String(T(v[0],v[1])));};
+  const act=(verb,by)=>{const v=D.verbs[verb]||[verb,verb,'info'],rule=D.rules[verb];
+    const tip=(by==='agent'?'✦ Trace Agent · ':T('Rule · ','Luật · '))+(rule?L(rule):'');
+    return `<span class="tdy-v rd-act${by==='agent'?' agent':''}" data-verb="${esc(verb)}" data-p="${PRI[v[2]]!=null?PRI[v[2]]:2}" tabindex="0" data-rule="${esc(tip)}"><i class="p" aria-hidden="true"></i>${esc(vlab(verb))}</span>`;};
+  // evidence is labelled by what it is (Run, Build, Checks, Job, PR), quietly, never louder than the fact
+  const evLab=s=>{const x=String(s||'');return /check/i.test(x)?'Checks':/build/i.test(x)?'Build':/\brun\b/i.test(x)?'Run':/\bjob\b/i.test(x)?'Job':/\bPR\b/.test(x)?'PR':x;};
+  let filt=null;
   const taChip=t=>t?`<span class="tdy-v agent" tabindex="0" data-rule="${esc('✦ Trace Agent · '+(t.tag||'')+' · '+(t.impact||''))}">✦ ${esc(t.cls||'')}</span>`:'';
   const ent=(k,lab)=>k&&window.ENT?ENT.a(k,lab):`<b>${esc(lab)}</b>`;
   const ageH=()=>D.snap_at?(Date.now()-Date.parse(D.snap_at))/36e5:null;
@@ -446,12 +467,13 @@ JS = r"""
   const staleChip=s=>{const h=hOf(s);return h!=null&&h>48?`<span class="tdy-stale" title="${esc(T('Source data is older than 48 h','Dữ liệu nguồn cũ hơn 48 giờ'))}">${T('data','dữ liệu')} ${fmtAge(h)}</span>`:'';};
   // Go / No-Go for the next RC + rollback target: facts from the registries (ops-app/ops.db), read from today.json
   function strip(){const g=D.gate;if(!g)return '';
-    const V={no_go:['t-act',T('NO-GO for '+g.next_rc,'CHƯA ĐƯỢC cắt '+g.next_rc)],go_with_items:['t-do',T('GO with open items','ĐƯỢC, còn việc mở')],go:['t-ok','GO']}[g.verdict];
+    const V={no_go:['t-act',T('NO-GO for '+g.next_rc,'CHƯA ĐƯỢC cắt '+g.next_rc)],unknown:['t-do',T('CANNOT TELL for '+g.next_rc,'CHƯA BIẾT cho '+g.next_rc)],go_with_items:['t-do',T('GO with open items','ĐƯỢC, còn việc mở')],go:['t-ok','GO']}[g.verdict]||['t-do',esc(g.verdict)];
     const rs=g.reasons.filter(r=>r.n).map(r=>`<li><b>${r.n}</b> ${esc(T(r.en,r.vi))}${r.items&&r.items.length?` <span class="rel-meta obsraw">· ${esc(r.items.slice(0,4).join(', '))}${r.items.length>4?' …':''}</span>`:''}`+
       `${r.hinted&&r.hinted.length?` <span class="tdy-hint">⚑ ${esc(T(r.hinted.join(', ')+' look decided in practice',r.hinted.join(', ')+' có vẻ đã quyết trên thực tế'))}</span>`:''} <button type="button" class="gng-go" data-goto="${esc(r.goto)}">→</button></li>`).join('');
     const art=a=>a&&a[1]?`${a[0]}/${a[1]}`:'–';
     const gd=g.good;
-    return `<div class="gng"><div class="gng-main"><div class="l">${T('Next RC','RC tiếp theo')}</div><span class="tdy-v ${V[0]}" style="font-size:13px">${esc(V[1])}</span><ul>${rs||'<li>'+T('Nothing blocks.','Không có gì chặn.')+'</li>'}</ul></div>`+
+    return `<div class="gng"><div class="gng-main"><div class="l">${T('Next RC','RC tiếp theo')} <span class="tdy-hint" title="${esc(T('One verdict from release_gate.py: rules over measured data, no AI','Một verdict từ release_gate.py: luật trên dữ liệu đo được, không có AI'))}">${T('rule verdict','verdict theo luật')}</span></div><span class="tdy-v ${V[0]}" style="font-size:13px">${esc(V[1])}</span><ul>${rs||'<li>'+T('Nothing blocks.','Không có gì chặn.')+'</li>'}</ul>`+
+      (g.known&&g.known.length?`<div class="rel-meta" data-gate="known" title="${esc(g.known.map(k=>k.title||k.code).join('\n'))}">${T(g.known.length+' known issue'+(g.known.length>1?'s':'')+', not blocking: ',g.known.length+' vấn đề đã biết, không chặn: ')}<span class="obsraw">${esc(g.known.slice(0,3).map(k=>k.code).join(', '))}${g.known.length>3?' …':''}</span></div>`:'')+`</div>`+
       `<div class="gng-cell"><div class="l">${T('Latest tag','Tag mới nhất')}</div><div class="v">${ent('release:'+g.latest,g.latest)}</div><div class="s">${T('artifacts OK','artifact đạt')} <b>${art(g.latest_art)}</b></div></div>`+
       `<div class="gng-cell"><div class="l">${T('Stable (users have)','Stable (người dùng đang dùng)')}</div><div class="v">${ent('release:'+g.stable,g.stable)}</div><div class="s">${T('artifacts OK','artifact đạt')} <b>${art(g.stable_art)}</b>${g.stable_missing.length?'<br>'+T('missing','thiếu')+': <span class="obsraw">'+esc(g.stable_missing.join(', '))+'</span>':''}</div></div>`+
       `<div class="gng-cell"><div class="l">${T('Rollback target ($GOOD)','Bản rollback ($GOOD)')}</div><div class="v">${gd?`<a href="${esc(gd.url)}" target="_blank" rel="noopener">${esc(gd.tag)}</a>`:'–'}</div>`+
@@ -469,10 +491,11 @@ JS = r"""
       `<span title="${esc(T(`of ${c.merged_24h} merged in 24 h: post-merge CI green`,`trên ${c.merged_24h} PR merge trong 24 giờ: CI sau merge xanh`))}"><b>${c.done}</b> ${T('done today','xong hôm nay')}</span>`].join(' · ')+`</p>`;}
   function row(r){
     const obj=r.key?ent(r.key,r.label):`<b>${esc(r.label)}</b>`;
-    const ev=r.ev?`<a class="tdy-ev" data-ev href="${esc(r.ev)}"${/^#/.test(r.ev)?'':' target="_blank" rel="noopener"'}>${esc(L(r.evl))}${/^#/.test(r.ev)?' →':' ↗'}</a>`:'';
-    return `<div class="tdy-row${/^pr:/.test(r.key||'')?' pr':''}"><div>${chip(r.verb,r.by)}${r.by!=='agent'?taChip(r.ta):''}</div>`+
-      `<div class="tdy-obj"${/^pr:/.test(r.key||'')?` title="${esc(r.title||'')}"`:''}><span class="id">${obj}</span><span class="t${r.raw?' obsraw':''}" title="${esc(r.note||r.title||'')}">${esc(r.title||'')}</span></div>`+
-      `<div class="tdy-why">${esc(L(r.short))} ${staleChip(r.src)}${(r.errors||[]).filter(e=>e.line).map(e=>`<span class="tdy-err obsraw" title="${esc(e.job)}">${esc(e.line)}</span>`).join('')}</div><div>${ev}</div></div>`;}
+    const ev=r.ev?`<a class="tdy-ev rd-ev" data-ev href="${esc(r.ev)}"${/^#/.test(r.ev)?'':' target="_blank" rel="noopener"'} title="${esc(L(r.evl))}">${esc(evLab(L(r.evl)))}${/^#/.test(r.ev)?' →':' ↗'}</a>`:'';
+    const pr=/^pr:/.test(r.key||'');
+    return `<tr class="tdy-row${pr?' pr':''}" data-verb="${esc(r.verb)}"><td class="act">${act(r.verb,r.by)}${r.by!=='agent'&&r.ta?' '+taChip(r.ta):''}</td>`+
+      `<td class="tdy-obj"${pr?` title="${esc(r.title||'')}"`:''}><span class="id">${obj}</span><span class="t${r.raw?' obsraw':''}" title="${esc(r.note||r.title||'')}">${esc(r.title||'')}</span></td>`+
+      `<td class="tdy-why wide">${esc(L(r.short))} ${staleChip(r.src)}${(r.errors||[]).filter(e=>e.line).map(e=>`<span class="tdy-err sub code obsraw" title="${esc(e.job)}">${esc(e.line)}</span>`).join('')}</td><td class="ev">${ev}</td></tr>`;}
   function copyCmd(b){const c=b.dataset.cmd,done=()=>{b.textContent=T('copied','đã copy');setTimeout(()=>{b.textContent=T('copy cmd','copy lệnh');},1500);};
     if(navigator.clipboard)navigator.clipboard.writeText(c).then(done,()=>prompt('',c));else prompt('',c);}
   // PRs green on CPU + GPU unit whose MP suite has not run: a maintainer reviews, then adds 'full'. Not a rule verb (they are not approved).
@@ -487,13 +510,17 @@ JS = r"""
   const redLine=x=>`${ent(x.key,x.slug+' #'+x.number)} <span class="rel-meta">(${x.green_at?T('last green','xanh cuối')+' '+(x.green_url?`<a href="${esc(x.green_url)}" target="_blank" rel="noopener">#${x.green_num}</a>`:'#'+x.green_num)+' '+esc(x.green_at.slice(0,10)):T('no green build since','không có build xanh từ')+' '+esc((x.history_from||'').slice(0,10))}${x.red_builds?' · '+x.red_builds+' '+T('red builds since','build đỏ từ đó'):''})</span>`;
   function render(){
     const c=D.counts;
-    H.textContent=(document.getElementById('dkWhere')?'4 · ':'0 · ')+T('Today action inbox','Hộp việc hôm nay');
+    H.textContent=T('Action inbox','Hộp việc hôm nay');   // v2: no section numbers in visible headings
     SUB.textContent=T(`Most urgent first. Hover a chip for its rule. Snapshot ${ut(D.snap_at)}.`,`Gấp nhất ở trên. Rê chuột lên chip để xem luật. Snapshot ${ut(D.snap_at)}.`);   // round 3 (B_content #38)
-    const hd=`<div class="tdy-row hd"><div>${T('Decision','Quyết định')}</div><div>${T('Object','Đối tượng')}</div><div>${T('Why','Vì sao')}</div><div>${T('Evidence','Bằng chứng')}</div></div>`;
-    const vis=more?D.rows:D.rows.slice(0,D.visible),rest=D.rows.length-vis.length;
+    const hd=`<thead><tr><th>${T('Action','Hành động')}</th><th>${T('Item','Đối tượng')}</th><th>${T('Why','Vì sao')}</th><th class="ev"><span class="ux-sr">${T('Evidence','Bằng chứng')}</span></th></tr></thead>`;
+    const R=filt?D.rows.filter(r=>r.verb===filt):D.rows;
+    const vis=more?R:R.slice(0,D.visible),rest=R.length-vis.length;
+    const cnt={};D.rows.forEach(r=>{cnt[r.verb]=(cnt[r.verb]||0)+1;});const used=D.order.filter(v=>cnt[v]);
+    const seg=used.length>1?`<div class="rd-seg tdy-seg" role="group" aria-label="${esc(T('Filter by action','Lọc theo hành động'))}"><button type="button" data-f="" aria-pressed="${!filt}">${T('All','Tất cả')} <span class="n">${D.rows.length}</span></button>`+
+      used.map(v=>`<button type="button" data-f="${esc(v)}" aria-pressed="${filt===v}">${esc(vlab(v))} <span class="n">${cnt[v]}</span></button>`).join('')+`</div>`:'';
     // round 2 B4: built from the PR / CI snapshot; when it is old the rows may contradict the verdict banner above
     const sH=hOf(D.snap_at),stl=sH>48?`<div class="ux-stalebox" style="margin:0 0 8px"><b>${T(`Built from the snapshot of ${ut(D.snap_at)} (${fmtAge(sH)} old).`,`Dựng từ snapshot ${ut(D.snap_at)} (đã ${fmtAge(sH)}).`)}</b> ${T('Rows may be out of date: the verdict banner and the top blocker above use the current release data and win when they disagree.','Các dòng có thể đã cũ: banner verdict và top blocker phía trên dùng dữ liệu release hiện tại và được ưu tiên khi hai bên khác nhau.')}</div>`:'';
-    const list=D.rows.length?`${stl}<div class="tdy-list${sH>48?' tdy-old':''}">${hd}${vis.map(row).join('')}</div>`+(rest>0?`<button type="button" class="tdy-more" id="tdyMore">${T(`Show ${rest} more`,`Hiện thêm ${rest}`)}</button>`:''):
+    const list=D.rows.length?`${stl}${seg}<div class="tdy-list tdy-scroll${sH>48?' tdy-old':''}"><table class="rd-table rd-list tdy-table">${hd}<tbody>${vis.map(row).join('')}</tbody></table></div>`+(rest>0?`<button type="button" class="tdy-more" id="tdyMore">${T(`Show ${rest} more`,`Hiện thêm ${rest}`)}</button>`:''):
       `<div class="tdy-empty">${T('Nothing needs a decision now.','Hiện không có gì cần quyết.')}</div>`;
     const foot=`<div class="tdy-foot">`+
       (c.release_decisions.length?`<div>${T(`Release Lead decisions still open: ${c.release_decisions.join(', ')}`,`Quyết định của Release Lead còn mở: ${c.release_decisions.join(', ')}`)} · <button type="button" data-goto="obs/coming">${T('Release cockpit','Release cockpit')} →</button></div>`:'')+
@@ -507,6 +534,8 @@ JS = r"""
     const readyLine=()=>{const n=(D.ready||[]).length;return n?`<div class="tdy-foot"><div><b>${n}</b> ${T("PRs are green on CPU + GPU unit and wait for a maintainer to add 'full'","PR đã xanh CPU + GPU unit, chờ maintainer gắn 'full'")} · <button type="button" data-goto="obs/overlap">${T('Rebase risk','Rủi ro rebase')} →</button></div></div>`:'';};
     body.innerHTML=(document.getElementById('dkWhere')?'':strip())+tiles()+list+(document.getElementById('ovReady')?readyLine():readyBox())+foot+rules;
     const m=document.getElementById('tdyMore'); if(m) m.addEventListener('click',()=>{more=true;render();});
+    body.querySelectorAll('.tdy-seg [data-f]').forEach(b=>b.addEventListener('click',()=>{filt=b.dataset.f||null;more=false;render();
+      const nb=body.querySelector(`.tdy-seg [data-f="${filt||''}"]`);if(nb)nb.focus();}));
     body.querySelectorAll('.tdy-copy').forEach(b=>b.addEventListener('click',()=>copyCmd(b)));
   }
   // tooltip for [data-rule] chips anywhere on the page (Today rows and entity cards)
@@ -522,22 +551,22 @@ JS = r"""
   // Releases tab: verdict per release, decision first (PRs -> features -> blockers -> evidence)
   function renderRel(){const sec=document.getElementById('relVerdict');if(!sec||!D.releases)return;
     const first=document.querySelector('section[data-view="obs"][data-tab="release"]:not(#relVerdict)');if(first&&sec.nextElementSibling!==first)first.before(sec);
-    document.getElementById('relH').textContent='1 · '+T('Verdict per release','Kết luận từng release');
+    document.getElementById('relH').textContent=T('Verdict per release','Kết luận từng release');   // v2: no section number
     document.getElementById('relSub').textContent=T('Newest first. Verdict = rule from decisions.py (hover the chip). Features = areas changed by the PRs of the tag range; dot = their CPU tests now.',
       'Mới nhất ở trên. Kết luận = luật trong decisions.py (rê chuột lên chip). Feature = nhóm bị đổi bởi các PR trong khoảng tag; chấm = test CPU của nhóm hiện tại.');
-    const hd=`<div class="rel-row hd"><div>${T('Release','Release')}</div><div>${T('Verdict','Kết luận')}</div><div>${T('Features changed (PRs)','Feature bị đổi (số PR)')}</div><div>${T('Blockers','Blocker')}</div><div>${T('Evidence','Bằng chứng')}</div></div>`;
-    const row=r=>`<div class="rel-row"><div>${ent(r.key,r.tag)}<div class="rel-meta">${esc((r.at||'').slice(0,10))} · ${r.n_prs} PR</div></div>`+
-      `<div>${chip(r.verb,r.by)}<div class="rel-meta">${esc(L(r.short))}</div>${regLine(r.tag)}</div>`+
-      `<div>${r.feats.map(([k,c,s])=>`<span class="rel-feat"><i class="${esc(s||'')}"></i>${ent(k,k.split(':')[1])}<small>${c}</small></span>`).join('')}${r.n_feats>5?`<span class="rel-meta">+${r.n_feats-5}</span>`:''}</div>`+
-      `<div>${r.blockers.length?r.blockers.map(b=>`<div>${ent('pr:'+b.num,'#'+b.num)} <span class="rel-meta">${b.fix_pr?T('fixed by','sửa bởi')+' '+ent('pr:'+b.fix_pr,'#'+b.fix_pr):T('open','còn mở')}</span></div>`).join(''):`<span class="rel-meta">–</span>`}</div>`+
-      `<div>${r.ev?`<a class="tdy-ev" data-ev href="${esc(r.ev)}" target="_blank" rel="noopener">${esc(L(r.evl))} ↗</a>`:''}</div></div>`;
+    const hd=`<thead><tr class="rel-row hd"><th>${T('Release','Release')}</th><th>${T('Verdict','Kết luận')}</th><th>${T('Features changed (PRs)','Feature bị đổi (số PR)')}</th><th>${T('Blockers','Blocker')}</th><th class="ev">${T('Evidence','Bằng chứng')}</th></tr></thead>`;
+    const row=r=>`<tr class="rel-row"><td class="rel-tag">${ent(r.key,r.tag)}<span class="sub">${esc((r.at||'').slice(0,10))} · ${r.n_prs} PR</span></td>`+
+      `<td class="rel-v">${chip(r.verb,r.by)}<span class="sub">${esc(L(r.short))}</span>${regLine(r.tag)}</td>`+
+      `<td class="wide"><ul class="rel-feats">${r.feats.map(([k,c,s])=>`<li class="rel-feat"><i class="${esc(s||'')}"></i>${ent(k,k.split(':')[1])}<small>${c}</small></li>`).join('')}${r.n_feats>5?`<li class="rel-meta">+${r.n_feats-5}</li>`:''}</ul></td>`+
+      `<td>${r.blockers.length?r.blockers.map(b=>`<div>${ent('pr:'+b.num,'#'+b.num)} <span class="rel-meta">${b.fix_pr?T('fixed by','sửa bởi')+' '+ent('pr:'+b.fix_pr,'#'+b.fix_pr):T('open','còn mở')}</span></div>`).join(''):`<span class="rel-meta">–</span>`}</td>`+
+      `<td class="ev">${r.ev?`<a class="rd-ev" data-ev href="${esc(r.ev)}" target="_blank" rel="noopener">${esc(L(r.evl))} ↗</a>`:''}</td></tr>`;
     const nx=D.next_release;
-    document.getElementById('relBody').innerHTML=`<div class="tdy-list">${hd}${D.releases.map(row).join('')}</div>`+
+    document.getElementById('relBody').innerHTML=`<div class="tdy-scroll"><table class="rd-table rd-list rel-t">${hd}<tbody>${D.releases.map(row).join('')}</tbody></table></div>`+
       (nx&&nx.tag?`<div class="tdy-foot"><div>${T('Next','Tiếp theo')}: ${nx.key?ent(nx.key,nx.tag):esc(nx.tag)} · <button type="button" data-goto="obs/coming">${T('Next release','Release tới')} →</button></div></div>`:'')+matrixBox();}
   // Registry facts (ops-app): what users really got per tag. A red publish run does not always mean nothing shipped.
   function regLine(tag){const x=D.desk&&D.desk.releases[tag];if(!x||x.verdict==='no_data')return '';
     const cls=x.n_ok===x.n_expected?'t-ok':x.n_ok?'t-do':'t-act';
-    return `<div class="rel-meta" style="margin-top:3px"><span class="tdy-v ${cls}" data-rule="${esc(T('Checked in PyPI, GitHub Releases and Docker Hub (ops-app).','Kiểm tra trực tiếp PyPI, GitHub Releases, Docker Hub (ops-app).'))}" tabindex="0">${T('Registry','Registry')} ${x.n_ok}/${x.n_expected}</span>`+
+    return `<div class="rel-meta rel-reg"><span class="tdy-v ${cls}" data-rule="${esc(T('Checked in PyPI, GitHub Releases and Docker Hub (ops-app).','Kiểm tra trực tiếp PyPI, GitHub Releases, Docker Hub (ops-app).'))}" tabindex="0">${T('Registry','Registry')} ${x.n_ok}/${x.n_expected}</span>`+
       `${x.missing.length?`<span class="obsraw">`+esc(T('missing: ','thiếu: ')+x.missing.map(m=>m.label+(m.detail&&!/^(no tag|not on PyPI)$/.test(m.detail)?' ('+m.detail+')':'')).join(', '))+'</span>':''}</div>`;}
   function matrixBox(){const M=D.desk;if(!M||!M.focus.length)return '';
     const tags=M.focus.filter(t=>M.matrix[t]);const codes=M.matrix[tags[0]].map(r=>r.code);const by={};

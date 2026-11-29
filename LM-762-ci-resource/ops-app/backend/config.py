@@ -74,3 +74,11 @@ PYPI_PROJECTS = ["lmcache", "lmcache-cli", "lmcache-rust-raw-block-io"]
 
 # Buildkite pipelines that must be green on dev before the next RC.
 DEV_GATE_PIPELINES = ["k3-unit-tests", "k3-multiprocess-test", "k3-blend-test", "k3-comprehensive-test", "k3-correctness-test"]
+
+# Policy of release_gate.py (the one release verdict). Defaults until the release owner changes them here.
+#   A dev gate pipeline whose newest finished dev build is older than GATE_STALE_DAYS has no verdict: it is "unknown",
+#   never red and never green (review 2026-11-27 P0-1). A pipeline with no finished dev build is "no_data" (P0-2).
+#   Either one stops the verdict from being GO: the page says it cannot tell.
+GATE_STALE_DAYS = 7
+# Required status checks on dev that are Buildkite pipelines (branch protection, report_model.REQUIRED_CHECKS).
+REQUIRED_DEV_PIPELINES = ["k3-unit-tests", "k3-multiprocess-test"]

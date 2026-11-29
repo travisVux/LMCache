@@ -85,7 +85,7 @@ HTML = r"""
 <!-- OBS:HTML:START -->
 <div class="obs-bar" id="obsBar" aria-live="polite"></div>
 <section class="card" data-view="obs" data-tab="release">
-  <div class="head"><h2>1A · Releases</h2>
+  <div class="head"><h2>Release train</h2>
   <p class="sub">Tags, publish.yml jobs, nightly builds.</p></div>
   <div id="obsTrain"></div>
   <div id="obsPub" style="margin-top:14px"></div>
@@ -176,16 +176,16 @@ button.theme{white-space:nowrap}
 
 a.dot{cursor:pointer}a.dot:hover{outline:2px solid var(--text-muted);outline-offset:1px}
 .bkt{display:inline-block;font-size:10.5px;font-weight:700;letter-spacing:.03em;text-transform:uppercase;padding:1px 7px;border-radius:999px;color:#fff;white-space:nowrap}
-.obs-train{display:grid;gap:10px}
-.obs-train .row{display:grid;grid-template-columns:90px 1fr;gap:10px;align-items:start;border:1px solid var(--border);border-radius:10px;padding:10px 12px;background:var(--surface-1)}
+.obs-train{display:grid;gap:0}
+.obs-train .row{display:grid;grid-template-columns:90px 1fr;gap:10px;align-items:start;padding:10px 4px;border-bottom:1px solid var(--divider)}.obs-train .row:last-child{border-bottom:0}
 .obs-train .ver{font:700 15px ui-monospace,Consolas,monospace}
 .obs-train .ver small{display:block;font:11px system-ui,sans-serif;color:var(--text-muted);margin-top:2px}
 .obs-train .chain{display:flex;flex-wrap:wrap;align-items:center;gap:6px}
 .obs-train .tg{display:flex;flex-direction:column;border:1px solid var(--border);border-radius:8px;padding:4px 9px;font-size:11.5px;min-width:74px;text-decoration:none;color:var(--text-primary);cursor:pointer}
 .obs-train .tg b{font:650 12px ui-monospace,Consolas,monospace}
 .obs-train .tg span{color:var(--text-muted)}
-.obs-train .tg.stable{border-color:var(--series-2);background:color-mix(in oklab,var(--series-2) 8%,transparent)}
-.obs-train .tg.s-fail{border-color:var(--critical)}
+.obs-train .tg.stable{background:var(--surface-2)}.obs-train .tg.stable b{color:var(--text-1)}
+.obs-train .tg.s-fail span{color:var(--bad)}
 .obs-train .arr{color:var(--text-muted)}
 .obs-train .plat{font-size:11.5px;color:var(--text-muted);margin-top:6px}
 .obs-jobs{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:6px;margin:8px 0 16px}

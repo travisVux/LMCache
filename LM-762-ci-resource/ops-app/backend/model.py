@@ -13,7 +13,9 @@ import re
 from datetime import datetime, timezone
 from pathlib import Path
 
-from config import ARTIFACT_DECISION, DEV_GATE_PIPELINES, GATING_ARTIFACTS, OLD, PLATFORM_JOB, RELEASE_DIR, REPO, WATCH_DAYS, parse_tag
+from config import (ARTIFACT_DECISION, DEV_GATE_PIPELINES, GATE_STALE_DAYS, GATING_ARTIFACTS, OLD, PLATFORM_JOB, RELEASE_DIR, REPO,
+                    REQUIRED_DEV_PIPELINES, WATCH_DAYS, parse_tag)
+import release_gate
 
 VERDICT_TEXT = {
     "shipped": ("Shipped", "Đã phát hành đủ"),
@@ -97,18 +99,29 @@ def releases(con, limit=12):
     return rs
 
 
-def dev_gates(con):
+def _dev_builds(con, slug):
+    return rows(con, """SELECT number, state, created_at, url FROM bk_build
+                        WHERE pipeline=? AND branch='dev' AND state IN ('passed','failed')
+                        ORDER BY created_at DESC LIMIT 10""", slug)
+
+
+def dev_gate_state(con, now=None):
+    """All dev gate pipelines, including those with no finished dev build: release_gate.dev_gate_rows (state red / green /
+    unknown / no_data). The one place that decides what a dev build is worth."""
+    now = now or datetime.now(timezone.utc)
+    return release_gate.dev_gate_rows({s: _dev_builds(con, s) for s in DEV_GATE_PIPELINES}, DEV_GATE_PIPELINES,
+                                      REQUIRED_DEV_PIPELINES, now, GATE_STALE_DAYS)
+
+
+def dev_gates(con, now=None):
+    """The pipelines that have a dev build, newest first (the Desk table). Each row also carries the gate state."""
     out = []
-    for slug in DEV_GATE_PIPELINES:
-        bs = rows(con, """SELECT number, state, created_at, url FROM bk_build
-                          WHERE pipeline=? AND branch='dev' AND state IN ('passed','failed')
-                          ORDER BY created_at DESC LIMIT 10""", slug)
+    for st in dev_gate_state(con, now):
+        bs = _dev_builds(con, st["slug"])
         if not bs:
             continue
-        last_pass = one(con, """SELECT created_at FROM bk_build WHERE pipeline=? AND branch='dev' AND state='passed'
-                                ORDER BY created_at DESC LIMIT 1""", slug)
-        out.append(dict(slug=slug, last=bs[0], last_pass=(last_pass or {}).get("created_at"),
-                        recent=[b["state"] for b in reversed(bs)]))
+        out.append(dict(slug=st["slug"], last=bs[0], last_pass=st["last_pass"], recent=[b["state"] for b in reversed(bs)],
+                        state=st["state"], age_d=st["age_d"], required=st["required"]))
     return out
 
 
@@ -133,7 +146,7 @@ def decision_hints(con, line, latest):
     return hints
 
 
-def blockers(con, line, latest):
+def blockers(con, line, latest, now=None):
     out = rows(con, """SELECT id, code, kind, title, status, fix_ref, evidence, opened_at, source FROM blocker
                        WHERE line=? AND status='open' AND title NOT LIKE '%found in%' ORDER BY kind, code""", line)
     if latest:
@@ -152,8 +165,9 @@ def blockers(con, line, latest):
         for b in out:
             if b["code"] == "C2" and cli and not cli["ok"]:
                 b["fact"] = f"PyPI lmcache-cli for {latest}: {cli['detail']}"
-    for g in dev_gates(con):
-        if g["last"]["state"] == "failed":
+    gates = dev_gates(con, now)
+    for g in gates:
+        if g["state"] == "red":      # fresh red only: an old red build has no verdict (release_gate: unknown)
             key = f"{line}:ci:{g['slug']}"
             if not any(b["id"] == key for b in out):
                 out.append(dict(id=key, code=g["slug"], kind="ci", title=f"dev red on {g['slug']}", status="open",
@@ -162,13 +176,13 @@ def blockers(con, line, latest):
                 if b["id"] == key:
                     b["fact"] = f"last dev build #{g['last']['number']} failed; last pass {(g['last_pass'] or '—')[:10]}"
     # ci blockers from older snapshots that are green again are no longer blockers
-    green = {g["slug"] for g in dev_gates(con) if g["last"]["state"] == "passed"}
-    out = [b for b in out if not (b["kind"] == "ci" and b["code"] in green)]
+    not_red = {g["slug"] for g in gates if g["state"] != "red"}   # green again, or too old to say: not a blocker (the gate lists it)
+    out = [b for b in out if not (b["kind"] == "ci" and b["code"] in not_red)]
     order = {"publish": 0, "artifact": 1, "ci": 2, "pr": 3, "carryover": 4}
     return sorted(out, key=lambda b: order.get(b["kind"], 9))
 
 
-def overview(con):
+def overview(con, now=None):
     rel = rows(con, "SELECT * FROM release ORDER BY sort_key DESC")
     latest = rel[0] if rel else None
     stable = next((r for r in sorted(rel, key=lambda r: r["published_at"] or "", reverse=True)
@@ -183,7 +197,7 @@ def overview(con):
     decs = rows(con, "SELECT * FROM decision WHERE line=? ORDER BY code", line)
     for d in decs:
         d["hint"] = hints.get(d["code"])
-    bl = blockers(con, line, latest["tag"] if latest else None)
+    bl = blockers(con, line, latest["tag"] if latest else None, now)
     snaps = rows(con, "SELECT source, MAX(taken_at) taken_at FROM snapshot GROUP BY source ORDER BY taken_at DESC")
     enrich_blockers(con, bl)
     bl = merge_publish_blockers(bl)
@@ -203,10 +217,12 @@ def overview(con):
             b["decided"] = dict(action=r["action"], by=r["decided_by"], at=r["decided_at"], reason=r["reason"])
             if r["action"] in ("known_issue", "accept"):
                 b.update(gating=False, policy="decided")
-    deciding = [b for b in bl if not b["stale"] and b.get("gating", True)]
-    status = "red" if any(b["kind"] in ("publish", "ci", "pr") for b in deciding) else ("amber" if deciding else "green")
-    if status == "green" and any(b["stale"] and b["kind"] in ("ci", "pr") for b in bl):
-        status = "unverified"
+    # ONE verdict (release_gate.py): the status ladder of the banner, the Today strip and the Coming checklist all derive from it
+    all_open = sorted(d["code"] for d in decs if (d.get("status") or "open") == "open")
+    next_rc = f"v{line}rc{latest['seq'] + 1}" if latest and latest["kind"] == "rc" else None
+    gate = release_gate.release_gate(bl, dev_gate_state(con, now), all_open, [d["code"] for d in decs if d["code"] in all_open and d.get("hint")],
+                                     next_rc=next_rc, latest=latest and latest["tag"], stale_days=GATE_STALE_DAYS)
+    status = gate["status"]
     # what decides first: gating and fresh, then gating but old, then known issues / waiting on a decision
     bl.sort(key=lambda b: (not b.get("gating", True), b["stale"]))
     shipped = bool(latest and stable and latest["tag"] == stable["tag"] and latest["kind"] in ("final", "post"))
@@ -222,10 +238,10 @@ def overview(con):
         policy=dict(gating=sorted(GATING_ARTIFACTS), decision=ARTIFACT_DECISION, platform=PLATFORM_JOB, watch_days=WATCH_DAYS),
         stable=stable and dict(tag=stable["tag"], at=stable["published_at"], url=stable["url"]),
         latest=latest and dict(tag=latest["tag"], at=latest["published_at"], kind=latest["kind"], url=latest["url"]),
-        line=line, phase=phase, status=status, decisions=decs, blockers=bl,
+        line=line, phase=phase, status=status, gate=gate, decisions=decs, blockers=bl,
         releases=releases(con), focus=list(dict.fromkeys(t for t in (latest and latest["tag"], stable and stable["tag"]) if t)),
         matrix={t: matrix(con, t) for t in {latest and latest["tag"], stable and stable["tag"]} if t},
-        dev_gates=dev_gates(con), weekly=weekly_badge(con), sources=snaps, verdict_text=VERDICT_TEXT)
+        dev_gates=dev_gates(con, now), weekly=weekly_badge(con), sources=snaps, verdict_text=VERDICT_TEXT)
 
 
 # ───────────── weekly full build (GitHub Actions weekly_full_build.yml; collect_weekly.py) ─────────────
