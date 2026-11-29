@@ -122,7 +122,7 @@ CURATED = [
      "In lazy mode a new request's store becomes a deferred candidate for the offload policy; nothing reaches this step's worker metadata.",
      "Ở lazy mode, store của request mới trở thành ứng viên chờ cho policy offload; không gì được đưa vào metadata của worker trong bước này.",
      "Real case 2026-11-06 (run 42175287916): AttributeError after a connector refactor; k3 #14809 passed, so it reached review ungated.",
-     "Ca thật 2026-11-06 (run 42175287916): AttributeError sau khi refactor connector; k3 #14809 vẫn pass nên lọt tới review mà không bị chặn.",
+     "Ca thật 2026-11-06 (run 42175287916): AttributeError sau khi refactor connector; k3 #14809 vẫn đạt nên lọt tới review mà không bị chặn.",
      "lmcache/integration/vllm/lmcache_mp_connector.py, lazy_offload_manager.py"],
     ["L1X", "tests/v1/test_mp_connector_kv_roles.py::test_chunked_prefill_stores_and_completion", "test_mp_connector_kv_roles.py:323",
      "Under chunked prefill only writer roles (kv_producer / kv_both) store, and they wait for real save completion.",
@@ -146,7 +146,7 @@ CURATED = [
      "The LoRA tag and cache_salt travel with every lookup request to the server.",
      "Tag LoRA và cache_salt đi kèm mọi request lookup tới server.",
      "Lookups ignore the adapter → cross-adapter hits (failed in recent PRs).",
-     "Lookup bỏ qua adapter → hit chéo giữa các adapter (đã fail ở các PR gần đây).",
+     "Lookup bỏ qua adapter → hit chéo giữa các adapter (đã lỗi ở các PR gần đây).",
      "lmcache/integration/vllm/lmcache_mp_connector.py"],
 
     # ---------------- L1G: k3-unit-tests (required, GPU) ----------------
@@ -232,7 +232,7 @@ CURATED = [
      "A load failure in the middle trims the hit to the chunks before it and frees the failed buffer.",
      "Nạp lỗi ở giữa thì cắt hit về các chunk trước đó và giải phóng buffer lỗi.",
      "A flaky L2 turns into wrong KV or leaked staging memory instead of a smaller hit.",
-     "L2 chập chờn biến thành KV sai hoặc rò bộ nhớ staging thay vì chỉ hit ít hơn.",
+     "L2 không ổn định biến thành KV sai hoặc rò bộ nhớ staging thay vì chỉ hit ít hơn.",
      "lmcache/v1/distributed/storage_controllers/prefetch_controller.py"],
     ["L1G", "tests/v1/distributed/test_prefetch_controller.py::test_locks_released_after_prefix_trim", "test_prefetch_controller.py:803",
      "After trimming to the prefix, locks on both kept and dropped chunks are released in L2.",

@@ -118,7 +118,7 @@ AREA_ROLE = {
     ),
     "build": (
         "Packaging & Repo Governance: Python wheel packaging, C++ compilation flags, linting rules, and CI gates",
-        "Đóng gói & Quản trị Repo: Cấu hình build wheel, cờ biên dịch C++, quy chuẩn linting và các cổng kiểm thử CI",
+        "Đóng gói & Quản trị Repo: Cấu hình build wheel, cờ biên dịch C++, quy chuẩn linting và các gate kiểm thử CI",
     ),
     "other": (
         "Auxiliary Utilities: Miscellaneous support helpers, test fixtures, and shared baseline utilities",

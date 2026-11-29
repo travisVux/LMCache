@@ -23,7 +23,7 @@ GATES_HTML = r"""
 <section class="card" data-view="gates" data-tab="guide">
   <div class="head"><h2>1 · Merge &amp; release gates</h2>
   <p class="sub">Every check a PR meets on dev today, grouped by what it blocks.</p></div>
-  <table class="gate" id="gJobs"><thead><tr><th>Job</th><th>Blocks</th><th>Tier</th><th>Runs on</th><th>What it runs</th><th class="r">Time</th></tr></thead><tbody></tbody></table>
+  <table class="gate rd-table rd-list" id="gJobs"><thead><tr><th>Job</th><th>Blocks</th><th>Tier</th><th>Runs on</th><th>What it runs</th><th class="r">Time</th></tr></thead><tbody></tbody></table>
 </section>
 <!-- GATES:HTML:END -->
 """
@@ -51,42 +51,44 @@ WLM_HTML = r"""
 
 CSS = r"""
 /* GATES:CSS:START */
-.gate tr.grp td{background:var(--surface-2);font-weight:700;font-size:11px;color:var(--text-secondary);letter-spacing:.04em;text-transform:uppercase;padding:6px 8px}
-.tierchip{display:inline-block;font:11px ui-monospace,Consolas,monospace;font-weight:700;padding:1px 6px;border-radius:5px;color:#fff}
-.tierchip.t-cpu{background:var(--series-3)}.tierchip.t-gpu{background:var(--series-1)}.tierchip.t-full{background:var(--series-2)}
+.gate tr.grp td{background:none;font-weight:var(--fw-semibold);font-size:var(--fs-body-sm);color:var(--text-1);padding:16px 4px 6px;border-bottom:1px solid var(--border)}
+#gJobs td small{display:block;color:var(--text-3);font-size:var(--fs-label)}
+@media (max-width:767px){#gJobs tr.grp{display:block}#gJobs tr.grp td{grid-column:1/-1}#gJobs td.r{text-align:left}}
+.tierchip{display:inline-flex;align-items:center;height:20px;box-sizing:border-box;font:var(--fw-medium) var(--fs-label)/1 var(--mono);padding:0 6px;border-radius:var(--r-xs);color:var(--text-2);border:1px solid var(--border-strong);background:transparent;white-space:nowrap}
+
 /* planned (P8) tier = hollow + dashed in its own colour; applied tier = solid. "?" suffix = only when the sub-path matches */
-.tierchip.plan{background:transparent;color:var(--text-primary);border:1.5px dashed var(--series-3);padding:0 5px}
-.tierchip.plan.t-gpu{border-color:var(--series-1)}.tierchip.plan.t-full{border-color:var(--series-2)}
+.tierchip.plan{border-style:dashed;color:var(--text-3)}
+
 .stepcol.planned .step{background:transparent!important;border:2px dashed var(--c);border-bottom:none}
 .stepcol.planned .steplab{opacity:.8}
-.planpill{display:inline-block;margin-top:3px;font-size:10px;font-weight:700;letter-spacing:.03em;text-transform:uppercase;padding:0 6px;border-radius:999px;border:1px dashed var(--text-muted);color:var(--text-secondary)}
-.gloss tr.grp td{background:var(--surface-2);font-weight:700;font-size:11px;color:var(--text-secondary);letter-spacing:.04em;text-transform:uppercase;padding:6px 8px}
+.planpill{display:inline-block;margin-top:3px;font-size:var(--fs-label);font-weight:var(--fw-medium);padding:0 6px;border-radius:var(--r-xs);border:1px dashed var(--border-strong);color:var(--text-3)}
+.gloss tr.grp td{background:none;font-weight:var(--fw-semibold);font-size:var(--fs-body-sm);color:var(--text-1);padding:16px 8px 6px}
 .gloss tr.planned td{color:var(--text-secondary)}
 .matrix th.plan{border-bottom:2px dashed var(--text-muted);color:var(--text-muted);font-style:italic}
 .matrix td.plan{background:repeating-linear-gradient(135deg,transparent 0 6px,color-mix(in oklab,var(--text-muted) 9%,transparent) 6px 8px)}
 .matrix td.plan .dot{opacity:.55}
 .legend .hatch{display:inline-block;width:14px;height:12px;border:1px dashed var(--text-muted);vertical-align:middle;margin-right:4px;background:repeating-linear-gradient(135deg,transparent 0 3px,color-mix(in oklab,var(--text-muted) 25%,transparent) 3px 5px)}
 .imp{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-top:6px}
-.imp .box{border:1px solid var(--border);border-radius:10px;padding:10px 12px;font-size:12.5px;background:var(--surface-1)}
-.imp .box h4{margin:0 0 6px;font-size:11px;color:var(--text-secondary);text-transform:uppercase;letter-spacing:.04em}
+.imp .box{border:1px solid var(--border);border-radius:var(--r-box);padding:10px 12px;font-size:var(--fs-body-sm);background:var(--surface-1)}
+.imp .box h4{margin:0 0 6px;font-size:var(--fs-label);font-weight:var(--fw-semibold);color:var(--text-3)}
 .imp .box .chips{display:flex;flex-wrap:wrap;gap:4px}
 .imp .box ul{margin:0;padding-left:16px}
-.imp a,.impline a,.xlink{color:var(--series-1);cursor:pointer;text-decoration:none}
+.imp a,.impline a,.xlink{color:var(--accent-text);cursor:pointer;text-decoration:none}
 .imp a:hover,.impline a:hover,.xlink:hover{text-decoration:underline}
-.impline{margin-top:10px;font-size:12px;display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.impline{margin-top:10px;font-size:var(--fs-label);display:flex;flex-wrap:wrap;gap:6px;align-items:center}
 .impline b{color:var(--text-secondary);font-weight:650}
-.wlm th,.wlm td{padding:6px 8px;border-bottom:1px solid var(--grid);font-size:12px;text-align:left;vertical-align:top}
-.wlm th{color:var(--text-secondary);font-weight:600;font-size:11.5px}
-.wlm td.n{font:12px ui-monospace,Consolas,monospace;font-weight:600;white-space:nowrap}
+.wlm th,.wlm td{padding:6px 8px;border-bottom:1px solid var(--grid);font-size:var(--fs-label);text-align:left;vertical-align:top}
+.wlm th{color:var(--text-secondary);font-weight:600;font-size:var(--fs-label)}
+.wlm td.n{font:var(--fs-label) var(--mono);font-weight:600;white-space:nowrap}
 .wlm td.r{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
 .wlm td.only{color:var(--text-primary);font-weight:600}
 .wlm td.cov{color:var(--text-secondary)}
-.ffc .sd,.imp .sd{margin-top:4px;color:var(--text-muted);font-size:11.5px}
-.imp .warn{margin-top:4px;color:var(--warning);font-size:12px;font-weight:600}
+.ffc .sd,.imp .sd{margin-top:4px;color:var(--text-muted);font-size:var(--fs-label)}
+.imp .warn{margin-top:4px;color:var(--warning);font-size:var(--fs-label);font-weight:600}
 .gloss .pill{white-space:normal;display:inline-block;max-width:220px}
 @media (max-width:700px){table.gloss{display:block;overflow-x:auto;max-width:100%}}
 .gloss td:nth-child(5) code{white-space:normal;word-break:break-word}
-.sdesc .sd{margin-top:3px;color:var(--text-muted);font-size:11.5px}
+.sdesc .sd{margin-top:3px;color:var(--text-muted);font-size:var(--fs-label)}
 @media (max-width:980px){.imp{grid-template-columns:1fr 1fr}}
 /* GATES:CSS:END */
 """
@@ -104,7 +106,7 @@ JS = r"""
   const TN=Object.fromEntries(GD.tiers.map(t=>[t.id,t]));
   const PL=id=>TN[id].status==='planned';
   const chip=(id,cond)=>el('span',{class:'tierchip t-'+TN[id].color+(PL(id)?' plan':''),title:TN[id].name+(PL(id)?' · planned (P8)':' · applied today')+(cond?' · only when the sub-path matches':'')},id+(cond?'?':''));
-  const GL={merge:['blocks merge','chặn merge','req'],release:['blocks release','chặn release','rel'],advisory:['advisory','tham khảo','adv']};
+  const GL={merge:['Blocks merge','Chặn merge','fail'],release:['Blocks release','Chặn release','attn'],advisory:['Advisory','Tham khảo','']};
   // area numbering identical to the Unit-test view (group.index)
   const AC={};{let gi=0,ii=0,last=null;CD.areas.forEach(a=>{if(a.group!==last){last=a.group;gi++;ii=0;}AC[a.id]=gi+'.'+(++ii);});}
 
@@ -113,8 +115,8 @@ JS = r"""
       const js=GD.jobs.filter(j=>j.gate[0]===g);if(!js.length)return;
       const h=el('tr',{class:'grp'});h.appendChild(el('td',{colspan:'6'},v?vn:en));tb.appendChild(h);
       js.forEach(j=>{const tr=el('tr'),c1=el('td'),c2=el('td'),c3=el('td');c1.append(el('b',{},j.name),el('small',{},j.where));
-        j.gate.forEach(x=>c2.appendChild(el('span',{class:'badge '+GL[x][2]},GL[x][v])));if(j.tier)c3.appendChild(chip(j.tier));
-        tr.append(c1,c2,c3,el('td',{},j.runs[v]),el('td',{},j.what[v]),el('td',{class:'r'},j.time[v]));tb.appendChild(tr);});});}
+        j.gate.forEach((x,i)=>{if(i)c2.append(' ');c2.appendChild(el('span',{class:'rd-chip '+GL[x][2]},GL[x][v]));});if(j.tier)c3.appendChild(chip(j.tier));
+        tr.append(c1,c2,c3,el('td',{},j.runs[v]),el('td',{class:'wide'},j.what[v]),el('td',{class:'r'},j.time[v]));tb.appendChild(tr);});});}
 
   function gloss(){const tb=$('#tierGloss');if(!tb)return;const v=V();tb.replaceChildren();
     [['applied','Applied today (a job runs it)','Đang áp dụng (có job chạy)'],['planned','Planned (P8 target, no job yet)','Kế hoạch (mục tiêu P8, chưa có job)']].forEach(([s,en,vn])=>{
@@ -132,11 +134,11 @@ JS = r"""
     const a=CD.areas.find(x=>x.id===sel.value)||CD.areas[0],I=impactOf(a.id);out.replaceChildren();
     const box=(title)=>{const b=el('div',{class:'box'});b.appendChild(el('h4',{},title));out.appendChild(b);return b;};
     const b1=box(v?'1 · Loại thay đổi':'1 · Change class');b1.append(el('code',{},I.cls),el('div',{class:'sd'},I.C.paths));
-    const b2=box(v?'2 · Tầng mục tiêu (P8)':'2 · Target tiers (P8)');const ch=el('div',{class:'chips'});I.req.forEach(t=>ch.appendChild(chip(t)));I.cond.forEach(t=>ch.appendChild(chip(t,true)));b2.appendChild(ch);
+    const b2=box(v?'2 · Tầng test mục tiêu (P8)':'2 · Target tiers (P8)');const ch=el('div',{class:'chips'});I.req.forEach(t=>ch.appendChild(chip(t)));I.cond.forEach(t=>ch.appendChild(chip(t,true)));b2.appendChild(ch);
     b2.appendChild(el('div',{class:'sd'},v?'Nét đứt = kế hoạch, chưa chạy · ? = chỉ khi sub-path khớp. Hôm nay: 4 check bắt buộc + MP smoke cho mọi PR code ready.':'Dashed = planned, not running yet · ? = only when the sub-path matches. Today: the 4 required checks + MP smoke on every ready code PR.'));
     const b3=box(v?'3 · Unit test bảo vệ':'3 · Unit tests guarding it');b3.appendChild(el('div',{},`${fmt(a.passed)} ${v?'test trong':'tests in'} ${a.files} ${v?'file':'files'}`));
     if(a.notrun)b3.appendChild(el('div',{class:'sd'},`+${a.notrun} ${v?'file chỉ chạy trên GPU pod':'files only on the GPU pod'}`));
-    const nv=(a.sm||{})['vLLM import']||0;if(nv)b3.appendChild(el('div',{class:'warn'},v?`⚠ ${nv}/${a.files} file import vLLM → chỉ chạy ở GHA Test, không cổng merge nào bao phủ`:`⚠ ${nv}/${a.files} files import vLLM → run only on GHA Test, no merge gate covers them`));
+    const nv=(a.sm||{})['vLLM import']||0;if(nv)b3.appendChild(el('div',{class:'warn'},v?`⚠ ${nv}/${a.files} file import vLLM → chỉ chạy ở GHA Test, không gate merge nào bao phủ`:`⚠ ${nv}/${a.files} files import vLLM → run only on GHA Test, no merge gate covers them`));
     const l3=el('a',{href:'#cpu/explore'},v?'Mở trong Khám phá →':'Open in the explorer →');l3.addEventListener('click',e=>{e.preventDefault();const q=document.getElementById('exQ');if(q)q.value='';const s=document.getElementById('exA');if(s){s.value=a.id;s.dispatchEvent(new Event('input'));}window.vizNav&&vizNav.show('cpu','explore');});b3.appendChild(l3);
     const b4=box(v?'4 · Workload E2E':'4 · E2E workloads');if(I.wl.length){const ul=el('ul');I.wl.forEach(w=>ul.appendChild(el('li',{},w)));b4.appendChild(ul);}else b4.appendChild(el('div',{class:'sd'},v?'không có (chưa cần GPU E2E)':'none (no GPU E2E needed)'));
     const l4=el('a',{href:'#gpu/tiers'},v?'Ma trận workload →':'Workload matrix →');l4.addEventListener('click',e=>{e.preventDefault();window.vizNav&&vizNav.show('gpu','tiers');});b4.appendChild(l4);}

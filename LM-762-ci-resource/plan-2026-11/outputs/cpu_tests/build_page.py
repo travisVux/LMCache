@@ -97,19 +97,19 @@ DATA = json.dumps(dict(areas=areas, files=files, notrun=notrun, cols=SETUP_COLS,
 CSS = r"""
 /* CPU-TESTS:CSS:START */
 .cpu-jobs th,.cpu-jobs td{text-align:left;padding:7px 8px;border-bottom:1px solid var(--grid);font-size:12.5px;vertical-align:top}
-.cpu-jobs th{color:var(--text-secondary);font-weight:600;font-size:11.5px}
+.cpu-jobs th{color:var(--text-secondary);font-weight:600;font-size:12px}
 .cpu-jobs td.r{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
 .fm th,.fm td{padding:6px 8px;border-bottom:1px solid var(--grid);font-size:12.5px;text-align:left;vertical-align:middle}
-.fm th{color:var(--text-secondary);font-weight:600;font-size:11.5px}
+.fm th{color:var(--text-secondary);font-weight:600;font-size:12px}
 .fm tr.grp td{background:var(--surface-2);font-weight:650;font-size:12px;color:var(--text-secondary);letter-spacing:.02em}
 .fm tr.ar{cursor:pointer}
 .fm tr.ar:hover td,.fm tr.ar:focus td{background:var(--surface-2)}
 .fm tr.ar:focus{outline:none}
 .fm td.nm{font-weight:600}
-.no{display:inline-block;min-width:24px;margin-right:6px;font-size:11px;font-weight:650;color:var(--text-muted);font-variant-numeric:tabular-nums}
+.no{display:inline-block;min-width:24px;margin-right:6px;font-size:12px;font-weight:650;color:var(--text-muted);font-variant-numeric:tabular-nums}
 .tag .no{min-width:0;margin-right:4px}
 .hm td.lab .no{float:left}
-.tt td.lm{font-size:11.5px;min-width:260px}
+.tt td.lm{font-size:12px;min-width:260px}
 .tt td.lm .lmr{color:var(--text-secondary);font-style:italic;margin-bottom:2px}
 .tt td.lm ul{margin:0;padding-left:14px}
 .tt td.lm li{margin:1px 0}
@@ -126,10 +126,10 @@ CSS = r"""
 .det-files a{color:var(--series-1);cursor:pointer;text-decoration:none}
 .det-files a:hover{text-decoration:underline}
 .hm{border-collapse:separate;border-spacing:2px}
-.hm th{font-size:11px;color:var(--text-secondary);font-weight:600;padding:2px 4px;vertical-align:bottom;text-align:center}
+.hm th{font-size:12px;color:var(--text-secondary);font-weight:600;padding:2px 4px;vertical-align:bottom;text-align:center}
 .hm th.rot{height:96px;white-space:nowrap}
 .hm th.rot div{transform:rotate(-55deg);transform-origin:left bottom;width:18px;margin-left:14px}
-.hm td{width:40px;height:24px;text-align:center;font-size:11px;border-radius:4px;font-variant-numeric:tabular-nums;cursor:default}
+.hm td{width:40px;height:24px;text-align:center;font-size:12px;border-radius:4px;font-variant-numeric:tabular-nums;cursor:default}
 .hm td.lab{width:auto;text-align:right;padding-right:8px;font-size:12px;color:var(--text-primary);white-space:nowrap;background:none}
 .hm td.c0{background:var(--surface-2);color:transparent}
 .ex-bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:10px}
@@ -145,25 +145,25 @@ details.tf>summary:hover{background:var(--surface-2)}
 details.tf>summary .p{font:12px ui-monospace,Consolas,monospace;word-break:break-all}
 details.tf>summary .p::before{content:"▸ ";color:var(--text-muted)}
 details.tf[open]>summary .p::before{content:"▾ "}
-details.tf>summary .n{font-size:11.5px;color:var(--text-secondary);font-variant-numeric:tabular-nums;white-space:nowrap}
+details.tf>summary .n{font-size:12px;color:var(--text-secondary);font-variant-numeric:tabular-nums;white-space:nowrap}
 .tf-body{padding:4px 8px 12px 22px;font-size:12.5px}
 .tf-body .doc{color:var(--text-secondary);margin:2px 0 8px}
 .tf-body .tags{display:flex;flex-wrap:wrap;gap:4px;margin-bottom:8px}
 .tt th,.tt td{padding:3px 6px;border-bottom:1px solid var(--grid);font-size:12px;text-align:left;vertical-align:top}
-.tt th{color:var(--text-secondary);font-weight:600;font-size:11px}
+.tt th{color:var(--text-secondary);font-weight:600;font-size:12px}
 .tt td.fn{font:11.5px ui-monospace,Consolas,monospace;word-break:break-all;width:38%}
 .tt td.r{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap;color:var(--text-secondary)}
 .tt td.sk{color:var(--warning)}
 .nr th,.nr td{padding:5px 8px;border-bottom:1px solid var(--grid);font-size:12px;text-align:left;vertical-align:top}
-.nr th{color:var(--text-secondary);font-weight:600;font-size:11.5px}
+.nr th{color:var(--text-secondary);font-weight:600;font-size:12px}
 .nr td.p{font:11.5px ui-monospace,Consolas,monospace;word-break:break-all}
 .nr td.r{text-align:right;font-variant-numeric:tabular-nums}
 .nr tr.cand td{background:color-mix(in oklab,var(--series-3) 10%,transparent)}
 .phase th,.phase td{padding:6px 8px;border-bottom:1px solid var(--grid);font-size:12.5px;text-align:left;vertical-align:top}
-.phase th{color:var(--text-secondary);font-weight:600;font-size:11.5px}
+.phase th{color:var(--text-secondary);font-weight:600;font-size:12px}
 .phase td.k{font-weight:600;white-space:nowrap}
 .ff th,.ff td{padding:7px 8px;border-bottom:1px solid var(--grid);font-size:12.5px;text-align:left;vertical-align:top}
-.ff th{color:var(--text-secondary);font-weight:600;font-size:11.5px}
+.ff th{color:var(--text-secondary);font-weight:600;font-size:12px}
 .ff td.n{font-weight:700;color:var(--text-muted);width:24px}
 .slow{display:grid;grid-template-columns:minmax(260px,46%) 1fr 54px;gap:4px 10px;align-items:center;margin-top:8px}
 .slow .l{font:11.5px ui-monospace,Consolas,monospace;text-align:right;color:var(--text-primary);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;direction:rtl}

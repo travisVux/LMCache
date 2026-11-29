@@ -13,13 +13,13 @@ PAGE = str(_Path(__file__).resolve().parents[2] / "06_PR_TO_CI_VISUAL.html")
 HTML = r"""
 <!-- ONBOARD:HTML:START -->
 <section class="card" data-view="gates" data-tab="guide">
-  <div class="head"><h2>0a · LMCache Mental Model &amp; 28-Area Architecture Map</h2>
-  <p class="sub">Technical essence in 2 minutes: how LMCache turns 3–5 s LLM prefill into millisecond KV cache hits, and where all 28 feature areas live.</p></div>
+  <div class="head"><h2>0a · How LMCache works and where the 28 areas live</h2>
+  <p class="sub">The prompt lifecycle, the storage tiers, five codebase terms and a jump table to the 28 feature areas.</p></div>
   <div id="obMental"></div>
 </section>
 <section class="card" data-view="gates" data-tab="guide">
-  <div class="head"><h2>0b · 5-Min CI Quickstart, Local CPU Runbook &amp; Zero-Cost Sync</h2>
-  <p class="sub">Merge vs Release gates at a glance, copyable laptop pytest commands (no GPU needed), and the 90-day incremental sync pipeline.</p></div>
+  <div class="head"><h2>0b · Gates, local test runs and data refresh</h2>
+  <p class="sub">What blocks a merge and a release, pytest commands for a laptop (no GPU) and how the page data is refreshed.</p></div>
   <div id="obRunbook"></div>
 </section>
 <!-- ONBOARD:HTML:END -->
@@ -27,46 +27,29 @@ HTML = r"""
 
 CSS = r"""
 /* ONBOARD:CSS:START */
-.ob-hero{border:1px solid var(--border);border-left:5px solid var(--series-1);border-radius:12px;padding:12px 16px;background:color-mix(in oklab,var(--series-1) 6%,var(--surface-1));margin-bottom:14px;font-size:13px;line-height:1.5}
-.ob-hero b{color:var(--text-primary)}
-.ob-subh{margin:16px 0 8px;font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:.04em;color:var(--text-secondary);display:flex;align-items:center;gap:8px}
-.ob-flow{display:grid;grid-template-columns:repeat(5,1fr);gap:10px;margin-bottom:14px}
-@media (max-width:980px){.ob-flow{grid-template-columns:1fr 1fr}}
-.ob-step{border:1px solid var(--border);border-top:3px solid var(--series-1);border-radius:10px;padding:10px 12px;background:var(--surface-1);display:flex;flex-direction:column;gap:4px}
-.ob-step .sn{font:700 11px ui-monospace,Consolas,monospace;color:var(--series-1);text-transform:uppercase}
-.ob-step h4{margin:0;font-size:13px;color:var(--text-primary)}
-.ob-step p{margin:0;font-size:12px;color:var(--text-secondary);line-height:1.42}
-.ob-grid4{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-bottom:14px}
-@media (max-width:980px){.ob-grid4{grid-template-columns:1fr 1fr}}
-.ob-tier{border:1px solid var(--border);border-radius:10px;padding:10px 12px;background:var(--surface-1);display:flex;flex-direction:column;gap:4px}
-.ob-tier .hd{display:flex;justify-content:space-between;align-items:center;gap:6px}
-.ob-tier h4{margin:0;font-size:13px;color:var(--text-primary)}
-.ob-tier .lat{font:650 10.5px ui-monospace,Consolas,monospace;padding:1px 7px;border-radius:999px;background:var(--surface-2);color:var(--text-secondary)}
-.ob-tier p{margin:0;font-size:12px;color:var(--text-secondary);line-height:1.42}
-.ob-pillars{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:10px;margin-bottom:14px}
-.ob-pil{border:1px solid var(--border);border-radius:10px;padding:9px 11px;background:var(--surface-1);font-size:12px;line-height:1.42;color:var(--text-secondary)}
-.ob-pil b{display:block;font-size:12.5px;color:var(--text-primary);margin-bottom:2px}
+/* round 4 (Slate Ledger): plain tables on the page surface, sentence-case sub-headings, no coloured edges, no emoji */
+.ob-lead{margin:0 0 var(--sp-4);font-size:var(--fs-body);line-height:var(--lh-body);color:var(--text-2);max-width:880px}
+.ob-subh{margin:var(--sp-5) 0 var(--sp-2);font:var(--fw-semibold) var(--fs-body)/var(--lh-body) var(--font);color:var(--text-1)}
+.ob-subh:first-child{margin-top:0}
+.ob-t{margin-bottom:var(--sp-2)}
+.ob-t td.k{width:220px;font-weight:var(--fw-semibold);color:var(--text-1)}
+.ob-t td.k .n{display:inline-block;min-width:20px;color:var(--text-3);font-weight:var(--fw-regular);font-variant-numeric:tabular-nums}
+.ob-t td.lat{width:1%;white-space:nowrap;color:var(--text-3)}
+.ob-t td.d{color:var(--text-2)}
+.ob-t code{font:var(--fs-code)/var(--lh-code) var(--mono);overflow-wrap:anywhere}
 .ob-achips{display:flex;flex-wrap:wrap;gap:6px}
-.ob-achip{all:unset;cursor:pointer;display:inline-flex;align-items:center;gap:5px;padding:3px 9px;border-radius:7px;border:1px solid var(--border);background:var(--surface-1);font-size:12px;color:var(--text-primary);transition:border-color .12s,background .12s}
-.ob-achip:hover{border-color:var(--series-1);background:var(--surface-2)}
-.ob-achip small{color:var(--text-muted);font-variant-numeric:tabular-nums;font-size:11px}
-.ob-gates{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:14px}
-@media (max-width:980px){.ob-gates{grid-template-columns:1fr}}
-.ob-gbox{border:1px solid var(--border);border-radius:10px;padding:12px 14px;background:var(--surface-1);font-size:12.5px;line-height:1.45;color:var(--text-secondary)}
-.ob-gbox.merge{border-top:4px solid var(--critical)}
-.ob-gbox.rel{border-top:4px solid var(--series-1)}
-.ob-gbox h3{margin:0 0 6px;font-size:14px;color:var(--text-primary);display:flex;align-items:center;justify-content:space-between}
-.ob-gbox b{color:var(--text-primary)}
-.ob-cmd-list{display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:10px;margin-bottom:14px}
-.ob-cmd{border:1px solid var(--border);border-radius:10px;padding:9px 11px;background:var(--surface-1);display:flex;flex-direction:column;gap:5px}
-.ob-cmd .hd{display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:12px;font-weight:650;color:var(--text-primary)}
-.ob-cmd pre{margin:0;padding:7px 9px;border-radius:7px;background:var(--surface-2);border:1px solid var(--border);font:11.5px ui-monospace,Consolas,monospace;overflow-x:auto;color:var(--text-primary)}
-.ob-cmd .cp{all:unset;cursor:pointer;font-size:11px;font-weight:600;padding:2px 8px;border-radius:6px;border:1px solid var(--border);background:var(--surface-0);color:var(--text-secondary)}
-.ob-cmd .cp:hover{border-color:var(--series-1);color:var(--series-1)}
-.ob-pipe{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:8px}
-@media (max-width:980px){.ob-pipe{grid-template-columns:1fr}}
-.ob-pcard{border:1px solid var(--border);border-top:3px solid var(--series-2);border-radius:10px;padding:10px 12px;background:var(--surface-1);font-size:12px;line-height:1.42;color:var(--text-secondary)}
-.ob-pcard h4{margin:0 0 4px;font-size:13px;color:var(--text-primary)}
+.ob-achip{all:unset;cursor:pointer;display:inline-flex;align-items:center;gap:6px;height:24px;padding:0 8px;border-radius:var(--r-ctl);border:1px solid var(--border);background:var(--surface-1);font-size:var(--fs-label);color:var(--text-1);max-width:100%;box-sizing:border-box}
+.ob-achip:hover{border-color:var(--accent-border);background:var(--surface-2)}
+.ob-achip:focus-visible{outline:2px solid var(--focus)}
+.ob-achip .no{color:var(--text-3);font-variant-numeric:tabular-nums}
+.ob-achip b{font-weight:var(--fw-medium);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ob-achip small{color:var(--text-3);font-size:var(--fs-label);font-variant-numeric:tabular-nums}
+.ob-cmd-list{display:flex;flex-direction:column;border:1px solid var(--border);border-radius:var(--r-box);margin-bottom:var(--sp-4);overflow:hidden}
+.ob-cmd{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 12px;align-items:center;padding:var(--sp-3) var(--sp-4);border-top:1px solid var(--divider)}
+.ob-cmd:first-child{border-top:0}
+.ob-cmd .hd{font-size:var(--fs-body-sm);color:var(--text-1);font-weight:var(--fw-medium)}
+.ob-cmd pre{grid-column:1/-1;margin:0;padding:8px 10px;border-radius:var(--r-ctl);background:var(--surface-2);font:var(--fs-code)/var(--lh-code) var(--mono);overflow-x:auto;color:var(--text-1);white-space:pre}
+@media (max-width:767px){.ob-t td.k{width:auto}.rd-table.rd-list.ob-t tr{grid-template-columns:minmax(0,1fr)}.ob-t td.lat{white-space:normal}.ob-cmd{padding:var(--sp-3)}}
 /* ONBOARD:CSS:END */
 """
 
@@ -96,22 +79,22 @@ JS = r"""
 
   function rMental(){
     const w=$('#obMental');if(!w)return;w.replaceChildren();
-    w.append(el('div',{class:'ob-hero'},
-      el('b',{},T('Core Concept — LMCache is the "Redis / CDN" for LLM KV-Cache Tensors (vLLM, SGLang, TensorRT-LLM): ',
-                  'Bản chất kỹ thuật — LMCache là "Redis / CDN" cho bộ nhớ đệm KV Tensor của LLM (vLLM, SGLang, TensorRT-LLM): ')),
+    w.append(el('p',{class:'ob-lead'},
+      T('LMCache is a KV cache layer for LLM engines (vLLM, SGLang, TensorRT-LLM). ',
+        'LMCache là lớp KV cache cho các LLM engine (vLLM, SGLang, TensorRT-LLM). '),
       T('It stores the KV cache of long prompts in CPU RAM (L1) or disk / cloud (L2) and streams it back to the GPU, so time-to-first-token drops from seconds to milliseconds.',
         'Nó lưu KV cache của prompt dài vào RAM CPU (L1) hoặc ổ đĩa / cloud (L2) rồi nạp lại vào GPU, nên thời gian tới token đầu giảm từ vài giây xuống vài mili-giây.')
     ));
 
-    w.append(el('div',{class:'ob-subh'},T('1 · The 5-Step Prompt Lifecycle','1 · Vòng đời 5 bước của một Prompt')));
-    const flow=el('div',{class:'ob-flow'});
+    w.append(el('div',{class:'ob-subh'},T('Prompt lifecycle','Vòng đời của một prompt')));
+    const flow=el('tbody');
     [
       [T('Step 1 · Lookup','Bước 1 · Tra cứu'),T('1 · Lookup (Chunk & Hash)','1 · Lookup (Cắt chunk & Băm)'),
        T('Splits the prompt into fixed 256-token Chunks → computes rolling hash (SHA256 / Blake3) into a unique Cache Key → queries the storage index.',
          'Cắt prompt thành các Chunk (256 tokens) → băm cuộn (SHA256 / Blake3) thành Cache Key duy nhất → hỏi danh bạ xem kho đã có chưa.')],
       [T('Step 2 · Hit / Miss','Bước 2 · Trúng / Trượt'),T('2 · Hit / Miss (Retrieve)','2 · Hit / Miss (Nạp thẳng VRAM)'),
-       T('Hit → calls Retrieve to stream KV tensors into GPU VRAM via Zero-copy Shm (skips GPU prefill!). Miss → GPU computes normally.',
-         'Hit → gọi Retrieve bắn thẳng KV tensor vào VRAM GPU qua Zero-copy Shm (bỏ qua tính toán GPU!). Miss → GPU tự tính bình thường.')],
+       T('Hit → Retrieve copies the KV tensors into GPU memory through zero-copy shared memory, so the GPU skips prefill. Miss → the GPU computes prefill as usual.',
+         'Hit → Retrieve chép KV tensor vào bộ nhớ GPU qua shared memory zero-copy, nên GPU bỏ qua bước prefill. Miss → GPU tính prefill như bình thường.')],
       [T('Step 3 · Store','Bước 3 · Lưu đệm'),T('3 · Store (Offload KV)','3 · Store (Xả đệm KV)'),
        T('After prefill/decode finishes, the GPU worker calls Store to offload newly generated KV tensors into LMCache for future requests.',
          'Sau khi tính xong, GPU worker gọi lệnh Store xả KV tensor mới sinh vào LMCache để các request sau tái sử dụng.')],
@@ -121,54 +104,53 @@ JS = r"""
       [T('Step 5 · Eviction','Bước 5 · Dọn dẹp'),T('5 · Eviction (LRU / ARC)','5 · Eviction (Thu hồi bộ nhớ)'),
        T('Automatically evicts cold/old KV chunks using LRU or ARC policies when L1/L2 memory reaches its capacity quota.',
          'Tự động dọn dẹp các chunk cũ, ít dùng theo thuật toán LRU / ARC khi bộ nhớ chạm ngưỡng giới hạn (Quota).')]
-    ].forEach(([sn,t,d])=>flow.append(el('div',{class:'ob-step'},el('span',{class:'sn'},sn),el('h4',{},t),el('p',{},d))));
-    w.append(flow);
+    ].forEach(([sn,t,d])=>flow.append(el('tr',{class:'ob-step'},el('td',{class:'k'},t.replace(/^\d+ · /,'')),el('td',{class:'d'},d))));
+    w.append(el('table',{class:'rd-table rd-list ob-t'},el('thead',{},el('tr',{},el('th',{},T('Step','Bước')),el('th',{},T('What happens','Điều gì xảy ra')))),flow));
 
-    w.append(el('div',{class:'ob-subh'},T('2 · 4-Tier Storage & Transfer Hierarchy','2 · Phân tầng Lưu trữ & Truyền tải (4 Tầng)')));
-    const g4=el('div',{class:'ob-grid4'});
+    w.append(el('div',{class:'ob-subh'},T('Storage and transfer tiers','Tầng lưu trữ và truyền tải')));
+    const g4=el('tbody');
     [
-      [T('⚡ L1 (Host DRAM)','⚡ L1 (RAM Máy chủ)'),T('µs latency · Hot tier','Độ trễ µs · Tầng nóng'),'#10b981',
-       T('Ultra-fast in-memory cache on CPU RAM / CXL / Device-DAX. Managed with pinned memory, ref-count locks, and LRU/ARC eviction.',
-         'Tầng nhớ nóng siêu tốc nằm ngay trên RAM CPU / CXL / Device-DAX. Quản lý bằng bộ nhớ ghim (pinned), khoá ref-count và thu hồi LRU/ARC.')],
-      [T('💾 L2 (Persistent)','💾 L2 (Lưu trữ bền vững)'),T('ms latency · Multi-node','Độ trễ ms · Đa cụm node'),'#3b82f6',
+      [T('L1 (host DRAM)','L1 (RAM máy chủ)'),T('µs latency · Hot tier','Độ trễ µs · Tầng nóng'),'#10b981',
+       T('In-memory cache in CPU RAM, CXL or Device-DAX. It uses pinned memory, ref-count locks and LRU / ARC eviction.',
+         'Cache trong bộ nhớ: RAM CPU, CXL hoặc Device-DAX. Dùng bộ nhớ ghim (pinned), khoá ref-count và thu hồi LRU / ARC.')],
+      [T('L2 (persistent)','L2 (lưu trữ bền vững)'),T('ms latency · Multi-node','Độ trễ ms · Đa cụm node'),'#3b82f6',
        T('Durable storage tier across Local NVMe SSD (O_DIRECT), AWS S3, MinIO, Valkey/Redis, Bigtable, Mooncake, NIXL, and HF3FS.',
          'Tầng lưu trữ bền vững trên NVMe SSD cục bộ (O_DIRECT), S3, MinIO, Valkey/Redis, Bigtable, Mooncake, NIXL và HF3FS để chia sẻ đa node.')],
-      [T('🔗 P2P Transfer','🔗 Truyền ngang hàng P2P'),T('Direct GPU ↔ GPU','Truyền trực tiếp GPU ↔ GPU'),'#8b5cf6',
+      [T('P2P transfer','Truyền ngang hàng P2P'),T('Direct GPU ↔ GPU','Truyền trực tiếp GPU ↔ GPU'),'#8b5cf6',
        T('Peer-to-peer KV streaming directly between GPU worker nodes over the network without bottlenecking central storage.',
          'Các GPU node tự truyền trực tiếp KV cache cho nhau qua mạng ngang hàng, không làm nghẽn máy chủ lưu trữ trung tâm.')],
-      [T('🚀 GDS (Direct DMA)','🚀 GDS (Đọc/ghi DMA)'),T('NVMe ↔ GPU VRAM','Đọc/ghi thẳng NVMe ↔ VRAM'),'#f59e0b',
+      [T('GDS (direct DMA)','GDS (đọc/ghi DMA)'),T('NVMe ↔ GPU VRAM','Đọc/ghi thẳng NVMe ↔ VRAM'),'#f59e0b',
        T('GPU Direct Storage (cuFile / hipFile / muFile / uGDS) streams KV between NVMe disks and GPU VRAM via DMA, bypassing CPU RAM.',
          'GPU Direct Storage (cuFile / hipFile / muFile / uGDS) đọc/ghi thẳng từ ổ NVMe vào VRAM GPU qua đường DMA, bỏ qua nghẽn CPU RAM.')]
-    ].forEach(([name,lat,col,desc])=>g4.append(el('div',{class:'ob-tier',style:`border-top:3px solid ${col}`},
-      el('div',{class:'hd'},el('h4',{},name),el('span',{class:'lat'},lat)),el('p',{},desc))));
-    w.append(g4);
+    ].forEach(([name,lat,col,desc])=>g4.append(el('tr',{},el('td',{class:'k'},name),el('td',{class:'lat'},lat),el('td',{class:'d wide'},desc))));
+    w.append(el('table',{class:'rd-table rd-list ob-t'},el('thead',{},el('tr',{},el('th',{},T('Tier','Tầng')),el('th',{},T('Latency','Độ trễ')),el('th',{},T('What it is','Là gì')))),g4));
 
-    w.append(el('div',{class:'ob-subh'},T('3 · 5 Core Codebase Concepts','3 · 5 Thuật ngữ Kiến trúc Cốt lõi trong Codebase')));
-    const pil=el('div',{class:'ob-pillars'});
+    w.append(el('div',{class:'ob-subh'},T('Codebase terms','Thuật ngữ trong codebase')));
+    const pil=el('tbody');
     [
-      [T('🧩 CacheBlend (Non-Prefix Reuse)','🧩 CacheBlend (Tái sử dụng phi tiền tố)'),
+      [T('CacheBlend (non-prefix reuse)','CacheBlend (tái sử dụng phi tiền tố)'),
        T('Reuses KV of RAG documents placed in the middle of prompts (not just prefix) by selectively recalculating RoPE positional rotations.',
          'Tái sử dụng KV của đoạn tài liệu nằm ở bất kỳ đâu giữa prompt (không chỉ ở đầu câu) bằng cách tính toán lại góc quay vị trí RoPE.')],
-      [T('⏳ Lazy Offload & Token Dropping','⏳ Lazy Offload & Bỏ Token dư'),
+      [T('Lazy offload and token dropping','Lazy offload và bỏ token dư'),
        T('Defers KV store operations until GPU blocks are about to be evicted by vLLM; drops non-critical tokens to save memory.',
          'Hoãn ghi KV cho tới khi block trên GPU sắp bị vLLM thu hồi (evict); kết hợp loại bỏ các token dư thừa để tiết kiệm bộ nhớ.')],
-      [T('📐 DeepSeek MLA & Hybrid KV Layouts','📐 Định dạng Tensor DeepSeek MLA & Mamba'),
+      [T('DeepSeek MLA and hybrid KV layouts','Định dạng tensor DeepSeek MLA và Mamba'),
        T('Dedicated KV layout adapters for Multi-head Latent Attention (DeepSeek V2/V3), Mamba state space, and sliding-window models.',
          'Bộ chuyển đổi cấu trúc tensor chuyên biệt cho chuẩn nén KV Multi-head Latent Attention (DeepSeek V2/V3) và kiến trúc lai Mamba.')],
-      [T('🔐 Serde (Quantization & Security)','🔐 Serde (Lượng tử hoá & Mã hoá)'),
+      [T('Serde (quantization and encryption)','Serde (lượng tử hoá và mã hoá)'),
        T('Compresses KV tensors via FP8, asymmetric K16/V8, or TurboQuant and encrypts with AES-GCM before writing to L2 storage.',
          'Lượng tử hoá nén KV (FP8, K16/V8, TurboQuant) và mã hoá bảo mật AES-GCM trước khi ghi xuống tầng lưu trữ L2.')],
-      [T('🔄 Dual KV Datapath','🔄 Hai đường truyền KV (LMCache vs Engine)'),
+      [T('Dual KV datapath','Hai đường truyền KV (LMCache và engine)'),
        T('LMCache-driven (default on CUDA/NPU: server reads GPU VRAM directly via IPC/SHM zero-copy) vs Engine-driven (worker copies via shm/inline).',
          'LMCache-driven (mặc định trên CUDA/NPU: server đọc thẳng VRAM qua IPC/SHM zero-copy) và Engine-driven (worker gom/chép qua shm hoặc inline).')]
-    ].forEach(([k,v])=>pil.append(el('div',{class:'ob-pil'},el('b',{},k),v)));
-    w.append(pil);
+    ].forEach(([k,v])=>pil.append(el('tr',{},el('td',{class:'k'},k),el('td',{class:'d'},v))));
+    w.append(el('table',{class:'rd-table rd-list ob-t'},el('thead',{},el('tr',{},el('th',{},T('Term','Thuật ngữ')),el('th',{},T('Meaning','Ý nghĩa')))),pil));
 
-    w.append(el('div',{class:'ob-subh'},T('4 · 7-Layer × 28 Feature Areas Quick Jump (Click any chip → opens full row in Unit tests → 3)','4 · Bản đồ Nhảy nhanh 7 Tầng × 28 Phân khu (Click chip → mở chi tiết tại Unit test → 3)')));
-    const tbl=el('table',{class:'obs-t'}),tb=el('tbody');
+    w.append(el('div',{class:'ob-subh'},T('Feature areas by layer (click an area to open it in CPU coverage)','Feature area theo tầng (bấm một area để mở trong độ phủ CPU)')));
+    const tbl=el('table',{class:'rd-table rd-list ob-t'}),tb=el('tbody');
     tbl.append(el('thead',{},el('tr',{},
-      el('th',{style:'width:220px'},T('Architectural Layer','Tầng Kiến trúc')),
-      el('th',{},T('28 Feature Areas (What · Why · Main Code · Test Files in Unit tests → 3)','28 Phân khu Tính năng (Xem What · Why · Code · Test tại Unit test → 3)'))
+      el('th',{},T('Layer','Tầng')),
+      el('th',{},T('Feature areas · passed unit tests','Feature area · unit test pass'))
     )),tb);
     const groups=[...new Set(CD.areas.map(a=>a.group))];
     groups.forEach(g=>{
@@ -176,38 +158,38 @@ JS = r"""
       CD.areas.filter(a=>a.group===g).forEach(a=>{
         const role=(CD.gloss.roles[a.id]||CD.gloss.roles.other)[V()];
         chips.append(el('button',{class:'ob-achip',type:'button',title:`${role}\nCode: ${a.code}`,onclick:()=>jumpArea(a.id)},
-          el('span',{class:'no',style:'margin:0'},AC[a.id]),
+          el('span',{class:'no'},AC[a.id]),
           el('b',{},trStr(a.name)),
           el('small',{},`${fmt(a.passed)}`)
         ));
       });
-      tb.append(el('tr',{},el('td',{style:'font-weight:650;white-space:nowrap'},el('span',{class:'no'},String(GN[g])),trStr(g)),el('td',{},chips)));
+      tb.append(el('tr',{},el('td',{class:'k'},el('span',{class:'n'},String(GN[g])),trStr(g)),el('td',{class:'wide'},chips)));
     });
-    w.append(el('div',{class:'obs-scroll'},tbl));
+    w.append(tbl);
   }
 
   function rRunbook(){
     const w=$('#obRunbook');if(!w)return;w.replaceChildren();
     // TL;DR only: the per-job list is the table "1 · Merge & release gates" right below; findings live in #cpu/findings
-    w.append(el('div',{class:'ob-subh',style:'margin-top:0'},T('1 · Merge gate vs release gate (TL;DR)','1 · Cổng merge vs cổng release (TL;DR)')));
-    const gates=el('div',{class:'ob-gates'});
+    w.append(el('div',{class:'ob-subh'},T('Merge gate and release gate','Gate merge và gate release')));
+    const gates=el('tbody');
     gates.append(
-      el('div',{class:'ob-gbox merge'},
-        el('h3',{},T('🛑 Merge gate','🛑 Cổng merge'),el('span',{class:'badge req'},T('Required','Bắt buộc'))),
-        el('div',{},T('Draft PR: DCO, Check code quality and GHA Test on py3.12 only; no Buildkite GPU job runs. Ready PR: DCO, Check code quality, k3-unit-tests and k3-multiprocess-test must pass (the heavy MP suite is bypassed unless labelled), and MP smoke runs as advisory.',
-                      'PR nháp: DCO, Check code quality và GHA Test chỉ trên py3.12; không chạy job GPU Buildkite nào. PR ready: phải pass DCO, Check code quality, k3-unit-tests và k3-multiprocess-test (bộ MP nặng được bỏ qua nếu không gắn nhãn), còn MP smoke chạy để tham khảo.'))
+      el('tr',{},
+        el('td',{class:'k'},T('Merge gate','Gate merge')),el('td',{class:'lat'},el('span',{class:'rd-chip fail'},T('Blocks merge','Chặn merge'))),
+        el('td',{class:'d wide'},T('Draft PR: DCO, Check code quality and GHA Test on py3.12 only; no Buildkite GPU job runs. Ready PR: DCO, Check code quality, k3-unit-tests and k3-multiprocess-test must pass (the heavy MP suite is bypassed unless labelled), and MP smoke runs as advisory.',
+                      'PR nháp: DCO, Check code quality và GHA Test chỉ trên py3.12; không chạy job GPU Buildkite nào. PR ready: phải đạt DCO, Check code quality, k3-unit-tests và k3-multiprocess-test (bộ MP nặng được bỏ qua nếu không gắn nhãn), còn MP smoke chạy để tham khảo.'))
       ),
-      el('div',{class:'ob-gbox rel'},
-        el('h3',{},T('🚀 Release gate','🚀 Cổng release'),el('span',{class:'badge rel'},T('Blocks release','Chặn release'))),
-        el('div',{},T('publish.yml builds the PyPI wheels and Docker images only if GHA Test passes on py3.11–3.14. On PRs that job is advisory, so a red GHA Test does not block the merge but does block the next release.',
-                      'publish.yml chỉ build PyPI wheel và Docker image khi GHA Test pass trên py3.11–3.14. Ở PR job này chỉ tham khảo, nên GHA Test đỏ không chặn merge nhưng sẽ chặn release tiếp theo.'))
+      el('tr',{},
+        el('td',{class:'k'},T('Release gate','Gate release')),el('td',{class:'lat'},el('span',{class:'rd-chip attn'},T('Blocks release','Chặn release'))),
+        el('td',{class:'d wide'},T('publish.yml builds the PyPI wheels and Docker images only if GHA Test passes on py3.11–3.14. On PRs that job is advisory, so a red GHA Test does not block the merge but does block the next release.',
+                      'publish.yml chỉ build PyPI wheel và Docker image khi GHA Test đạt trên py3.11–3.14. Ở PR job này chỉ tham khảo, nên GHA Test đỏ không chặn merge nhưng sẽ chặn release tiếp theo.'))
       )
     );
-    w.append(gates);
-    w.append(el('div',{class:'sd',style:'margin:-6px 0 14px;font-size:12px'},
-      el('a',{class:'xlink',onclick:()=>window.vizNav&&vizNav.show('cpu','findings')},T('Known gaps in these gates → Findings','Lỗ hổng đã biết của các cổng → Phát hiện'))));
+    w.append(el('table',{class:'rd-table rd-list ob-t'},el('thead',{},el('tr',{},el('th',{},T('Gate','Gate')),el('th',{},T('Blocks','Chặn')),el('th',{},T('What runs','Chạy gì')))),gates));
+    w.append(el('p',{class:'ob-lead'},
+      el('a',{href:'#cpu/cost',onclick:e=>{e.preventDefault();window.vizNav&&vizNav.show('cpu','findings');}},T('Known gaps in these gates → Findings','Lỗ hổng đã biết của các gate → Phát hiện'))));
 
-    w.append(el('div',{class:'ob-subh'},T('2 · Run & Debug Tests Locally on Any Laptop (No GPU Needed)','2 · Chạy & Debug Test trên Máy Cá Nhân (Không cần GPU)')));
+    w.append(el('div',{class:'ob-subh'},T('Run tests on a laptop (no GPU)','Chạy test trên laptop (không cần GPU)')));
     const cmdGrid=el('div',{class:'ob-cmd-list'});
     [
       [T('1. Run all fast CPU tests (skip CUDA & accelerators)','1. Chạy toàn bộ test CPU nhanh (bỏ qua CUDA & thiết bị tăng tốc)'),
@@ -219,20 +201,20 @@ JS = r"""
       [T('4. Incremental sync & verify this All-in-One HTML (< 15s)','4. Đồng bộ vi sai & kiểm định trang HTML All-in-One (< 15s)'),
        'python -I -X utf8 sync_incremental.py\npython -I -X utf8 verify_page.py']
     ].forEach(([title,code])=>{
-      const btn=el('button',{class:'cp',type:'button',onclick:()=>{
+      const btn=el('button',{class:'rd-btn sm cp',type:'button',onclick:()=>{
         navigator.clipboard&&navigator.clipboard.writeText(code);
-        btn.textContent=T('✓ Copied','✓ Đã chép');
-        setTimeout(()=>{btn.textContent=T('Copy','Chép lệnh');},1500);
-      }},T('Copy','Chép lệnh'));
-      cmdGrid.append(el('div',{class:'ob-cmd'},el('div',{class:'hd'},el('span',{},title),btn),el('pre',{},el('code',{},code))));
+        btn.textContent=T('Copied','Đã chép');
+        setTimeout(()=>{btn.textContent=T('Copy command','Chép lệnh');},1500);
+      }},T('Copy command','Chép lệnh'));
+      cmdGrid.append(el('div',{class:'ob-cmd'},el('div',{class:'hd'},title.replace(/^\d+\. /,'')),btn,el('pre',{},el('code',{},code))));
     });
     w.append(cmdGrid);
 
-    const tbl=el('table',{class:'obs-t'}),tb=el('tbody');
+    const tbl=el('table',{class:'rd-table rd-list ob-t'}),tb=el('tbody');
     tbl.append(el('thead',{},el('tr',{},
-      el('th',{},T('Local Symptom / Error','Triệu chứng / Lỗi khi chạy Local')),
-      el('th',{},T('Root Cause','Nguyên nhân gốc')),
-      el('th',{},T('How to Fix','Cách xử lý dứt điểm'))
+      el('th',{},T('Error','Lỗi')),
+      el('th',{},T('Cause','Nguyên nhân')),
+      el('th',{},T('Fix','Cách sửa'))
     )),tb);
     [
       ['ZMQError: Address already in use / Socket hang',
@@ -250,23 +232,23 @@ JS = r"""
          'Unit test gọi mạng thật 13 lần tới huggingface.co để tải tokenizer.'),
        T('Pass -k "not test_create_workload" when running offline, or mock AutoTokenizer in the test.',
          'Thêm cờ -k "not test_create_workload" khi chạy offline, hoặc mock AutoTokenizer trong test.')]
-    ].forEach(([sym,cause,fix])=>tb.append(el('tr',{},el('td',{},el('code',{},sym)),el('td',{},cause),el('td',{},fix))));
-    w.append(el('div',{class:'obs-scroll',style:'margin-bottom:14px'},tbl));
+    ].forEach(([sym,cause,fix])=>tb.append(el('tr',{},el('td',{class:'wide'},el('code',{},sym)),el('td',{class:'d wide'},cause),el('td',{class:'d wide'},fix))));
+    w.append(tbl);
 
-    w.append(el('div',{class:'ob-subh'},T('3 · 100% Free Automated Data Sync Pipeline (Zero Server Cost)','3 · Luồng Đồng bộ Dữ liệu Tự động 100% Miễn phí (0đ Vận hành)')));
-    const pipe=el('div',{class:'ob-pipe'});
+    w.append(el('div',{class:'ob-subh'},T('How the page data is refreshed','Cách dữ liệu trang được làm mới')));
+    const pipe=el('tbody');
     [
       [T('1. Local run only (observe_collect.py)','1. Chỉ chạy local (observe_collect.py)'),
        T('Page data is updated only by local runs: run observe_collect.py, then build_page.py. No refresh from the browser, no CI/CD.',
          'Dữ liệu trang chỉ cập nhật bằng lần chạy local: chạy observe_collect.py rồi build_page.py. Không làm mới từ trình duyệt, không CI/CD.')],
-      [T('2. Server-Side Checkpoint Sync (sync_incremental.py)','2. Đồng bộ Checkpoint Mốc thời gian (sync_incremental.py)'),
+      [T('2. Incremental sync from a checkpoint (sync_incremental.py)','2. Đồng bộ phần mới từ mốc thời gian (sync_incremental.py)'),
        T('Reads the "made" timestamp watermark in report_data.json and queries only the last 48h delta from GitHub API. Finishes in ~10 seconds instead of scanning full history.',
          'Đọc mốc thời gian "made" trong report_data.json và chỉ kéo dữ liệu thay đổi trong 48 giờ gần nhất từ GitHub API. Chạy xong trong ~10 giây thay vì quét lại từ đầu.')],
-      [T('3. 90-Day Sliding Window Auto-Prune','3. Cửa sổ trượt 90 ngày Tự động Cắt tỉa'),
-       T('Automatically prunes PR/run records older than 90 days before rebuilding 06_PR_TO_CI_VISUAL.html — guaranteeing the single-file HTML stays fixed at ~1.67 MB forever.',
-         'Tự động cắt bỏ các bản ghi cũ hơn 90 ngày trước khi build lại 06_PR_TO_CI_VISUAL.html — đảm bảo file HTML đơn lẻ luôn cố định ~1.67 MB vĩnh viễn, không bao giờ phình to.')]
-    ].forEach(([h,p])=>pipe.append(el('div',{class:'ob-pcard'},el('h4',{},h),el('div',{},p))));
-    w.append(pipe);
+      [T('3. Keep only the last 90 days','3. Chỉ giữ 90 ngày gần nhất'),
+       T('Drops PR and run records older than 90 days before it rebuilds 06_PR_TO_CI_VISUAL.html, so the page does not grow with time.',
+         'Bỏ các bản ghi PR và run cũ hơn 90 ngày trước khi build lại 06_PR_TO_CI_VISUAL.html, nên trang không phình ra theo thời gian.')]
+    ].forEach(([h,p])=>pipe.append(el('tr',{},el('td',{class:'k'},h.replace(/^\d+\. /,'')),el('td',{class:'d'},p))));
+    w.append(el('table',{class:'rd-table rd-list ob-t'},el('thead',{},el('tr',{},el('th',{},T('Step','Bước')),el('th',{},T('What it does','Làm gì')))),pipe));
   }
 
   function renderAll(){rMental();rRunbook();}

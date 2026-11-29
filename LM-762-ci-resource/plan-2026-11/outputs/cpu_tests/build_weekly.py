@@ -52,7 +52,7 @@ CSS = r"""
 .wk-devs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:0}
 .wk-dev{padding:4px 16px 8px;min-width:0}.wk-dev:first-child{padding-left:0}.wk-dev+.wk-dev{border-left:1px solid var(--divider)}
 .wk-dev.off h3{color:var(--text-2)}
-.wk-dev h3{margin:0 0 6px;font-size:15px;display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
+.wk-dev h3{margin:0 0 6px;font-size:14px;display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
 .wk-bar{display:flex;gap:2px;height:8px;margin:8px 0 6px;border-radius:4px;overflow:hidden;background:var(--surface-2)}
 .wk-bar i{flex:1;background:var(--ok)}.wk-bar i.f{background:var(--bad)}.wk-bar i.t{background:var(--warn)}.wk-bar i.r{background:var(--info)}.wk-bar i.c{background:var(--text-3)}
 .wk-pl{list-style:none;margin:6px 0 0;padding:0;font-size:12.5px}
@@ -61,7 +61,7 @@ CSS = r"""
 .wk-pl .nm{flex:1;min-width:0;overflow-wrap:anywhere;color:var(--text-1)}
 .wk-pl .rd-chip{flex:0 0 auto}
 .wk-pl a{flex:0 0 auto;white-space:nowrap}
-.wk-ok-line{display:flex;gap:8px;align-items:center;flex-wrap:wrap;font-size:13.5px;color:var(--text-1)}
+.wk-ok-line{display:flex;gap:8px;align-items:center;flex-wrap:wrap;font-size:13px;color:var(--text-1)}
 .wk-hist .rd-chip+.rd-chip{margin-left:4px}
 .wk-prob td{vertical-align:top}
 .wk-prob .lab{overflow-wrap:anywhere;color:var(--text-1)}
@@ -69,7 +69,7 @@ CSS = r"""
 .wk-trend{display:flex;flex-wrap:wrap;gap:6px 4px;align-items:flex-end;margin:4px 0 6px}
 .wk-wk{display:flex;flex-direction:column;align-items:center;gap:3px;min-width:22px}
 .wk-wk .cells{display:flex;gap:2px;align-items:center;min-height:30px}
-.wk-wk .wl{font-size:10.5px;color:var(--text-3);font-variant-numeric:tabular-nums}
+.wk-wk .wl{font-size:12px;color:var(--text-3);font-variant-numeric:tabular-nums}
 .wk-cell{all:unset;cursor:pointer;display:inline-flex;padding:2px;border-radius:6px;border:2px solid transparent}
 .wk-cell i{display:block;width:14px;height:22px;border-radius:3px;background:var(--text-3)}
 .wk-cell i.p{background:var(--ok)}.wk-cell i.f{background:var(--bad)}.wk-cell i.t{background:var(--warn)}.wk-cell i.r{background:var(--info);animation:wkPulse 1.4s ease-in-out infinite}.wk-cell i.c{background:repeating-linear-gradient(135deg,var(--text-3) 0 2px,transparent 2px 5px);box-shadow:inset 0 0 0 1.5px var(--text-3)}
@@ -129,19 +129,22 @@ JS = r"""
     running:['run','Running','Đang chạy','r'],cancelled:['unk','Cancelled','Đã hủy','c']};
   const st=v=>ST[v]||['unk',String(v||'?'),String(v||'?'),''];
   const LANE={passed:['pass','passed','đạt'],failed:['fail','failed','lỗi'],timed_out:['attn','timed out','quá giờ'],running:['run','running','đang chạy'],
-    cancelled:['unk','cancelled','đã hủy'],not_run:['unk','Not run / skipped','Không chạy / bỏ qua']};
+    cancelled:['unk','cancelled','đã hủy'],not_run:['unk','Not run / skipped','Không chạy / bỏ qua'],did_not_run:['unk','did not run','không chạy']};
+  // round 2 (decision #6): a Buildkite build that stayed scheduled / not created never ran: not a failure, not a problem
+  const NORUN=p=>['scheduled','not_created','not_run'].includes(p.state);
+  const laneSt=l=>!l?'not_run':(l.pipelines||[]).length&&(l.pipelines||[]).every(NORUN)?'did_not_run':l.state;
   const laneChip=s=>{const x=LANE[s]||['unk',s,s];return rchip(x[0],esc(T(x[1],x[2])));};
   const KIND={failed:['fail','failed','lỗi'],not_run:['fail','not run','không chạy'],build:['fail','build failed','build lỗi'],missing:['fail','missing','thiếu'],
     suite_skipped:['attn','suite skipped','bỏ qua suite'],workload_skipped:['attn','workload skipped','bỏ qua workload'],soft_failed:['attn','soft failed','lỗi mềm']};
   const kindChip=k=>{const x=KIND[k]||['fail',k,k];return rchip(x[0],esc(T(x[1],x[2])));};
-  const PST={passed:['passed','đạt'],failed:['failed','lỗi'],canceled:['canceled','đã hủy'],running:['running','đang chạy'],not_created:['not created','chưa tạo']};
+  const PST={passed:['passed','đạt'],failed:['failed','lỗi'],canceled:['canceled','đã hủy'],running:['running','đang chạy'],not_created:['did not run','không chạy'],scheduled:['did not run','không chạy']};
   const TRIG={schedule:['scheduled','theo lịch'],workflow_dispatch:['manual','chạy tay']};
   const trig=e=>TRIG[e]?T(...TRIG[e]):raw(e||'?');
   // per-run numbers
   const lanesOf=r=>DEV.map(d=>[d,(r.lanes||{})[d]]).concat(Object.keys(r.lanes||{}).filter(d=>!DEV.includes(d)).map(d=>[d,r.lanes[d]]));
-  const ran=r=>lanesOf(r).filter(([,l])=>l&&l.state!=='not_run');
+  const ran=r=>lanesOf(r).filter(([,l])=>l&&l.state!=='not_run'&&laneSt(l)!=='did_not_run');
   const pipes=r=>ran(r).flatMap(([d,l])=>(l.pipelines||[]).map(p=>({...p,device:d})));
-  const probs=r=>pipes(r).flatMap(p=>(p.problems||[]).map(q=>({...q,device:p.device,slug:p.slug,number:p.number,purl:p.url})));
+  const probs=r=>pipes(r).filter(p=>!NORUN(p)).flatMap(p=>(p.problems||[]).map(q=>({...q,device:p.device,slug:p.slug,number:p.number,purl:p.url})));
   const pOK=p=>!(p.problems||[]).length&&p.state==='passed';
   const hasRep=r=>ran(r).some(([,l])=>l.report);
   const done=r=>['passed','failed','timed_out'].includes(r.verdict);
@@ -160,7 +163,7 @@ JS = r"""
     const R=ran(r),lp=R.filter(([,l])=>l.state==='passed').length,P=pipes(r),pp=P.filter(pOK).length,Q=probs(r);
     const byKind={};Q.forEach(q=>byKind[q.kind]=(byKind[q.kind]||0)+1);
     const green=RUNS.slice(idx+1).find(x=>x.verdict==='passed'),isGreen=r.verdict==='passed';
-    const notRun=lanesOf(r).filter(([,l])=>!l||l.state==='not_run').map(([d])=>dn(d));
+    const notRun=lanesOf(r).filter(([,l])=>!l||l.state==='not_run'||laneSt(l)==='did_not_run').map(([d])=>dn(d));
     const meta=`<div class="wk-meta"><div><b>${T('Run','Run')} #${esc(r.number)}</b>${r.attempt>1?` · ${T('attempt','lần chạy')} ${esc(r.attempt)}`:''} · ${when(r.created_at)} · ${ago(r.created_at)} · ${trig(r.event)} · `+
       `${raw(r.head_branch||'dev')} @ ${a(`https://github.com/${REPO}/commit/${esc(r.head_sha||'')}`,raw(sha(r.head_sha)))} · ${T('wall time','tổng thời gian')} ${dur(wall(r))}${stale}</div>`+
       `<div>${a(r.url,T('Open the run on GitHub Actions ↗','Mở run trên GitHub Actions ↗'))}${r.prepare&&r.prepare!=='success'?` · ${rchip('fail',`${T('prepare job','job prepare')}: ${raw(r.prepare)}`)}`:''}</div></div>`;
@@ -171,7 +174,7 @@ JS = r"""
       tile(T('Device lanes','Lane thiết bị'),R.length?`${lp} / ${R.length}`:'–',R.map(([d,l])=>`${dn(d)} ${l.state==='passed'?'✓':l.state==='failed'||l.state==='timed_out'?'✗':'…'}`).join(' · ')+(notRun.length?`<br>${T('not run','không chạy')}: ${notRun.join(', ')}`:''),
         '')+
       tile(T('Pipelines','Pipeline'),P.length?`${pp} / ${P.length}`:'–',T('Buildkite builds with no problem','Build Buildkite không có vấn đề'))+
-      tile(T('Problems','Vấn đề'),hasRep(r)?Q.length:'–',Q.length?Object.entries(byKind).map(([k,n])=>`${n} ${esc(T((KIND[k]||[0,k])[1],(KIND[k]||[0,0,k])[2]))}`).join(' · '):hasRep(r)?T('no failed, missing or skipped job','không có job lỗi, thiếu hay bị bỏ qua'):T('no report for this run','run này không có report'))+
+      tile(T('Problems','Vấn đề'),hasRep(r)?Q.length:'–',r.verdict==='running'&&hasRep(r)?T(`so far: ${R.filter(([,l])=>l.state!=='running').length} of ${R.length} lanes done`,`tới giờ: ${R.filter(([,l])=>l.state!=='running').length}/${R.length} lane đã xong`):Q.length?Object.entries(byKind).map(([k,n])=>`${n} ${esc(T((KIND[k]||[0,k])[1],(KIND[k]||[0,0,k])[2]))}`).join(' · '):hasRep(r)?T('no failed, missing or skipped job','không có job lỗi, thiếu hay bị bỏ qua'):T('no report for this run','run này không có report'))+
       tile(T('Last green','Xanh gần nhất'),isGreen?T('this run','run này'):green?a(green.url,'#'+esc(green.number)):'–',
         isGreen?when(r.created_at):green?`${when(green.created_at)} · ${ago(green.created_at)}`:T('none in the last 12 weeks','không có trong 12 tuần qua'))+`</div>`;
     let hint='';
@@ -179,19 +182,22 @@ JS = r"""
       hint=green?`<span class="dk-hint" data-wk="compare">⚑ ${T('The break came in between the last green run and this one:','Lỗi xuất hiện giữa run xanh gần nhất và run này:')} ${a(`https://github.com/${REPO}/compare/${esc(green.head_sha)}...${esc(r.head_sha)}`,raw(sha(green.head_sha)+'…'+sha(r.head_sha))+' ↗')} (#${esc(green.number)} → #${esc(r.number)})</span>`
         :`<span class="dk-hint" data-wk="compare">⚑ ${T('No green run before this one in the last 12 weeks: fix it to set the baseline.','Không có run xanh nào trước run này trong 12 tuần qua: sửa để có baseline.')}</span>`;}
     const reruns=R.filter(([,l])=>l.earlier_failed).map(([d,l])=>`${dn(d)} (${l.earlier_failed})`);
-    const rr=reruns.length&&r.verdict==='passed'?`<span class="dk-hint">⚑ ${T('Passed only on a re-run, earlier failed attempts:','Chỉ đạt khi chạy lại, các lần trước bị lỗi:')} ${reruns.join(', ')} · ${T('check for flakiness','kiểm tra có chập chờn không')}</span>`:'';
+    const rr=reruns.length&&r.verdict==='passed'?`<span class="dk-hint">⚑ ${T('Passed only on a re-run, earlier failed attempts:','Chỉ đạt khi chạy lại, các lần trước bị lỗi:')} ${reruns.join(', ')} · ${T('check for flakiness','kiểm tra có flaky không')}</span>`:'';
     return `<div class="wk-top">${rchip(s[0]+' lg wk-big',esc(T(s[1],s[2])),` data-wk="status" data-run="${r.run_id}" role="status"`)}${meta}</div>`+nNote+back+tiles+hint+rr+delta(r,idx)+schedLine();
   }
   function delta(r,idx){
     const prev=RUNS.slice(idx+1).find(done);
     if(!prev)return `<p class="wk-line">${T('No earlier finished run to compare with.','Không có run đã xong nào trước đó để so sánh.')}</p>`;
+    // round 4: no diff while lanes still run (unfinished lanes have no report yet, so "fixed" would be false)
+    const RL=ran(r),fin=RL.filter(([,l])=>l.state!=='running').length;
+    if(r.verdict==='running'||fin<RL.length)return `<p class="wk-line" data-wk="delta-wait"><b>${T('Changed vs the previous run','Thay đổi so với run trước')}</b>: ${T(`shown when all lanes finish (${fin} of ${RL.length} lanes done).`,`hiện khi mọi lane chạy xong (${fin}/${RL.length} lane đã xong).`)}</p>`;
     const sp=st(prev.verdict),sr=st(r.verdict);
     const A=new Set(probs(r).map(pkey)),B=new Set(probs(prev).map(pkey));
     const nNew=[...A].filter(k=>!B.has(k)).length,nFix=[...B].filter(k=>!A.has(k)).length;
-    const lanes=DEV.filter(d=>{const x=(r.lanes||{})[d],y=(prev.lanes||{})[d];return (x&&x.state)!==(y&&y.state);}).map(d=>`${dn(d)}: ${esc(T(...((LANE[((prev.lanes||{})[d]||{}).state||'not_run']||[0,'?','?']).slice(1))))} → ${esc(T(...((LANE[((r.lanes||{})[d]||{}).state||'not_run']||[0,'?','?']).slice(1))))}`);
+    const lanes=DEV.filter(d=>laneSt((r.lanes||{})[d])!==laneSt((prev.lanes||{})[d])).map(d=>`${dn(d)}: ${esc(T(...((LANE[laneSt((prev.lanes||{})[d])]||[0,'?','?']).slice(1))))} → ${esc(T(...((LANE[laneSt((r.lanes||{})[d])]||[0,'?','?']).slice(1))))}`);
     const cmp=prev.head_sha&&r.head_sha&&prev.head_sha!==r.head_sha?` · ${a(`https://github.com/${REPO}/compare/${esc(prev.head_sha)}...${esc(r.head_sha)}`,T('commits in between ↗','commit ở giữa ↗'))}`:'';
     return `<p class="wk-line" data-wk="delta"><b>${T('Changed vs the previous run','Thay đổi so với run trước')}</b> <button type="button" class="wk-btn" data-wk-run="${prev.run_id}">#${esc(prev.number)}</button> ${day(prev.created_at)}: `+
-      `${esc(T(sp[1],sp[2]))} → ${esc(T(sr[1],sr[2]))} · <span class="rd-chip${nNew?' fail':''}">${nNew} ${T('new problems','vấn đề mới')}</span><span class="rd-chip">${nFix} ${T('fixed','đã hết')}</span>`+
+      `${esc(T(sp[1],sp[2]))} → ${esc(T(sr[1],sr[2]))} · <span class="rd-chip${nNew?' fail':''}">${nNew} ${T('new problems','vấn đề mới')}</span> <span class="rd-chip">${nFix} ${T('fixed','đã hết')}</span>`+
       (lanes.length?` · ${T('lanes','lane')}: ${lanes.join(' · ')}`:'')+cmp+`</p>`;
   }
   function schedLine(){const S=W.schedule||{};const en=S.enabled===true?T('enabled on dev','đã bật trên dev'):S.enabled===false?T('not enabled on dev yet: manual runs only','chưa bật trên dev: chỉ chạy tay'):T('state unknown','chưa rõ trạng thái');
@@ -203,12 +209,12 @@ JS = r"""
       if(!l||l.state==='not_run'){const why=!known.has(d)?T('No lane for this device in the workflow yet.','Workflow chưa có lane cho thiết bị này.'):T('Not part of this run (device input or skipped job).','Không thuộc run này (input device hoặc job bị bỏ qua).');
         return `<div class="wk-dev off" data-dev="${esc(d)}"><h3>${dn(d)} ${laneChip('not_run')}</h3><p class="dk-mute" style="margin:0">${why}</p></div>`;}
       const P=l.pipelines||[],ok=P.filter(pOK).length,bad=l.state==='failed'||l.state==='timed_out';
-      const list=P.length?`<ul class="wk-pl">`+P.map(p=>{const n=(p.problems||[]).length;const c=pOK(p)?'pass':n||p.state==='failed'?'fail':CH[p.state]||'unk';
+      const list=P.length?`<ul class="wk-pl">`+P.map(p=>{const n=NORUN(p)?0:(p.problems||[]).length;const c=pOK(p)?'pass':NORUN(p)?'unk':n||p.state==='failed'?'fail':CH[p.state]||'unk';
         return `<li>${rchip(c,esc(PST[p.state]?T(...PST[p.state]):p.state||'?'))}<span class="nm">${raw(p.slug)}${n?` <span class="rd-chip fail">${n} ${T('problems','vấn đề')}</span>`:''}${(p.retried||[]).length?` <span class="rd-chip attn" title="${esc((p.retried||[]).join(', '))}">${(p.retried||[]).length} ${T('retried','chạy lại')}</span>`:''}</span>${a(p.url,'#'+esc(p.number))}</li>`;}).join('')+`</ul>`
         :`<p class="dk-mute" style="margin:6px 0 0">${l.state==='running'?T('Still running: the pipelines and report.json appear when this lane finishes.','Đang chạy: pipeline và report.json sẽ hiện khi lane này chạy xong.'):l.report?T('The report lists no pipeline.','Report không có pipeline nào.'):T('No report.json for this lane (not uploaded, or the artifact expired before it was collected).','Lane này không có report.json (chưa upload, hoặc artifact đã hết hạn trước khi thu thập).')}</p>`;
-      return `<div class="wk-dev" data-dev="${esc(d)}"><h3>${dn(d)} ${laneChip(l.state)}</h3>`+
+      return `<div class="wk-dev" data-dev="${esc(d)}"><h3>${dn(d)} ${laneChip(laneSt(l))}</h3>`+(laneSt(l)==='did_not_run'?`<p class="dk-mute" style="margin:0" data-wk="norun">${T(`The Buildkite build stayed ${P[0].state==='scheduled'?'scheduled':'not created'}: no agent ran it, so it is not counted as a problem.`,`Build Buildkite vẫn ở trạng thái ${P[0].state==='scheduled'?'chờ lịch':'chưa tạo'}: không agent nào chạy nên không tính là vấn đề.`)}</p>`:'')+
         `<div class="dk-mute">${dur(mins(l.started,l.completed))} · ${a(l.job_url,T('GitHub job ↗','Job GitHub ↗'))}${l.earlier_reports?` · ${T('re-run','chạy lại')} ×${esc(l.earlier_reports)}`:''}</div>`+
-        (P.length?`<div class="wk-bar" role="img" aria-label="${esc(T(`${ok} of ${P.length} pipelines without problems`,`${ok} / ${P.length} pipeline không có vấn đề`))}">${P.map(p=>`<i class="${pOK(p)?'':(p.problems||[]).length||p.state==='failed'?'f':p.state==='running'?'r':p.state==='canceled'||p.state==='not_created'?'c':'f'}"></i>`).join('')}</div><div class="dk-mute">${ok} / ${P.length} ${T('pipelines OK','pipeline OK')}</div>`:'')+
+        (P.length?`<div class="wk-bar" role="img" aria-label="${esc(T(`${ok} of ${P.length} pipelines without problems`,`${ok} / ${P.length} pipeline không có vấn đề`))}">${P.map(p=>`<i class="${pOK(p)?'':NORUN(p)?'c':(p.problems||[]).length||p.state==='failed'?'f':p.state==='running'?'r':p.state==='canceled'||p.state==='not_created'?'c':'f'}"></i>`).join('')}</div><div class="dk-mute">${ok} / ${P.length} ${T('pipelines OK','pipeline OK')}</div>`:'')+
         list+`</div>`;}).join('')+`</div>`;
   }
   function cmd(r,q){const l=(r.lanes||{})[q.device]||{};
@@ -248,9 +254,9 @@ JS = r"""
       return `<tr class="${on?'sel':''}" data-wk-row="${r.run_id}"${on?' aria-current="true"':''}><td><button type="button" class="wk-pick" data-wk-run="${r.run_id}" aria-label="${esc(T('Show run','Xem run')+' #'+r.number)}">#${esc(r.number)}</button></td>`+
         `<td>${when(r.created_at)}</td><td>${trig(r.event)}</td><td>${raw(sha(r.head_sha))}</td>`+
         `<td>${rchip(s[0],esc(T(s[1],s[2])))}</td>`+
-        `<td>${ran(r).map(([d,l])=>`<span class="rd-chip ${(LANE[l.state]||['unk'])[0]}" title="${esc(T(...(LANE[l.state]||[0,l.state,l.state]).slice(1)))}">${dn(d)}</span>`).join('')||'–'}</td>`+
+        `<td>${lanesOf(r).filter(([,l])=>l&&l.state!=='not_run').map(([d,l])=>`<span class="rd-chip ${(LANE[laneSt(l)]||['unk'])[0]}" title="${esc(T(...(LANE[laneSt(l)]||[0,l.state,l.state]).slice(1)))}">${dn(d)}</span>`).join('')||'–'}</td>`+
         `<td>${P.length?`${P.filter(pOK).length} / ${P.length}`:'–'}</td><td>${hasRep(r)?Q.length:'–'}</td><td>${dur(wall(r))}</td></tr>`;}).join('');
-    return `<p class="wk-line" style="margin:0 0 8px">${T(`Last ${weeks} weeks, oldest → newest; one bar per run.`,`${weeks} tuần qua, cũ → mới; mỗi vạch là một run.`)} ${done.length?`${T('Green','Xanh')}: <b>${pass} / ${done.length}</b> ${T('finished runs','run đã xong')}.`:''} ${T('Click a bar or a row to see that run above.','Bấm một vạch hoặc một dòng để xem run đó ở trên.')}</p>`+strip+legend+
+    return `<p class="wk-line" style="margin:0 0 8px">${T(`${RUNS.length} runs in the last ${weeks} weeks, oldest → newest; one bar per run, bars grouped by week (date = Monday).`,`${RUNS.length} run trong ${weeks} tuần qua, cũ → mới; mỗi vạch là một run, gom theo tuần (ngày = thứ Hai).`)} ${done.length?`${T('Green','Xanh')}: <b>${pass} / ${done.length}</b> ${T('finished runs','run đã xong')}.`:''} ${T('Click a bar or a row to see that run above.','Bấm một vạch hoặc một dòng để xem run đó ở trên.')}</p>`+strip+legend+
       (RUNS.length?`<div class="dk-scroll"><table class="dk-t wk-hist" data-wk="history"><thead><tr><th>Run</th><th>${T('Started','Bắt đầu')}</th><th>${T('Trigger','Kích hoạt')}</th><th>Commit</th><th>${T('Status','Trạng thái')}</th><th>${T('Lanes','Lane')}</th><th>${T('Pipelines OK','Pipeline OK')}</th><th>${T('Problems','Vấn đề')}</th><th>${T('Wall time','Tổng thời gian')}</th></tr></thead><tbody>${rows}</tbody></table></div>`:'');
   }
   function render(){

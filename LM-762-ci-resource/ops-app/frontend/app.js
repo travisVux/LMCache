@@ -36,9 +36,9 @@
     no_data: ["gray", "Not checked", "Chưa kiểm tra"],
   };
   const KIND = {
-    publish: ["red", "Publish failed", "Publish lỗi", "A job in publish.yml failed on the latest tag; jobs after it were skipped.", "Một job của publish.yml fail trên tag mới nhất; các job sau nó bị bỏ qua."],
+    publish: ["red", "Publish failed", "Publish lỗi", "A job in publish.yml failed on the latest tag; jobs after it were skipped.", "Một job của publish.yml lỗi trên tag mới nhất; các job sau nó bị bỏ qua."],
     artifact: ["red", "Missing artifact", "Thiếu artifact", "Checked in PyPI, GitHub Releases and Docker Hub — not only the run result.", "Kiểm tra trực tiếp PyPI, GitHub Releases, Docker Hub — không chỉ dựa vào kết quả run."],
-    ci: ["red", "dev is red", "dev đang đỏ", "Latest finished dev build of a gate pipeline failed.", "Build dev gần nhất của pipeline gate bị fail."],
+    ci: ["red", "dev is red", "dev đang đỏ", "Latest finished dev build of a gate pipeline failed.", "Build dev gần nhất của pipeline gate bị lỗi."],
     pr: ["amber", "Bug not fixed", "Bug chưa sửa", "Found by the Trace Agent in a released tag.", "Trace Agent tìm thấy trong một tag đã phát hành."],
     carryover: ["gray", "Carried over", "Mang từ bản trước", "From release-<line>/RELEASE_PREP.md. Status comes from the doc; facts are added when we can check them.", "Từ release-<line>/RELEASE_PREP.md. Trạng thái theo tài liệu; có thêm dữ kiện khi kiểm tra được."],
   };
@@ -156,7 +156,7 @@
       const cls = r.ok ? "ok" : r.present ? "warn" : "bad";
       const sym = r.ok ? "✓" : r.present ? "!" : "✗";
       const tip = [r.ref, r.detail].filter(Boolean).join(" · ");
-      return `${link(r.url, `<span class="cell ${cls}" title="${esc(tip)}">${sym}</span>`)}${!r.ok && r.detail ? `<div class="muted" style="font-size:11.5px">${esc(r.detail)}</div>` : ""}`;
+      return `${link(r.url, `<span class="cell ${cls}" title="${esc(tip)}">${sym}</span>`)}${!r.ok && r.detail ? `<div class="muted" style="font-size:12px">${esc(r.detail)}</div>` : ""}`;
     };
     const rows = specs.map((c) => {
       const lab = by[c][tags[0]].label;
@@ -261,7 +261,7 @@
       ["observe_history.prs.merged_unreleased", T("Merged, not released", "Đã merge, chưa phát hành"), T("PRs merged since the last stable tag.", "PR merge sau tag stable gần nhất."), "down"],
       ["observe_history.queue.k3-unit-tests.w90", T("k3-unit wait p90 (min)", "Chờ k3-unit p90 (phút)"), T("90th percentile GPU queue wait, last 20 builds. Median hides the long waits.", "Phân vị 90 thời gian chờ GPU, 20 build gần nhất. Trung vị che mất các lần chờ lâu."), "down"],
       ["observe_history.queue.k3-multiprocess-test.w90", T("k3-mp wait p90 (min)", "Chờ k3-mp p90 (phút)"), T("Same, for the multiprocess pipeline.", "Như trên, cho pipeline multiprocess."), "down"],
-      ["ops_hist.tot.GPU_failed", T("GPU job-min failed / 24 h", "Phút job GPU fail / 24 giờ"), T("GPU job minutes spent on failed jobs in the last 24 h.", "Phút job GPU tiêu cho job fail trong 24 giờ."), "down"],
+      ["ops_hist.tot.GPU_failed", T("GPU job-min failed / 24 h", "Phút job GPU lỗi / 24 giờ"), T("GPU job minutes spent on failed jobs in the last 24 h.", "Phút job GPU tiêu cho job lỗi trong 24 giờ."), "down"],
     ];
     const kv = {};
     h.kpi.forEach((r) => (kv[r.key] ??= []).push(r));
@@ -295,9 +295,9 @@
       <section class="card"><h2>${T("Key numbers per day", "Chỉ số chính theo ngày")}</h2><p class="why">${T("From the daily snapshots. ▲▼ = change vs the previous snapshot day; green = better.", "Từ snapshot hằng ngày. ▲▼ = thay đổi so với ngày snapshot trước; xanh = tốt hơn.")}</p>
         <div class="grid2">${cards}</div></section>
       <div class="grid2">
-        <section class="card"><h2>${T("Nightly image build", "Build image nightly")}</h2><p class="why">${T("Last 30 runs, oldest → newest.", "30 run gần nhất, cũ → mới.")} ${nf === -1 ? `<b style="color:${R}">${T("No success in this window.", "Không có lần thành công nào trong khoảng này.")}</b>` : `${T("Failures since last success", "Số lần fail từ lần xanh cuối")}: <b>${nf}</b>`}</p>
+        <section class="card"><h2>${T("Nightly image build", "Build image nightly")}</h2><p class="why">${T("Last 30 runs, oldest → newest.", "30 run gần nhất, cũ → mới.")} ${nf === -1 ? `<b style="color:${R}">${T("No success in this window.", "Không có lần thành công nào trong khoảng này.")}</b>` : `${T("Failures since last success", "Số lần lỗi từ lần xanh cuối")}: <b>${nf}</b>`}</p>
           <div class="strip">${nightly}</div></section>
-        <section class="card"><h2>${T("publish.yml per week", "publish.yml theo tuần")}</h2><p class="why">${T("All events (tag push, release, dev push). Green ok · red failed · gray cancelled.", "Mọi event (push tag, release, push dev). Xanh ok · đỏ fail · xám cancelled.")}</p>
+        <section class="card"><h2>${T("publish.yml per week", "publish.yml theo tuần")}</h2><p class="why">${T("All events (tag push, release, dev push). Green ok · red failed · gray cancelled.", "Mọi event (push tag, release, push dev). Xanh ok · đỏ lỗi · xám cancelled.")}</p>
           ${bars(Object.values(wk), { keys: ["ok", "failed", "cancelled"], colors: [G, R, M], labels: (s) => s.week.slice(5) })}</section>
       </div>
       <section class="card"><h2>${T("dev gate pass rate per day (30 days)", "Tỉ lệ xanh của gate trên dev theo ngày (30 ngày)")}</h2><p class="why">${T("Green ≥ 90 % · amber ≥ 50 % · red < 50 %. Hover for counts.", "Xanh ≥ 90 % · vàng ≥ 50 % · đỏ < 50 %. Rê chuột để xem số.")}</p>
@@ -305,7 +305,7 @@
       <div class="grid2">
         <section class="card"><h2>${T("Release cycle", "Chu kỳ release")}</h2><p class="why">${T("First RC → final tag, per release line.", "Từ RC đầu tiên → tag final, theo từng bản.")}</p>
           <div class="scroll"><table class="tbl"><thead><tr><th>Line</th><th>rc1</th><th>final</th><th>#rc</th><th>#post</th><th>${T("days", "ngày")}</th></tr></thead><tbody>${cyc}</tbody></table></div></section>
-        <section class="card"><h2>${T("Jobs that fail most", "Job fail nhiều nhất")}</h2><p class="why">${T("publish / nightly jobs, with the last error line we read.", "Job publish / nightly, kèm dòng lỗi cuối cùng đã đọc.")}</p>
+        <section class="card"><h2>${T("Jobs that fail most", "Job lỗi nhiều nhất")}</h2><p class="why">${T("publish / nightly jobs, with the last error line we read.", "Job publish / nightly, kèm dòng lỗi cuối cùng đã đọc.")}</p>
           <div class="scroll"><table class="tbl"><thead><tr><th>Job</th><th class="c">#</th><th>${T("last", "gần nhất")}</th><th>${T("error", "lỗi")}</th></tr></thead><tbody>${jobs}</tbody></table></div></section>
       </div>`;
   }
@@ -334,7 +334,7 @@
     ["coming", "rm", "Next release", "Release tới", [["", "obs/coming"]]],
     ["ci-cost", "rm", "CI cost", "Chi phí CI", [["cpu", "obs/opt_cpu", "CPU · GitHub Actions", "CPU · GitHub Actions"], ["gpu", "obs/opt_gpu", "GPU · Buildkite", "GPU · Buildkite"]]],
     ["rebase-risk", "rm", "Rebase risk & PR queue", "Rủi ro rebase & hàng đợi PR", [["", "obs/overlap"]]],
-    ["gates", "ref", "Quality gates", "Cổng chất lượng", [["guide", "gates/guide", "Guide & gates", "Hướng dẫn & cổng"], ["tiers", "gates/tiers", "Tiers & impact", "Tầng & tác động"]]],
+    ["gates", "ref", "Quality gates", "Gate chất lượng", [["guide", "gates/guide", "Guide & gates", "Hướng dẫn & gate"], ["tiers", "gates/tiers", "Tiers & impact", "Tầng & tác động"]]],
     ["tests", "ref", "Tests (CPU · GPU)", "Test (CPU · GPU)", [
       ["cpu-overview", "cpu/overview", "Overview", "Tổng quan", "CPU"], ["cpu-coverage", "cpu/tiers", "Coverage", "Độ phủ", "CPU"],
       ["cpu-cost", "cpu/cost", "Cost & time", "Chi phí & thời gian", "CPU"], ["cpu-findings", "cpu/findings", "Findings", "Phát hiện", "CPU"],

@@ -105,6 +105,17 @@ def part1():
     ok(g == gate(builds(k3_blend_test=("failed", 1)), blockers=[B("publish", "p1")]), "the same input gives the same gate (deterministic)")
     g = gate(builds(k3_unit_tests=None))
     ok(g["summary"][0]["en"].startswith("CANNOT TELL") and "GO" not in g["summary"][0]["en"].replace("NO-GO", "").split(":")[0], "unknown is worded as 'cannot tell'")
+    # review 3: what the verdict becomes once the hard items are fixed (banner line "After these: ...")
+    g = gate(builds(k3_unit_tests=None), blockers=[B("publish", "p1")])
+    ok(g["verdict"] == "no_go" and g["after"]["verdict"] == "unknown" and "CANNOT TELL" in g["after"]["en"] and "k3-unit-tests" in g["after"]["en"],
+       "no_go with a gate that has no build: 'after' says the verdict becomes CANNOT TELL", str(g["after"]))
+    ok(gate(builds())["after"] is None, "'after' is only set for no_go")
+    ok(G.next_action(dict(kind="publish", cmd="x", detail="(no error line found)"))["en"].startswith("Read the failed job log"),
+       "a publish job without an error line never says 'Fix the build error'")
+    _p = dict(kind="publish", cmd="x", detail="(no error line found)", evidence="https://g/actions/runs/7/job/1")
+    _m = dict(kind="publish", cmd="x", code="Build MUSA / Build MUSA wheel", detail="ModuleNotFoundError", gating=False, evidence="https://g/actions/runs/7/job/2")
+    ok("same run's MUSA job failed (known issue, not gating)" in G.next_action(_p, [_p, _m])["en"],
+       "a publish job without an error line names the same run's failed job and says it is a known issue")
     for k in ("publish", "artifact", "dev_red", "block", "dev_unknown", "recheck", "carry", "decide"):
         ok(any(r["kind"] == k for r in gate(builds())["reasons"]), f"reason kind present: {k}")
 
@@ -132,6 +143,11 @@ def part2(site):
     cr = sorted(d["pipeline"] for d in (ops.get("coming") or {}).get("dev_red") or [])
     ok(cr == red, "Coming release lists the same red dev gates", f"{cr} vs {red}")
     ok(tg.get("summary") == g["summary"], "Today carries the gate's own rule summary")
+    # review 3 (finding 1): the Next release checklist shows the gate's verdict and blocking count, never its own
+    cs = ((ops.get("coming") or {}).get("summary") or {})
+    cg = cs.get("gate") or {}
+    ok(cg.get("verdict") == g["verdict"] and cg.get("hard") == g["counts"]["hard"] and "n_bad" not in cs and "verdict" not in cs,
+       "Next release checklist uses the gate's verdict and blocking count (no count of its own)", f"{cg.get('verdict')}/{cg.get('hard')} vs {g['verdict']}/{g['counts']['hard']}")
     if g["verdict"] != "go":
         chk = ((ops.get("coming") or {}).get("nr") or {})
         out("PASS", "verdict is not go, so no tab may claim readiness", g["verdict"])

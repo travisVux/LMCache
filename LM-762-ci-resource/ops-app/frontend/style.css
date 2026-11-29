@@ -25,7 +25,7 @@ a { color: var(--link); text-decoration: none; } a:hover { text-decoration: unde
 code, .mono { font-family: var(--mono); font-size: 12.5px; }
 .muted { color: var(--muted); }
 .top { display: flex; justify-content: space-between; align-items: flex-start; gap: 16px; padding: 20px 24px 8px; flex-wrap: wrap; }
-.top h1 { margin: 0; font-size: 22px; }
+.top h1 { margin: 0; font-size: 20px; }
 .sub { margin: 2px 0 0; color: var(--muted); }
 .tools { display: flex; gap: 8px; align-items: center; }
 button { font: inherit; color: var(--text); background: var(--panel); border: 1px solid var(--line); border-radius: 6px; padding: 4px 10px; cursor: pointer; }
@@ -78,14 +78,14 @@ section.card > .why { margin: 0 0 12px; color: var(--muted); font-size: 13px; }
 .strip i.p { background: var(--green); } .strip i.f { background: var(--red); } .strip i.o { background: var(--muted); opacity: .5; }
 .grid2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(340px, 1fr)); gap: 16px; }
 .chart svg { width: 100%; height: auto; display: block; }
-.chart .ax { stroke: var(--line); } .chart text { fill: var(--muted); font-size: 10px; }
+.chart .ax { stroke: var(--line); } .chart text { fill: var(--muted); font-size: 12px; }
 .metric { background: var(--panel-2); border-radius: 8px; padding: 10px 12px; }
-.metric h3 { margin: 0; font-size: 13.5px; } .metric .def { margin: 2px 0 6px; font-size: 12px; color: var(--muted); }
+.metric h3 { margin: 0; font-size: 13px; } .metric .def { margin: 2px 0 6px; font-size: 12px; color: var(--muted); }
 .metric .val { font-size: 20px; font-weight: 650; }
 /* drawer */
 #drawer { position: fixed; top: 0; right: 0; bottom: 0; width: min(720px, 100vw); background: var(--panel); border-left: 1px solid var(--line); box-shadow: -8px 0 24px rgba(0,0,0,.18); overflow-y: auto; padding: 16px 20px; z-index: 10; }
 .drawer-head { display: flex; justify-content: space-between; align-items: center; }
-.drawer-head h2 { margin: 0; font-size: 18px; }
+.drawer-head h2 { margin: 0; font-size: 16px; }
 .foot { padding: 0 24px 24px; color: var(--muted); font-size: 12px; }
 .src { display: inline-block; margin-right: 12px; }
 @media (max-width: 640px) {
@@ -97,25 +97,25 @@ section.card > .why { margin: 0 0 12px; color: var(--muted); font-size: 13px; }
 .tools { flex-wrap: wrap; justify-content: flex-end; }
 .tog { display: inline-flex; gap: 5px; align-items: center; font-size: 12.5px; color: var(--muted); cursor: pointer; white-space: nowrap; }
 .ages { display: flex; flex-wrap: wrap; gap: 6px; padding: 0 24px 10px; }
-.age { font-size: 11.5px; padding: 2px 8px; border-radius: 999px; background: var(--panel-2); color: var(--muted); white-space: nowrap; }
+.age { font-size: 12px; padding: 2px 8px; border-radius: 999px; background: var(--panel-2); color: var(--muted); white-space: nowrap; }
 .age b { color: var(--text); font-weight: 600; }
 .age.stale { background: var(--amber-bg); color: var(--amber); }
 .age.stale b { color: var(--amber); }
-.stale-chip { display: inline-block; margin-left: 6px; font-size: 10.5px; font-weight: 700; padding: 0 6px; border-radius: 5px; border: 1px dashed var(--amber); color: var(--amber); white-space: nowrap; vertical-align: 1px; }
+.stale-chip { display: inline-block; margin-left: 6px; font-size: 12px; font-weight: 700; padding: 0 6px; border-radius: 5px; border: 1px dashed var(--amber); color: var(--amber); white-space: nowrap; vertical-align: 1px; }
 .tabs { overflow-x: auto; white-space: nowrap; scrollbar-width: thin; align-items: flex-end; -webkit-overflow-scrolling: touch; }
 .tabs a { flex: none; }
-.tabs .grp { flex: none; align-self: center; font-size: 10.5px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); padding: 0 6px 0 14px; }
+.tabs .grp { flex: none; align-self: center; font-size: 12px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); padding: 0 6px 0 14px; }
 .tabs .grp:first-child { padding-left: 0; }
 .subtabs { display: flex; gap: 2px; padding: 6px 24px; overflow-x: auto; white-space: nowrap; border-bottom: 1px solid var(--line); background: var(--panel-2); }
 .subtabs a { flex: none; font-size: 12.5px; padding: 4px 10px; border-radius: 6px; color: var(--muted); }
 .subtabs a.on { background: var(--panel); color: var(--text); font-weight: 600; box-shadow: 0 0 0 1px var(--line); }
-.subtabs .grp { flex: none; align-self: center; font-size: 10.5px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); padding: 0 4px 0 10px; }
+.subtabs .grp { flex: none; align-self: center; font-size: 12px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); padding: 0 4px 0 10px; }
 #legacyWrap { padding: 0; }
 #legacy { display: block; width: 100%; border: 0; background: var(--bg); }
 .owner { font-size: 12px; color: var(--muted); white-space: nowrap; }
 .owner b { color: var(--text); font-weight: 600; }
-.copy { font-size: 11.5px; padding: 1px 8px; color: var(--link); white-space: nowrap; }
-.cmd { font-family: var(--mono); font-size: 11.5px; color: var(--muted); overflow-wrap: anywhere; }
+.copy { font-size: 12px; padding: 1px 8px; color: var(--link); white-space: nowrap; }
+.cmd { font-family: var(--mono); font-size: 12px; color: var(--muted); overflow-wrap: anywhere; }
 .tile.rb { border: 1px solid var(--green); }
 @media (max-width: 640px) {
   .ages { padding: 0 16px 10px; }

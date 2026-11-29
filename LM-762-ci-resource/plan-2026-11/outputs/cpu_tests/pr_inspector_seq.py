@@ -51,7 +51,7 @@ CSS = r"""
 /* sequence diagram as HTML (2026-11-27): header cells set the lane x (--x0..), one row per message, absolute arrows */
 .pi-sg{position:relative;min-width:calc(var(--n) * 86px);padding-bottom:2px}
 .pi-sh{display:grid;grid-template-columns:repeat(var(--n),minmax(0,1fr));position:sticky;top:0;z-index:2;background:var(--surface-1)}
-.pi-sh span{margin:0 3px;padding:4px;border:1px solid var(--border);border-radius:6px;background:var(--surface-2);font-size:11px;font-weight:600;text-align:center;line-height:1.25;overflow-wrap:anywhere}
+.pi-sh span{margin:0 3px;padding:4px;border:1px solid var(--border);border-radius:6px;background:var(--surface-2);font-size:var(--fs-label);font-weight:600;text-align:center;line-height:1.25;overflow-wrap:anywhere}
 .pi-sg .pi-lfl{position:absolute;left:0;right:0;top:0;bottom:2px;z-index:0;pointer-events:none}
 .pi-sg .pi-lfl i{position:absolute;top:0;bottom:0;width:0;margin-left:-.5px;border-left:1px dashed var(--border)}
 .pi-sg .pi-msg{position:relative;display:block;padding:5px 0 4px;cursor:pointer;border-radius:6px;outline:none}
@@ -59,7 +59,7 @@ CSS = r"""
 .pi-sg .pi-msg.hot{background:color-mix(in srgb,var(--series-1) 16%,transparent);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--series-1) 45%,transparent)}
 .pi-sg .lf{position:absolute;top:0;bottom:0;width:0;pointer-events:none}
 .pi-sg .lab,.pi-sg .cd{display:block;padding:0 6px 2px max(0px,min(var(--xa),100% - 220px));overflow-wrap:anywhere}
-.pi-sg .lab{font-size:11.5px;line-height:1.35;color:var(--text-secondary)}
+.pi-sg .lab{font-size:var(--fs-label);line-height:1.35;color:var(--text-secondary)}
 .pi-sg .lw{background:var(--surface-1);border-radius:3px;box-decoration-break:clone;-webkit-box-decoration-break:clone;padding:0 2px}
 .pi-sg .lab b{color:var(--text-primary)}
 .pi-sg .arw{display:block;position:relative;height:12px}
@@ -78,18 +78,18 @@ CSS = r"""
 .pi-sg .pi-msg.chg .ar::after{border-left-color:var(--series-1)}
 .pi-sg .pi-msg.chg .ar.back::after,.pi-sg .pi-msg.chg .ar.self::after{border-left-color:transparent;border-right-color:var(--series-1)}
 .pi-sg .pi-msg.chg .ar.found{background:radial-gradient(circle at 4px 6px,var(--series-1) 3.5px,transparent 4px)}
-.pi-sg .cd{font-size:10.5px;color:var(--text-muted)}
-.pi-sg .tag{font-size:10px;font-weight:700;color:var(--series-1);background:var(--surface-1);border:1px solid currentColor;border-radius:999px;padding:0 5px;margin-left:4px}
+.pi-sg .cd{font-size:var(--fs-label);color:var(--text-muted)}
+.pi-sg .tag{font-size:var(--fs-label);font-weight:700;color:var(--series-1);background:var(--surface-1);border:1px solid currentColor;border-radius:999px;padding:0 5px;margin-left:4px}
 .pi-seqmore{all:unset;cursor:pointer;font-size:12px;color:var(--accent-text);text-decoration:underline;margin:4px 0}
 .pi-seqlist{display:none;list-style:none;margin:6px 0 0;padding:0;flex-direction:column;gap:6px}
 .pi-seqlist li{border:1px solid var(--border);border-radius:8px;padding:6px 8px;font-size:12.5px;overflow-wrap:anywhere}
 .pi-seqlist li.chg{border-color:var(--series-1)}
 .pi-seqlist li.hot{border-color:var(--series-1);box-shadow:0 0 0 2px color-mix(in srgb,var(--series-1) 35%,transparent)}
 .pi-seqlist button{all:unset;cursor:pointer;color:var(--accent-text);font-size:12px}
-.pi-seqdet{margin-top:8px;border-left:3px solid var(--series-1);padding:6px 10px;font-size:12.5px;background:var(--surface-2);border-radius:0 8px 8px 0;overflow-wrap:anywhere}
+.pi-seqdet{margin-top:8px;border:1px solid var(--border);padding:6px 10px;font-size:var(--fs-body-sm);background:var(--surface-1);border-radius:var(--r-box);overflow-wrap:anywhere}
 .pi-seqdet dt{font-weight:650;color:var(--text-secondary);margin-top:4px}
 .pi-seqdet dd{margin:0 0 2px}
-.pi-seqdet code{font-size:11px;white-space:pre-wrap}
+.pi-seqdet code{font-size:var(--fs-label);white-space:pre-wrap}
 @media (max-width:600px){.pi-links{display:none}.pi-seqsvg{display:none}.pi-seqlist{display:flex}}
 @media (prefers-reduced-motion:reduce){.pi-flow.rd-play>.pi-col,.pi-flow.rd-play .pi-links path{animation:none}}
 /* PISEQ:CSS:END */
@@ -136,7 +136,10 @@ JS = r"""
       '<marker id="piArH" viewBox="0 0 8 8" refX="8" refY="4" markerWidth="8" markerHeight="8" markerUnits="userSpaceOnUse" orient="auto"><polygon points="0,0 8,4 0,8"/></marker></defs>';
     E.forEach(([a,b])=>{const p=pos(a),q=pos(b);if(!p||!q||p.ci<0||q.ci<=p.ci)return;
       const A=cols[p.ci],B=cols[q.ci];let d;
-      if(q.ci===p.ci+1){const mx=(A.r+B.l)/2;d=`M${f1(p.r)},${f1(p.y)} L${f1(A.r)},${f1(p.y)} C${f1(mx)},${f1(p.y)} ${f1(mx)},${f1(q.y)} ${f1(B.l)},${f1(q.y)} L${f1(q.l)},${f1(q.y)}`;}
+      if(q.ci===p.ci+1&&b[0]==='g'){   // round 4: feature -> CI gate links share ONE vertical bus just left of the gate column (no knot of curves)
+        const bx=B.l-12,dy=q.y-p.y,s=dy>0?1:-1,r=Math.min(6,Math.abs(dy)/2);
+        d=Math.abs(dy)<1?`M${f1(p.r)},${f1(p.y)} L${f1(q.l)},${f1(q.y)}`:`M${f1(p.r)},${f1(p.y)} L${f1(bx-r)},${f1(p.y)} Q${f1(bx)},${f1(p.y)} ${f1(bx)},${f1(p.y+s*r)} L${f1(bx)},${f1(q.y-s*r)} Q${f1(bx)},${f1(q.y)} ${f1(bx+r)},${f1(q.y)} L${f1(q.l)},${f1(q.y)}`;}
+      else if(q.ci===p.ci+1){const mx=(A.r+B.l)/2;d=`M${f1(p.r)},${f1(p.y)} L${f1(A.r)},${f1(p.y)} C${f1(mx)},${f1(p.y)} ${f1(mx)},${f1(q.y)} ${f1(B.l)},${f1(q.y)} L${f1(q.l)},${f1(q.y)}`;}
       else{   // skips a column: drop below the skipped column(s), run under them, rise into the target column
         const mid=cols.slice(p.ci+1,q.ci),yf=Math.max(...mid.map(c=>c.b))+6,M1=mid[0],M2=mid[mid.length-1],m1=(A.r+M1.l)/2,m2=(M2.r+B.l)/2;low=Math.max(low,yf+4);
         d=`M${f1(p.r)},${f1(p.y)} L${f1(A.r)},${f1(p.y)} C${f1(m1)},${f1(p.y)} ${f1(m1)},${f1(yf)} ${f1(M1.l)},${f1(yf)} L${f1(M2.r)},${f1(yf)} C${f1(m2)},${f1(yf)} ${f1(m2)},${f1(q.y)} ${f1(B.l)},${f1(q.y)} L${f1(q.l)},${f1(q.y)}`;}

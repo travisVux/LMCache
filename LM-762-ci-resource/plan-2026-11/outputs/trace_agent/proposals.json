@@ -231,11 +231,11 @@
     "impact": "none",
     "root_cause": [
      "All 7460 tests passed but the pytest process aborted (exit 134, 'Fatal Python error: _enter_buffered_busy ... possibly due to daemon threads') because a leaked _receive_kv_events daemon thread from test_vllm_mp_adapter.py held the stderr lock at shutdown; the PR's run tested a stale merge ref (base 32cbdcb7) that predates fix #5823, and all reruns reused that SHA.",
-     "Cả 7460 test đều pass nhưng tiến trình pytest bị abort (exit 134, 'Fatal Python error: _enter_buffered_busy ... possibly due to daemon threads') vì daemon thread _receive_kv_events bị rò rỉ từ test_vllm_mp_adapter.py giữ lock stderr lúc tắt; run của PR test merge-ref cũ (base 32cbdcb7) chưa có fix #5823 và mọi lần rerun đều dùng lại SHA đó."
+     "Cả 7460 test đều pass nhưng tiến trình pytest bị abort (exit 134, 'Fatal Python error: _enter_buffered_busy ... possibly due to daemon threads') vì daemon thread _receive_kv_events bị rò rỉ từ test_vllm_mp_adapter.py giữ lock stderr lúc tắt; run của PR test merge-ref cũ (base 32cbdcb7) chưa có bản sửa #5823 và mọi lần rerun đều dùng lại SHA đó."
     ],
     "fix": [
      "Already fixed by #5823 (e6f0a372), which is contained in the merge commit 01cdfb10; no action needed for the release. For other PRs hitting this, rebase/push to regenerate the merge ref rather than re-running.",
-     "Đã được fix bởi #5823 (e6f0a372), commit này nằm trong commit merge 01cdfb10; release không cần làm gì. PR khác gặp lỗi này thì rebase/push lại để tạo merge-ref mới, không bấm re-run."
+     "Đã được sửa bởi #5823 (e6f0a372), commit này nằm trong commit merge 01cdfb10; release không cần làm gì. PR khác gặp lỗi này thì rebase/push lại để tạo merge-ref mới, không bấm re-run."
     ],
     "guard": [
      "Add a session-end conftest check that fails on leaked non-main threads, set PYTHONFAULTHANDLER=1 in test.yml, and rebase instead of re-running stale merge refs (or require up-to-date branches / merge queue).",
@@ -812,7 +812,7 @@
     ],
     "fix": [
      "Already fixed on the plugin side (cacheblend-plugin 440f9eb -> f883e89, dev green since BK #4130); no LMCache change is needed for #5573.",
-     "Đã fix bên plugin (cacheblend-plugin 440f9eb -> f883e89, dev xanh từ BK #4130); #5573 không cần sửa gì."
+     "Đã sửa bên plugin (cacheblend-plugin 440f9eb -> f883e89, dev xanh từ BK #4130); #5573 không cần sửa gì."
     ],
     "guard": [
      "Pin the cacheblend-plugin SHA in the blend CI instead of main, require k3-blend-test for PRs that change the MP wire format (custom_types/token_codec), and surface HTTP 500 bodies in the harness.",
@@ -1450,11 +1450,11 @@
     ],
     "fix": [
      "Fixed on dev by #6266 (fd-based sharing of VMM regions, blend build #4430 green); the v0.5.7rc4 tag (= 236f3eec) lacks it, so cut the next rc from dev at or after 298140c or cherry-pick #6266.",
-     "Đã fix trên dev bằng #6266 (chia sẻ vùng VMM qua fd, build blend #4430 xanh); tag v0.5.7rc4 (= 236f3eec) chưa có fix, cần cắt rc kế tiếp từ dev có 298140c hoặc cherry-pick #6266."
+     "Đã sửa trên dev bằng #6266 (chia sẻ vùng VMM qua fd, build blend #4430 xanh); tag v0.5.7rc4 (= 236f3eec) chưa có fix, cần cắt rc kế tiếp từ dev có 298140c hoặc cherry-pick #6266."
     ],
     "guard": [
      "Pin the vLLM nightly commit in k3-blend-test and add a non-blocking nightly canary on latest vLLM; make the release gate check the tag contains the fix commits that turned dev green again.",
-     "Ghim commit vLLM nightly cho k3-blend-test và thêm canary hằng đêm (không chặn merge) chạy vLLM mới nhất; release gate kiểm tra tag có chứa các commit fix đã làm dev xanh lại."
+     "Ghim commit vLLM nightly cho k3-blend-test và thêm canary hằng đêm (không chặn merge) chạy vLLM mới nhất; release gate kiểm tra tag có chứa các commit sửa đã làm dev xanh lại."
     ],
     "option": "C",
     "fix_pr": 6266,

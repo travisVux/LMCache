@@ -110,7 +110,7 @@ body[data-v="obs"] .obs-bar,body[data-all="1"] .obs-bar{display:flex}
 .obs-bar .lamp.old{background:var(--warning)}
 .obs-bar .lamp.busy{background:var(--series-1);animation:obsPulse 1s infinite}
 .obs-bar .src{display:flex;gap:6px;flex-wrap:wrap}
-.obs-bar .src span{font-size:11px;padding:2px 8px;border-radius:999px;border:1px solid var(--border);color:var(--text-secondary);white-space:nowrap}
+.obs-bar .src span{font-size:var(--fs-label);padding:2px 8px;border-radius:999px;border:1px solid var(--border);color:var(--text-secondary);white-space:nowrap}
 .obs-bar .src span.ok{border-color:color-mix(in oklab,var(--good) 60%,var(--border))}
 .obs-bar .src span.off{opacity:.7;border-style:dashed}
 .obs-bar .src span.stale{border-color:var(--warning);border-style:dashed}
@@ -124,8 +124,8 @@ body[data-v="obs"] .obs-bar,body[data-all="1"] .obs-bar{display:flex}
 .obs-set{flex-basis:100%;display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:10px;padding-top:10px;border-top:1px solid var(--grid)}
 .obs-set label{display:grid;gap:4px;font-size:12px}
 .obs-set input{width:100%;box-sizing:border-box;font-family:ui-monospace,Consolas,monospace}
-.obs-set .hint{grid-column:1/-1;color:var(--text-muted);font-size:11.5px}
-.obs-errs{flex-basis:100%;color:var(--critical);font-size:11.5px}
+.obs-set .hint{grid-column:1/-1;color:var(--text-muted);font-size:var(--fs-label)}
+.obs-errs{flex-basis:100%;color:var(--critical);font-size:var(--fs-label)}
 
 
 
@@ -135,9 +135,9 @@ body[data-v="obs"] .obs-bar,body[data-all="1"] .obs-bar{display:flex}
 
 .obs-h3{margin:0 0 8px;font-size:12px;color:var(--text-secondary);text-transform:uppercase;letter-spacing:.04em}
 
-.obs-al.s-warn{border-left-color:var(--warning)}.obs-al.s-ok{border-left-color:var(--good)}
-.obs-verdict.unk{border-left-color:var(--warning)}
-.obs-verdict.bad .vh b{color:var(--crit-text)}.obs-verdict .vn{font-size:11.5px;color:var(--text-secondary);margin-top:6px}.obs-fails{margin:0 0 14px}
+
+
+.obs-verdict.bad .vh b{color:var(--crit-text)}.obs-verdict .vn{font-size:var(--fs-label);color:var(--text-secondary);margin-top:6px}.obs-fails{margin:0 0 14px}
 @media(max-width:640px){.obs-fails td:nth-child(4){min-width:180px}}
 .obs-jobs.only-bad a[data-st="ok"],.obs-jobs.only-bad a[data-st="skip"]{display:none}
 .obs-al a,.obs-t a,.obs-feed a,.obs-link{color:var(--series-1);text-decoration:none;cursor:pointer}.obs-t a:hover,.obs-link:hover{text-decoration:underline}
@@ -154,17 +154,17 @@ body[data-v="obs"] .obs-bar,body[data-all="1"] .obs-bar{display:flex}
 
 .obs-scroll{overflow-x:auto}
 .obs-t{width:100%;border-collapse:collapse;font-size:12.5px}
-.obs-t th{text-align:left;color:var(--text-secondary);font-weight:600;font-size:11.5px;padding:6px 8px;border-bottom:1px solid var(--border);white-space:nowrap}
+.obs-t th{text-align:left;color:var(--text-secondary);font-weight:600;font-size:var(--fs-label);padding:6px 8px;border-bottom:1px solid var(--border);white-space:nowrap}
 .obs-t td{padding:6px 8px;border-bottom:1px solid var(--grid);vertical-align:top}
 .obs-t td.r,.obs-t th.r{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
 .obs-t td.nw{white-space:nowrap}
 
 .obs-t .ttl{font-weight:600;line-height:1.35}
-.obs-t .meta{color:var(--text-muted);font-size:11.5px;margin-top:2px}
-.obs-lab{display:inline-block;font-size:10.5px;padding:0 6px;border-radius:999px;margin:2px 4px 0 0;border:1px solid var(--border);color:var(--text-secondary)}
+.obs-t .meta{color:var(--text-muted);font-size:var(--fs-label);margin-top:2px}
+.obs-lab{display:inline-block;font-size:var(--fs-label);padding:0 6px;border-radius:999px;margin:2px 4px 0 0;border:1px solid var(--border);color:var(--text-secondary)}
 /* --good-text / --crit-text / --muted-text: aliases in the round-3 token block (ux_ui.TOKENS) */
 button.theme{white-space:nowrap}
-.gch{display:inline-flex;align-items:center;gap:4px;font-size:10.5px;font-weight:650;padding:1px 6px;border-radius:5px;margin:1px 3px 1px 0;border:1px solid var(--border);white-space:nowrap;color:var(--text-secondary)}
+.gch{display:inline-flex;align-items:center;gap:4px;font-size:var(--fs-label);font-weight:650;padding:1px 6px;border-radius:5px;margin:1px 3px 1px 0;border:1px solid var(--border);white-space:nowrap;color:var(--text-secondary)}
 .gch::before{content:"";width:7px;height:7px;border-radius:2px;background:var(--border)}
 .gch.adv{opacity:.75;font-weight:500}
 .gch.s-ok::before,.dot.s-ok{background:var(--good)}
@@ -175,24 +175,24 @@ button.theme{white-space:nowrap}
 .dot{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:3px;vertical-align:middle;background:var(--border)}
 
 a.dot{cursor:pointer}a.dot:hover{outline:2px solid var(--text-muted);outline-offset:1px}
-.bkt{display:inline-block;font-size:10.5px;font-weight:700;letter-spacing:.03em;text-transform:uppercase;padding:1px 7px;border-radius:999px;color:#fff;white-space:nowrap}
+.bkt{display:inline-block;font-size:var(--fs-label);font-weight:700;letter-spacing:.03em;text-transform:uppercase;padding:1px 7px;border-radius:999px;color:#fff;white-space:nowrap}
 .obs-train{display:grid;gap:0}
 .obs-train .row{display:grid;grid-template-columns:90px 1fr;gap:10px;align-items:start;padding:10px 4px;border-bottom:1px solid var(--divider)}.obs-train .row:last-child{border-bottom:0}
-.obs-train .ver{font:700 15px ui-monospace,Consolas,monospace}
-.obs-train .ver small{display:block;font:11px system-ui,sans-serif;color:var(--text-muted);margin-top:2px}
+.obs-train .ver{font:700 var(--fs-body) ui-monospace,Consolas,monospace}
+.obs-train .ver small{display:block;font:var(--fs-label) system-ui,sans-serif;color:var(--text-muted);margin-top:2px}
 .obs-train .chain{display:flex;flex-wrap:wrap;align-items:center;gap:6px}
-.obs-train .tg{display:flex;flex-direction:column;border:1px solid var(--border);border-radius:8px;padding:4px 9px;font-size:11.5px;min-width:74px;text-decoration:none;color:var(--text-primary);cursor:pointer}
+.obs-train .tg{display:flex;flex-direction:column;border:1px solid var(--border);border-radius:8px;padding:4px 9px;font-size:var(--fs-label);min-width:74px;text-decoration:none;color:var(--text-primary);cursor:pointer}
 .obs-train .tg b{font:650 12px ui-monospace,Consolas,monospace}
 .obs-train .tg span{color:var(--text-muted)}
 .obs-train .tg.stable{background:var(--surface-2)}.obs-train .tg.stable b{color:var(--text-1)}
 .obs-train .tg.s-fail span{color:var(--bad)}
 .obs-train .arr{color:var(--text-muted)}
-.obs-train .plat{font-size:11.5px;color:var(--text-muted);margin-top:6px}
+.obs-train .plat{font-size:var(--fs-label);color:var(--text-muted);margin-top:6px}
 .obs-jobs{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:6px;margin:8px 0 16px}
 .obs-jobs a{display:flex;gap:6px;align-items:center;font-size:12px;padding:4px 8px;border:1px solid var(--border);border-radius:7px;color:var(--text-primary);text-decoration:none}
 .obs-jobs a:hover{border-color:var(--text-muted)}
 .obs-jobs a .n{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.obs-jobs a .t{color:var(--text-muted);font-variant-numeric:tabular-nums;font-size:11px}
+.obs-jobs a .t{color:var(--text-muted);font-variant-numeric:tabular-nums;font-size:var(--fs-label)}
 .obs-runhd{display:flex;flex-wrap:wrap;gap:8px;align-items:center;font-size:12.5px}
 .obs-runhd b{font-family:ui-monospace,Consolas,monospace}
 
@@ -243,131 +243,132 @@ a.dot{cursor:pointer}a.dot:hover{outline:2px solid var(--text-muted);outline-off
 
 
 .rp-foldable{border:1px solid var(--border);border-radius:12px;background:var(--surface-1);margin-top:20px;padding:12px 16px}
-.rp-foldable summary{cursor:pointer;font-weight:650;font-size:13.5px;color:var(--text-primary);padding:4px 0}
+.rp-foldable summary{cursor:pointer;font-weight:650;font-size:var(--fs-body-sm);color:var(--text-primary);padding:4px 0}
 .rp-foldable[open] summary{margin-bottom:16px;padding-bottom:10px;border-bottom:1px solid var(--border)}
 
 /* Unified 5-Stage Interactive Flowchart: Release -> PR -> Critical Stage -> Test Case -> Error Log (+ Component Inspector) */
-.tr-wrap{border:1px solid var(--border);border-radius:14px;padding:14px 16px;background:var(--surface-1);display:flex;flex-direction:column;gap:12px}
+.tr-wrap{border:1px solid var(--border);border-radius:var(--r-box);padding:16px 20px;background:var(--surface-1);display:flex;flex-direction:column;gap:12px}
 .tr-hd{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:10px;padding-bottom:10px;border-bottom:1px solid var(--grid)}
-.tr-hd h3{margin:0;font-size:14px;display:flex;align-items:center;gap:8px}
-.tr-hd p{margin:2px 0 0;font-size:12px;color:var(--text-secondary)}
+.tr-hd h3{margin:0;font:var(--fw-semibold) var(--fs-heading)/var(--lh-heading) var(--font);display:flex;align-items:center;gap:8px}
+.tr-hd p{margin:2px 0 0;font-size:var(--fs-body-sm);color:var(--text-3)}
 .tr-ctrl{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
-.tr-btn{all:unset;cursor:pointer;font-size:11.5px;font-weight:600;padding:4px 10px;border-radius:8px;border:1px solid var(--border);background:var(--surface-2);color:var(--text-primary);display:inline-flex;align-items:center;gap:5px}
-.tr-btn:hover{border-color:var(--series-1)}
-.tr-btn.pri{background:var(--series-1);border-color:var(--series-1);color:#fff}
-.tr-btn.sm{padding:1px 7px;font-size:10.5px}
-.tr-flow-box{border:1px solid var(--border);border-radius:12px;background:var(--surface-0);padding:8px 10px;overflow-x:auto}
+.tr-btn{all:unset;box-sizing:border-box;cursor:pointer;height:32px;font-size:var(--fs-body-sm);font-weight:var(--fw-medium);padding:0 12px;border-radius:var(--r-ctl);border:1px solid var(--border-strong);background:var(--surface-1);color:var(--text-1);display:inline-flex;align-items:center;gap:6px;white-space:nowrap}
+.tr-btn:hover{background:var(--surface-2)}
+.tr-btn.pri{background:var(--surface-1);border-color:var(--border-strong);color:var(--text-1)}
+.tr-btn.sm{height:28px;padding:0 10px;font-size:var(--fs-label)}
+.tr-flow-box{border:1px solid var(--border);border-radius:var(--r-box);background:var(--surface-1);padding:8px 10px;overflow-x:auto}
 .tr-flow-svg{width:100%;min-width:980px;height:auto;display:block}
 .tr-flow-svg .tr-col{cursor:pointer}
 .tr-flow-svg .tr-col rect{fill:none;stroke:var(--grid);stroke-dasharray:4 4;transition:stroke .2s,fill .2s}
 .tr-flow-svg .tr-col:hover rect{stroke:var(--text-muted)}
-.tr-flow-svg .tr-col.focus rect{stroke:var(--series-1);stroke-dasharray:none;stroke-width:1.6;fill:color-mix(in oklab,var(--series-1) 5%,transparent)}
-.tr-flow-svg .tr-col-lbl{font:700 10.5px ui-monospace,Consolas,monospace;fill:var(--text-secondary);letter-spacing:.04em}
-.tr-flow-svg .tr-col.focus .tr-col-lbl{fill:var(--series-1)}
-.tr-flow-svg .tr-pipe-bg{fill:none;stroke:var(--border);stroke-width:2;opacity:.45}
-.tr-flow-svg .tr-stream{fill:none;stroke:var(--series-1);stroke-width:3;stroke-linecap:round;stroke-dasharray:10 7;animation:trFlowDash .65s linear infinite}
-.tr-flow-svg .tr-stream.crit{stroke:var(--critical);stroke-width:3.4;animation-duration:.5s}
-.tr-flow-svg .tr-stream.dim{stroke:var(--text-muted);stroke-width:1.8;stroke-dasharray:5 6;opacity:.45;animation-duration:1.3s}
-.tr-flow-svg .tr-particle{fill:var(--series-1);filter:drop-shadow(0 0 4px var(--series-1))}
-.tr-flow-svg .tr-particle.crit{fill:var(--critical);filter:drop-shadow(0 0 5px var(--critical))}
+.tr-flow-svg .tr-col.focus rect{stroke:var(--border-strong);stroke-dasharray:none;stroke-width:1;fill:var(--surface-2)}
+.tr-flow-svg .tr-col-lbl{font:var(--fw-semibold) var(--fs-label) var(--font);fill:var(--text-3)}
+.tr-flow-svg .tr-col.focus .tr-col-lbl{fill:var(--text-1)}
+.tr-flow-svg .tr-pipe-bg{display:none}
+.tr-flow-svg .tr-stream{fill:none;stroke:var(--border-strong);stroke-width:1.5;stroke-linecap:round}
+.tr-flow-svg .tr-stream.crit{stroke:var(--bad);stroke-width:1.5}
+.tr-flow-svg .tr-stream.dim{stroke:var(--border);stroke-width:1}
+.tr-flow-svg .tr-particle{fill:var(--text-3)}
+.tr-flow-svg .tr-particle.crit{fill:var(--bad)}
 .tr-flow-svg .tr-fnode{cursor:pointer;outline:none}
-.tr-flow-svg .tr-fnode rect.bx{fill:var(--surface-1);stroke:var(--border);stroke-width:1.5;transition:stroke .2s,fill .2s}
+.tr-flow-svg .tr-fnode rect.bx{fill:var(--surface-1);stroke:var(--border-strong);stroke-width:1;transition:stroke .2s,fill .2s}
 .tr-flow-svg .tr-fnode:hover rect.bx,.tr-flow-svg .tr-fnode:focus-visible rect.bx{stroke:var(--text-muted)}
-.tr-flow-svg .tr-fnode.sel rect.bx{stroke:var(--series-1);stroke-width:2.4;fill:color-mix(in oklab,var(--series-1) 12%,var(--surface-1))}
-.tr-flow-svg .tr-fnode.crit rect.bx{stroke:var(--critical);stroke-width:2.4;fill:color-mix(in oklab,var(--critical) 13%,var(--surface-1))}
+.tr-flow-svg .tr-fnode.sel rect.bx,.tr-flow-svg .tr-fnode.crit rect.bx{stroke:var(--text-3);stroke-width:1}   /* state is the chip; the box stays neutral */
 .tr-flow-svg .tr-fnode rect.ring{fill:none;stroke:none}
-.tr-flow-svg .tr-fnode.focus rect.ring{stroke:var(--series-1);stroke-width:1.6;stroke-dasharray:3 3}
-.tr-flow-svg .tr-fnode text.t1{font:700 11px ui-monospace,Consolas,monospace;fill:var(--text-primary)}
-.tr-flow-svg .tr-fnode text.t2{font:10px system-ui,sans-serif;fill:var(--text-secondary)}
-.tr-flow-box.animating .tr-fnode.on rect.bx{animation:trNodePulse .9s ease both}
-.tr-flow-box.animating .tr-fnode.on[data-stage="2"] rect.bx{animation-delay:.15s}
-.tr-flow-box.animating .tr-fnode.on[data-stage="3"] rect.bx{animation-delay:.3s}
-.tr-flow-box.animating .tr-fnode.on[data-stage="4"] rect.bx{animation-delay:.45s}
-.tr-flow-box.animating .tr-fnode.on[data-stage="5"] rect.bx{animation-delay:.6s}
-@keyframes trNodePulse{0%{filter:drop-shadow(0 0 0 transparent)}40%{filter:drop-shadow(0 0 12px var(--series-1));stroke-width:3.4}100%{filter:drop-shadow(0 0 0 transparent)}}
+.tr-flow-svg .tr-fnode.focus rect.ring{stroke:var(--accent);stroke-width:1.5}
+.tr-flow-svg .tr-fnode text.t1{font:var(--fw-semibold) var(--fs-body-sm) var(--font);fill:var(--text-1)}
+.tr-flow-svg .tr-fnode text.t2{font:var(--fs-label) var(--font);fill:var(--text-3)}
+.tr-flow-svg .tr-fnode text.bt{font:var(--fw-semibold) var(--fs-label) var(--font)}
+
+
+
+
+
+
 @keyframes trFlowDash{to{stroke-dashoffset:-34}}
-.tr-flow-box.replay .tr-col rect{animation:trColSweep 1.5s ease both}
-.tr-flow-box.replay .tr-col[data-col="2"] rect{animation-delay:.35s}
-.tr-flow-box.replay .tr-col[data-col="3"] rect{animation-delay:.7s}
-.tr-flow-box.replay .tr-col[data-col="4"] rect{animation-delay:1.05s}
-.tr-flow-box.replay .tr-col[data-col="5"] rect{animation-delay:1.4s}
-@keyframes trColSweep{0%{stroke:var(--grid)}30%{stroke:var(--series-1);stroke-width:2;fill:color-mix(in oklab,var(--series-1) 9%,transparent)}100%{}}
-.tr-flow-box.replay .tr-stream:not(.dim){animation:trSurge .55s ease-out both,trFlowDash .65s linear infinite}
-.tr-flow-box.replay .tr-stream[data-col="3"]:not(.dim){animation-delay:.35s,0s}
-.tr-flow-box.replay .tr-stream[data-col="4"]:not(.dim){animation-delay:.7s,0s}
-.tr-flow-box.replay .tr-stream[data-col="5"]:not(.dim){animation-delay:1.05s,0s}
-@keyframes trSurge{0%{opacity:0;stroke-width:1}60%{opacity:1;stroke-width:7}100%{opacity:1}}
-.tr-flow-box.replay .tr-fnode.on rect.bx{animation:trNodePulse 1s ease both}
-.tr-flow-box.replay .tr-fnode.on[data-stage="2"] rect.bx{animation-delay:.35s}
-.tr-flow-box.replay .tr-fnode.on[data-stage="3"] rect.bx{animation-delay:.7s}
-.tr-flow-box.replay .tr-fnode.on[data-stage="4"] rect.bx{animation-delay:1.05s}
-.tr-flow-box.replay .tr-fnode.on[data-stage="5"] rect.bx{animation-delay:1.4s}
-.tr-hint{font-size:11px;color:var(--text-muted);margin:4px 2px 0}
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+.tr-hint{font-size:var(--fs-label);color:var(--text-muted);margin:4px 2px 0}
 .tr-pills{display:flex;flex-wrap:wrap;gap:6px}
-.tr-pill{all:unset;cursor:pointer;display:inline-flex;align-items:center;gap:6px;font-size:11.5px;padding:4px 10px 4px 5px;border-radius:999px;border:1px solid var(--border);background:var(--surface-0);color:var(--text-secondary)}
+.tr-pill{all:unset;cursor:pointer;display:inline-flex;align-items:center;gap:6px;font-size:var(--fs-label);padding:4px 10px 4px 5px;border-radius:var(--r-pill);border:1px solid var(--border);background:var(--surface-1);color:var(--text-2)}
 .tr-pill:hover{border-color:var(--text-muted)}
 .tr-pill:focus-visible{outline:2px solid var(--series-1);outline-offset:1px}
-.tr-pill .n{display:inline-grid;place-items:center;width:18px;height:18px;border-radius:50%;background:var(--surface-2);color:var(--text-primary);font-size:10.5px;font-weight:800}
-.tr-pill .v{font:600 11px ui-monospace,Consolas,monospace;color:var(--text-primary)}
-.tr-pill[aria-pressed="true"]{border-color:var(--series-1);background:color-mix(in oklab,var(--series-1) 10%,var(--surface-0));color:var(--text-primary);font-weight:650}
-.tr-pill[aria-pressed="true"] .n{background:var(--series-1);color:#fff}
+.tr-pill .n{display:inline-grid;place-items:center;width:18px;height:18px;border-radius:50%;background:var(--surface-2);color:var(--text-1);font-size:var(--fs-label);font-weight:var(--fw-semibold)}
+.tr-pill .v{font:var(--fw-semibold) var(--fs-label) var(--font);color:var(--text-1)}
+.tr-pill[aria-pressed="true"]{border-color:var(--accent);background:var(--accent-subtle);color:var(--text-1);font-weight:var(--fw-semibold)}
+.tr-pill[aria-pressed="true"] .n{background:var(--accent);color:var(--on-accent)}
 .tr-pill.bad .v{color:var(--critical)}
-.tr-insp{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);gap:12px;border:1px solid color-mix(in oklab,var(--series-1) 45%,var(--border));border-radius:12px;padding:12px;background:var(--surface-0);animation:trFade .35s ease}
+.tr-insp{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);gap:16px;border:1px solid var(--border);border-radius:var(--r-box);padding:16px;background:var(--surface-1)}
 .tr-insp.full{grid-template-columns:minmax(0,1fr)}
 @keyframes trFade{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}
 .tr-ip{display:flex;flex-direction:column;gap:8px;min-width:0}
-.tr-ip-hd{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px;font-size:11px;font-weight:750;text-transform:uppercase;letter-spacing:.04em;color:var(--text-secondary);border-bottom:1px solid var(--grid);padding-bottom:6px}
-.tr-ip-hd .step-num{display:inline-grid;place-items:center;width:18px;height:18px;border-radius:50%;background:var(--series-1);color:#fff;font-size:10.5px;font-weight:800;margin-right:4px}
-.tr-ip-ttl{font-size:14px;font-weight:700;color:var(--text-primary);display:flex;flex-wrap:wrap;align-items:center;gap:8px}
-.tr-ip-ttl .mono{font:700 13px ui-monospace,Consolas,monospace}
-.tr-kv{display:grid;grid-template-columns:max-content minmax(0,1fr);gap:4px 12px;font-size:12px}
+.tr-ip-hd{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px;font-size:var(--fs-body-sm);font-weight:var(--fw-semibold);color:var(--text-1);border-bottom:1px solid var(--grid);padding-bottom:6px}
+.tr-ip-hd .step-num{display:inline-grid;place-items:center;width:18px;height:18px;border-radius:50%;background:var(--surface-2);color:var(--text-2);font-size:var(--fs-label);font-weight:var(--fw-semibold);margin-right:6px}
+.tr-ip-ttl{font-size:var(--fs-body);font-weight:var(--fw-semibold);color:var(--text-primary);display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+.tr-ip-ttl .mono{font:var(--fw-semibold) var(--fs-body-sm) var(--mono)}
+.tr-kv{display:grid;grid-template-columns:max-content minmax(0,1fr);gap:4px 12px;font-size:var(--fs-body-sm)}
 .tr-kv dt{color:var(--text-muted);font-weight:600}
 .tr-kv dd{margin:0;color:var(--text-primary);min-width:0;overflow-wrap:anywhere}
 .tr-links{display:flex;flex-wrap:wrap;gap:6px}
 .tr-chips{display:flex;flex-wrap:wrap;gap:5px;max-height:132px;overflow-y:auto}
 @media (max-width:640px){.tr-pill,.tr-chip{white-space:normal;max-width:100%;box-sizing:border-box;overflow-wrap:anywhere}.tr-pills,.tr-chips{min-width:0;max-width:100%}section[data-tab="trace"] .mono{overflow-wrap:anywhere}section[data-tab="trace"] svg{max-width:100%}}
-.tr-chip{all:unset;cursor:pointer;font:600 11px ui-monospace,Consolas,monospace;padding:2px 8px;border-radius:6px;border:1px solid var(--border);background:var(--surface-1);color:var(--text-primary)}
+.tr-chip{all:unset;cursor:pointer;font:var(--fw-medium) var(--fs-label) var(--mono);padding:2px 8px;border-radius:6px;border:1px solid var(--border);background:var(--surface-1);color:var(--text-primary)}
 .tr-chip:hover{border-color:var(--text-muted)}
-.tr-chip.sel{border-color:var(--series-1);box-shadow:inset 0 -2px 0 var(--series-1)}
+.tr-chip.sel{border-color:var(--accent);background:var(--accent-subtle)}
 .tr-chip.crit{color:var(--critical)}
-.tr-q{width:100%;box-sizing:border-box;padding:4px 8px;border:1px solid var(--border);border-radius:6px;background:var(--surface-1);color:var(--text-primary);font-size:11.5px}
+.tr-q{width:100%;box-sizing:border-box;padding:4px 8px;border:1px solid var(--border);border-radius:6px;background:var(--surface-1);color:var(--text-primary);font-size:var(--fs-label)}
 .tr-steps{display:flex;flex-direction:column;gap:4px}
-.tr-step{border:1px solid var(--border);border-radius:8px;padding:6px 8px;background:var(--surface-1);font-size:11.5px;display:flex;align-items:center;justify-content:space-between;gap:6px}
-.tr-step.crit{border-color:var(--critical);background:color-mix(in oklab,var(--critical) 12%,var(--surface-1));font-weight:700;color:var(--text-primary)}
-.tr-step.active{border-color:var(--series-1);box-shadow:inset 3px 0 0 var(--series-1)}
-.tr-step.pick{outline:2px dashed var(--series-1);outline-offset:1px}
-.tr-step-arr{text-align:center;font-size:10px;color:var(--text-muted);line-height:1;margin:-2px 0}
-.tr-files{border-top:1px dashed var(--border);padding-top:6px;font-size:11px;display:flex;flex-direction:column;gap:3px}
-.tr-file{font:10.5px ui-monospace,Consolas,monospace;color:var(--text-secondary);background:var(--surface-2);padding:2px 6px;border-radius:4px;word-break:break-all}
+.tr-step{border:1px solid var(--border);border-radius:var(--r-ctl);padding:6px 8px;background:var(--surface-1);font-size:var(--fs-label);display:flex;align-items:center;justify-content:space-between;gap:6px}
+.tr-step.crit{border-color:var(--bad);font-weight:var(--fw-semibold);color:var(--text-1)}
+.tr-step.active{border-color:var(--accent)}
+.tr-step.pick{outline:2px solid var(--focus);outline-offset:1px}
+.tr-step-arr{text-align:center;font-size:var(--fs-label);color:var(--text-muted);line-height:1;margin:-2px 0}
+.tr-files{border-top:1px solid var(--divider);padding-top:6px;font-size:var(--fs-label);display:flex;flex-direction:column;gap:3px}
+.tr-file{font:var(--fs-label) var(--mono);color:var(--text-secondary);background:var(--surface-2);padding:2px 6px;border-radius:4px;word-break:break-all}
 .tr-file.lnk{cursor:pointer}.tr-file.lnk:hover{color:var(--text-primary)}
-.tr-term{background:#0d1117;color:#e6edf3;border:1px solid #30363d;border-radius:9px;padding:9px 10px;font:11px/1.45 ui-monospace,Consolas,monospace;display:flex;flex-direction:column;gap:6px;overflow-x:auto}
-.tr-term-hd{display:flex;justify-content:space-between;align-items:center;gap:6px;padding-bottom:5px;border-bottom:1px solid #21262d;color:#8b949e;font-size:10.5px}
-.tr-term-dots{display:inline-flex;gap:4px}
+.tr-term{background:var(--surface-2);color:var(--text-1);border:1px solid var(--border);border-radius:var(--r-box);padding:8px 10px;font:var(--fs-label)/1.5 var(--mono);display:flex;flex-direction:column;gap:6px;overflow-x:auto}
+.tr-term-hd{display:flex;justify-content:space-between;align-items:center;gap:6px;padding-bottom:6px;border-bottom:1px solid var(--divider);color:var(--text-3);font-size:var(--fs-label)}
+.tr-term-hd b{color:var(--text-1)}.tr-term-note{color:var(--text-2);font:var(--fw-medium) var(--fs-label)/1.5 var(--font)}
+.tr-term-dots{display:none}
 .tr-term-dots i{width:8px;height:8px;border-radius:50%;display:inline-block}
 .tr-log-lines{display:flex;flex-direction:column;gap:2px;max-height:190px;overflow-y:auto}
 .tr-insp.full .tr-log-lines{max-height:300px}
 .tr-log-ln{white-space:pre-wrap;word-break:break-word;padding:1px 4px;border-radius:3px}
-.tr-log-ln.err{color:#ff7b72;background:rgba(248,81,73,0.14);font-weight:650}
-.tr-log-ln.warn{color:#d29922;background:rgba(210,153,34,0.12)}
-.tr-diag{border:1px solid var(--border);border-radius:8px;padding:7px 9px;background:var(--surface-1);font-size:11.5px;display:flex;flex-direction:column;gap:5px}
+.tr-log-ln.err{color:var(--bad);background:var(--bad-bg);font-weight:600}
+.tr-log-ln.warn{color:var(--warn);background:var(--warn-bg)}
+.tr-diag{border:1px solid var(--border);border-radius:var(--r-box);padding:8px 10px;background:var(--surface-1);font-size:var(--fs-label);display:flex;flex-direction:column;gap:5px}
 .tr-diag b{color:var(--text-primary)}
-.tr-repro{font:10.5px ui-monospace,Consolas,monospace;background:var(--surface-2);padding:3px 6px;border-radius:5px;color:var(--text-primary);display:flex;justify-content:space-between;align-items:center;gap:6px}
+.tr-repro{font:var(--fs-label) var(--mono);background:var(--surface-2);padding:3px 6px;border-radius:5px;color:var(--text-primary);display:flex;justify-content:space-between;align-items:center;gap:6px}
 @media (max-width:1100px){.tr-insp{grid-template-columns:minmax(0,1fr)}}
-.tr-sub{font-size:11px;color:var(--text-secondary);line-height:1.3}
-.tr-agent{border:1px solid color-mix(in oklab,var(--series-1) 45%,var(--border));border-radius:8px;padding:8px 10px;background:color-mix(in oklab,var(--series-1) 6%,var(--surface-1));font-size:11.5px;display:flex;flex-direction:column;gap:6px}
+.tr-sub{font-size:var(--fs-label);color:var(--text-secondary);line-height:1.3}
+.tr-agent{border:1px solid var(--border);border-radius:var(--r-box);padding:8px 10px;background:var(--surface-1);font-size:var(--fs-label);display:flex;flex-direction:column;gap:6px}
 .tr-agent.pending{border-style:dashed;border-color:color-mix(in oklab,var(--warning) 60%,var(--border));background:var(--surface-1)}
 .tr-agent.err{border-color:color-mix(in oklab,var(--critical) 55%,var(--border))}
 .tr-agent.ok{border-color:color-mix(in oklab,var(--good) 55%,var(--border));background:var(--surface-1)}
 .tr-agent-hd{display:flex;flex-wrap:wrap;align-items:center;gap:6px}
-.tr-agent-hd .m{color:var(--text-muted);font-size:10.5px}
+.tr-agent-hd .m{color:var(--text-muted);font-size:var(--fs-label)}
 .tr-agent .fx{color:var(--good)}
 .tr-agent ul{margin:0;padding-left:18px;color:var(--text-secondary)}
 .tr-agent details summary{cursor:pointer;color:var(--text-secondary);font-weight:600}
-.tr-agent details pre{max-height:340px;overflow:auto;white-space:pre-wrap;word-break:break-word;font:10.5px/1.45 ui-monospace,Consolas,monospace;background:var(--surface-2);color:var(--text-primary);padding:8px;border-radius:6px;margin:6px 0 0}
-.tr-agent-sum{font-size:11px;color:var(--text-secondary);display:inline-flex;align-items:center;gap:5px;padding:3px 9px;border:1px solid var(--border);border-radius:999px;background:var(--surface-0)}
-.tr-pr{border:1px solid var(--border);border-radius:9px;padding:9px 11px;background:var(--surface-1);box-shadow:inset 3px 0 0 var(--series-1)}
+.tr-agent details pre{max-height:340px;overflow:auto;white-space:pre-wrap;word-break:break-word;font:var(--fs-label)/1.5 var(--mono);background:var(--surface-2);color:var(--text-primary);padding:8px;border-radius:6px;margin:6px 0 0}
+.tr-agent-sum{font-size:var(--fs-label);color:var(--text-secondary);display:inline-flex;align-items:center;gap:5px;padding:3px 9px;border:1px solid var(--border);border-radius:999px;background:var(--surface-0)}
+.tr-pr{border:1px solid var(--border);border-radius:var(--r-box);padding:9px 11px;background:var(--surface-1)}
 @media (prefers-reduced-motion:reduce){#obsTracer .tr-particle{display:none}#obsTracer .tr-stream,#obsTracer .tr-flow-box,#obsTracer .tr-flow-box *{animation:none!important;transition:none!important}}
-.tr-pr.suspect{border-color:color-mix(in oklab,var(--critical) 55%,var(--border));box-shadow:inset 3px 0 0 var(--critical)}
+.tr-pr.suspect{border-color:var(--bad-border)}
 @media (max-width:980px){.obs-2col{grid-template-columns:1fr}.obs-train .row{grid-template-columns:1fr}}
 @keyframes obsPulse{50%{opacity:.35}}
 @media (prefers-reduced-motion:reduce){.gch.s-run::before,.dot.s-run,.obs-bar .lamp.busy,.tr-flow-svg .tr-stream,.tr-flow-box.animating .tr-fnode.on rect.bx,.tr-flow-box.replay .tr-col rect,.tr-insp{animation:none}.tr-flow-svg .tr-particle{display:none}}
@@ -396,8 +397,8 @@ JS = r"""
   function ago(t){if(!t)return '—';const d=(Date.now()-(typeof t==='number'?t:Date.parse(t)))/1000;if(!isFinite(d))return '—';
     if(d<60)return T(Math.max(0,Math.round(d))+' s ago',Math.max(0,Math.round(d))+' giây trước');if(d<3600)return T(Math.round(d/60)+' min ago',Math.round(d/60)+' phút trước');
     if(d<172800)return T(Math.round(d/3600)+' h ago',Math.round(d/3600)+' giờ trước');return T(Math.round(d/86400)+' d ago',Math.round(d/86400)+' ngày trước');}
-  function dur(s){if(s==null||!isFinite(s))return '—';s=Math.max(0,s);if(s<90)return Math.round(s)+' s';if(s<5400)return Math.round(s/60)+T(' min',' phút');return (s/3600).toFixed(1)+T(' h',' giờ');}
-  const day=t=>t?new Date(t).toLocaleDateString(V()?'vi-VN':'en-CA',{month:'2-digit',day:'2-digit'}):'—';
+  function dur(s){if(s==null||!isFinite(s))return '—';s=Math.max(0,s);if(s<90)return Math.round(s)+' s';if(s<5400)return Math.round(s/60)+T(' min',' phút');if(s>=172800)return Math.round(s/86400)+T(' d',' ngày');return (s/3600).toFixed(1)+T(' h',' giờ');}
+  const day=t=>{if(!t)return '—';const d=new Date(t);return isNaN(d)?String(t):d.toISOString().slice(0,10);};   // always with the year, UTC day
   const clock=t=>new Date(t).toLocaleTimeString(V()?'vi-VN':'en-GB',{hour:'2-digit',minute:'2-digit',second:'2-digit'});
   const pct=(a,p)=>{if(!a.length)return null;const s=[...a].sort((x,y)=>x-y);return s[Math.min(s.length-1,Math.floor(p*(s.length-1)+.5))];};
   const store=(k,d)=>{try{const v=localStorage.getItem(k);return v==null?d:JSON.parse(v);}catch(e){return d;}};
@@ -473,7 +474,7 @@ JS = r"""
   const BKST=s=>({passed:'ok',failed:'fail',failing:'fail',running:'run',scheduled:'run',creating:'run',canceled:'cancel',canceling:'cancel'})[s]||'skip';
   const ctxSt=c=>c.__typename==='StatusContext'||c.context?({SUCCESS:'ok',PENDING:'run',EXPECTED:'run',FAILURE:'fail',ERROR:'fail'})[c.state]||'skip'
      :c.status&&c.status!=='COMPLETED'?'run':({SUCCESS:'ok',NEUTRAL:'ok',SKIPPED:'ok',CANCELLED:'cancel',STALE:'cancel'})[c.conclusion]||'fail';
-  const BUCKETS=[['ready','Ready to merge','Sẵn sàng merge','var(--good)'],['ci_fail','Required check failing','Check bắt buộc fail','var(--critical)'],['ci_run','CI running','CI đang chạy','var(--warning)'],
+  const BUCKETS=[['ready','Ready to merge','Sẵn sàng merge','var(--good)'],['ci_fail','Required check failing','Check bắt buộc lỗi','var(--critical)'],['ci_run','CI running','CI đang chạy','var(--warning)'],
     ['changes','Changes requested','Yêu cầu sửa','var(--series-2)'],['review','Needs review','Chờ review','var(--series-1)'],['conflict','Merge conflict','Xung đột merge','#8a5cd0'],
     ['blocked','Blocked (other)','Bị chặn (khác)','var(--text-muted)'],['draft','Draft','Bản nháp','var(--text-muted)'],['unknown','No check data','Chưa có dữ liệu check','var(--text-muted)']];
   const BK=Object.fromEntries(BUCKETS.map(b=>[b[0],b]));
@@ -525,15 +526,15 @@ JS = r"""
     const age=(now-M.at)/60000;if(S.via!=='live'&&age>th.snap_stale_min)add('warn',`Data is ${dur(age*60)} old. Run observe_collect.py locally.`,`Dữ liệu đã cũ ${dur(age*60)}. Chạy observe_collect.py ở máy local.`);
     if(M.bk)M.bk.rows.filter(r=>r.last&&r.last.state==='failed').forEach(r=>add(r.key?'crit':'warn',`dev is red on ${r.slug} (#${r.last.number}, ${ago(r.last.finished_at)})`,`dev đang đỏ ở ${r.slug} (#${r.last.number}, ${ago(r.last.finished_at)})`,r.last.web_url));
     const nr=[...M.nightlyRuns].reverse();let k=0;while(k<nr.length&&RUNST(nr[k])==='fail')k++;
-    if(k)add(k>1?'crit':'warn',`Nightly container build failed ${k} time(s) in a row (last ${ago(nr[0].created_at)})`,`Build container nightly fail ${k} lần liên tiếp (lần cuối ${ago(nr[0].created_at)})`,nr[0].html_url);
+    if(k)add(k>1?'crit':'warn',`Nightly container build failed ${k} time(s) in a row (last ${ago(nr[0].created_at)})`,`Build container nightly lỗi ${k} lần liên tiếp (lần cuối ${ago(nr[0].created_at)})`,nr[0].html_url);
     const stale=M.nightly.filter(n=>n.age>th.nightly_stale_h);if(stale.length)add('warn',`${stale.length} nightly release(s) older than ${th.nightly_stale_h} h: ${stale.map(n=>n.tag).join(', ')}`,`${stale.length} bản nightly cũ hơn ${th.nightly_stale_h} giờ: ${stale.map(n=>n.tag).join(', ')}`,'#obs/release');
     if(M.latest){const r=pub[M.latest.tag];if(r){const s=RUNST(r);if(s==='fail')add('crit',`publish.yml failed for ${M.latest.tag}`,`publish.yml fail cho ${M.latest.tag}`,r.html_url);else if(s==='run')add('info',`publish.yml is running for ${M.latest.tag}`,`publish.yml đang chạy cho ${M.latest.tag}`,r.html_url);}}
-    const apf=M.prs.filter(p=>p.review==='APPROVED'&&p.bucket==='ci_fail');if(apf.length)add('warn',`${apf.length} approved PR(s) blocked by a failing required check`,`${apf.length} PR đã approve nhưng bị check bắt buộc fail chặn`,'#pr:ci_fail');
+    const apf=M.prs.filter(p=>p.review==='APPROVED'&&p.bucket==='ci_fail');if(apf.length)add('warn',`${apf.length} approved PR(s) blocked by a failing required check`,`${apf.length} PR đã approve nhưng bị check bắt buộc lỗi chặn`,'#pr:ci_fail');
     const rd=M.prs.filter(p=>p.bucket==='ready');if(rd.length)add('ok',`${rd.length} PR(s) ready to merge now`,`${rd.length} PR sẵn sàng merge ngay`,'#pr:ready');
     if(M.bk){if(M.bk.waiting>th.waiting_jobs_warn)add('warn',`${M.bk.waiting} Buildkite jobs waiting for an agent`,`${M.bk.waiting} job Buildkite đang chờ agent`,'#obs/ci');
       M.bk.active.filter(b=>!b.started&&(now-ms(b.created))/60000>th.wait_warn_min).slice(0,3).forEach(b=>add('warn',`${b.slug} #${b.num} waiting ${dur((now-ms(b.created))/1000)} to start`,`${b.slug} #${b.num} chờ ${dur((now-ms(b.created))/1000)} chưa chạy`,b.url));}
     if(M.gha.queued>th.gha_queued_warn)add('warn',`${M.gha.queued} GitHub Actions runs queued`,`${M.gha.queued} run GitHub Actions đang xếp hàng`);
-    if(!S.mode||!S.mode.gql)add('info','No PR gate data in this snapshot: run observe_collect.py (needs gh login).','Snapshot không có dữ liệu cổng PR: chạy observe_collect.py (cần gh login).');
+    if(!S.mode||!S.mode.gql)add('info','No PR gate data in this snapshot: run observe_collect.py (needs gh login).','Snapshot không có dữ liệu gate PR: chạy observe_collect.py (cần gh login).');
     if(!S.mode||!S.mode.bk)add('info','No Buildkite data in this snapshot: run observe_collect.py (needs a Buildkite token).','Snapshot không có dữ liệu Buildkite: chạy observe_collect.py (cần Buildkite token).');
     const order={crit:0,warn:1,info:2,ok:3};M.alerts=A.sort((a,b)=>order[a.sev]-order[b.sev]);
     return M;
@@ -573,7 +574,7 @@ JS = r"""
     b.append(el('span',{class:'sp'}));
     if(CFG.local_only){const cp=el('button',{title:T('Copy the command','Chép lệnh'),onclick:()=>{try{navigator.clipboard.writeText(CFG.collect_cmd);cp.textContent='✓';setTimeout(()=>cp.textContent=T('Copy','Chép'),1200);}catch(e){}}},T('Copy','Chép'));
       const web=!/^(localhost|127\.0\.0\.1|\[::1\])$/.test(location.hostname)&&location.protocol!=='file:';   // round 2 B3: readers of the web copy cannot run scripts
-      b.append(web?el('span',{class:'obs-note',style:'margin:0'},T('Refreshed daily at 07:00 (UTC+7) on the release PC; if it looks old, tell the release owner.','Làm mới 07:00 (UTC+7) hằng ngày trên máy release; nếu thấy cũ, báo release owner.')):el('span',{class:'obs-note',style:'margin:0'},T('Refresh: local run','Làm mới: chạy local'),' ',el('code',{class:'obsraw',style:'font-size:11px'},'observe_collect.py')));if(!web)b.append(cp);}
+      b.append(web?el('span',{class:'obs-note',style:'margin:0'},T('Refreshed daily at 07:00 (UTC+7) on the release PC; if it looks old, tell the Release owner.','Làm mới hằng ngày lúc 07:00 giờ VN trên máy release. Nếu thấy cũ, báo Người phụ trách release.')):el('span',{class:'obs-note',style:'margin:0'},T('Refresh: local run','Làm mới: chạy local'),' ',el('code',{class:'obsraw',style:'font-size:var(--fs-label)'},'observe_collect.py')));if(!web)b.append(cp);}
     else{const sel=el('select',{'aria-label':T('Auto refresh','Tự làm mới'),onchange:e=>{auto=+e.target.value;save('obsAuto',auto);}});
     [[0,T('Auto: off','Tự động: tắt')],[1,T('every 1 min','mỗi 1 phút')],[2,T('every 2 min','mỗi 2 phút')],[5,T('every 5 min','mỗi 5 phút')],[15,T('every 15 min','mỗi 15 phút')]].forEach(([v,t])=>{const o=el('option',{value:v},t);if(v===auto)o.selected=true;sel.append(o);});
     const btn=el('button',{class:'pri',onclick:refresh},T('⟳ Refresh','⟳ Làm mới'));
@@ -604,7 +605,7 @@ JS = r"""
       const row=el('div',{class:'row'},el('div',{class:'ver'},'v'+v.ver,el('small',{},sub)),el('div',{},ch));
       if(v.plat.length){const pl=[...new Set(v.plat.map(t=>t.plat))].sort();row.lastChild.append(el('div',{class:'plat'},T(`+${v.plat.length} platform tags: `,`+${v.plat.length} tag nền tảng: `)+pl.join(', ')));}box.append(row);});
     if(!M.versions.length)box.append(el('div',{class:'obs-empty'},T('No release data.','Không có dữ liệu release.')));w.append(box);
-    w.append(el('div',{class:'obs-note',style:'margin-top:8px'},T(`✓ / ✗ = publish.yml result, fetched for the newest ${CFG.tag_runs} main tags. Click any v0.5.7 tag above to trace its PRs, Critical Stage, Test Cases & Error Logs in the Release trace tab.`,`✓ / ✗ = kết quả publish.yml, lấy cho ${CFG.tag_runs} tag chính mới nhất. Bấm vào bất kỳ tag v0.5.7 nào ở trên để truy vết sang PR, Critical Stage, Test Case và Error Log trong tab Truy vết release.`)));}
+    w.append(el('div',{class:'obs-note',style:'margin-top:8px'},T(`✓ / ✗ = publish.yml result, fetched for the newest ${CFG.tag_runs} main tags. Click any v0.5.7 tag above to trace its PRs, critical stage, test cases and error logs in the Release trace tab.`,`✓ / ✗ = kết quả publish.yml, lấy cho ${CFG.tag_runs} tag chính mới nhất. Bấm vào bất kỳ tag v0.5.7 nào ở trên để truy vết sang PR, giai đoạn lỗi, test case và log lỗi trong tab Truy vết release.`)));}
 
   function rPub(){const w=$('#obsPub');if(!w||!M)return;w.replaceChildren();
     if(!M.publishJobs.length)w.append(el('div',{class:'obs-empty'},T('No publish run data.','Không có dữ liệu publish run.')));
@@ -685,7 +686,7 @@ JS = r"""
   let TR_T0=performance.now();const TR_RM=window.matchMedia?matchMedia('(prefers-reduced-motion: reduce)'):{matches:false};
   function trParticles(now){requestAnimationFrame(trParticles);const w=document.getElementById('obsTracer');if(document.hidden||!w||!w.offsetParent||TR_RM.matches)return;
     w.querySelectorAll('.tr-particle').forEach(c=>{if(!c._path)return;const t=(now-TR_T0)/1000-c._begin;if(t<0){c.setAttribute('visibility','hidden');return;}
-      const L=c._len||(c._len=c._path.getTotalLength());if(!L)return;const pt=c._path.getPointAtLength(L*((t/c._dur)%1));
+      const L=c._len||(c._len=c._path.getTotalLength());if(!L)return;if(t>c._dur){c.setAttribute('visibility','hidden');return;}const pt=c._path.getPointAtLength(L*(t/c._dur));   // round 4: one pass per draw (autoplay once)
       c.setAttribute('cx',pt.x.toFixed(1));c.setAttribute('cy',pt.y.toFixed(1));c.setAttribute('visibility','visible');});}
   requestAnimationFrame(trParticles);
   function rTracer(){
@@ -714,7 +715,7 @@ JS = r"""
     // Real source beats hand-entered data: the Trace Agent verdict (or green CI) overrides the hand-entered `suspect` flag.
     const susSrc=p=>{const a=agOf(p),pr=a&&a.proposal;return pr&&pr.ok?'agent':(a&&a.checks&&!a.checks.failed)?'ci':'hand';};
     const susOf=p=>{if(!p)return false;const a=agOf(p),pr=a&&a.proposal,s=susSrc(p);return s==='agent'?(pr.impact==='blocks-release'||pr.impact==='shipped-bug'):s==='ci'?false:!!p.suspect;};
-    const prBadge=p=>{const a=agOf(p),nf=nFail(a);if(nf>0){const r=nReq(a);return [((a.proposal||{}).status==='ok'?'🤖 ':'CI ')+'✗'+nf+(r===0?' opt':''),r===0?'var(--warning)':'var(--critical)'];}
+    const prBadge=p=>{const a=agOf(p),nf=nFail(a);if(nf>0){const r=nReq(a);return ['CI ✗'+nf+(r===0?' opt':''),r===0?'var(--warning)':'var(--critical)'];}
       return nf===0?['CI ✓','var(--good)']:(susOf(p)?['CRITICAL','var(--critical)']:[p.sha,'var(--series-1)']);};
     const selAg=agOf(selPr),prop=selAg&&selAg.proposal,gateOk=!!(selGate&&selGate.status==='ok');
     const propOk=!!(prop&&prop.ok),selGreen=nFail(selAg)===0;
@@ -723,7 +724,7 @@ JS = r"""
     const reproTxt=(propOk&&prop.repro)||logObj.repro;
     const AGENT_CMD=`python -I -X utf8 LM-762-ci-resource/plan-2026-11/outputs/cpu_tests/trace_agent_daily.py --tag ${rel.tag}${selPr?` --pr ${selPr.num}`:''}`;
     const prStep=selPr&&selPr.flow_idx!=null?selPr.flow_idx:rel.crit_idx;
-    const stBadge=s=>el('span',{class:'gch s-'+(s==='fail'?'fail':s==='warn'?'run':'ok')},s==='fail'?'FAIL':s==='warn'?'WARN':'PASS');
+    const stBadge=s=>el('span',{class:'rd-chip '+(s==='fail'?'fail':s==='warn'?'attn':'pass')},s==='fail'?T('Fail','Lỗi'):s==='warn'?T('Warn','Cảnh báo'):T('Pass','Đạt'));
     const stCol=s=>s==='fail'?'var(--critical)':s==='warn'?'var(--warning)':'var(--good)';
     const ghPr=n=>`https://github.com/${CFG.repo}/pull/${n}`;
     const pickPr=p=>{const mg=rel.gates.find(g=>g.log_id===p.log_id)||rel.gates[0];trSet({pr:p.num,gate:mg?mg.id:TR_GATE,focus:2});};
@@ -742,23 +743,22 @@ JS = r"""
         `- **Actionable Fix**: ${inScope?(propOk?`${fixTxt} _(Trace Agent on PR #${selPr.num}, ${prop.run_at}, option ${prop.option}, confidence ${prop.confidence}${prop.fix_pr?`, fix PR #${prop.fix_pr}`:''}${prop.stale?', STALE':''})_`:(selGreen?`— (PR #${selPr.num}: CI green, nothing to fix)`:'PENDING — awaiting Trace Agent')):fixTxt}\n`+
         `- **Local Repro**: \`${reproTxt}\`\n`;
       navigator.clipboard&&navigator.clipboard.writeText(md);
-      copyBtn.textContent=T('✓ Copied Daily Report!','✓ Đã copy Báo cáo Ngày!');
-      setTimeout(()=>{copyBtn.textContent=T('📋 Copy Daily Report','📋 Copy Báo cáo Ngày');},1800);
-    }},T('📋 Copy Daily Report','📋 Copy Báo cáo Ngày'));
-    const replayBtn=el('button',{class:'tr-btn',onclick:triggerFlowAnim},T('▶ Replay Flow Animation','▶ Chạy lại Animation Luồng'));
+      copyBtn.textContent=T('Copied','Đã chép');
+      setTimeout(()=>{copyBtn.textContent=T('Copy daily report','Chép báo cáo ngày');},1800);
+    }},T('Copy daily report','Chép báo cáo ngày'));
     const hd=el('div',{class:'tr-hd'},
       el('div',{},
-        el('h3',{},'⚡ ',T('Release → PR → Critical Stage → Test Case → Error Log Tracer','Truy vết Luồng Động: Release → PR → Critical Stage → Test Case → Error Log')),
+        el('h3',{},T('Release trace: release → PR → stage → test case → error log','Truy vết release: release → PR → stage → test case → log lỗi')),
         el('p',{},T('Click a node to see its details.','Bấm một node để xem chi tiết.'))
       ),
-      el('div',{class:'tr-ctrl'},agentSum(),replayBtn,copyBtn)
+      el('div',{class:'tr-ctrl'},agentSum(),copyBtn)
     );
     function agentSum(){
       if(!inScope)return null;
       const a=relAg;
-      return el('span',{class:'tr-agent-sum',title:T('Trace Agent: release → PR CI checks → trace of failed PRs (PR_FAILURE_TRACE_AGENT_PROMPT.md)','Trace Agent: release → kiểm tra CI từng PR → truy vết PR bị lỗi (PR_FAILURE_TRACE_AGENT_PROMPT.md)')},'🤖 ',
+      return el('span',{class:'tr-agent-sum',title:T('Trace Agent: release → PR CI checks → trace of failed PRs (PR_FAILURE_TRACE_AGENT_PROMPT.md)','Trace Agent: release → kiểm tra CI từng PR → truy vết PR bị lỗi (PR_FAILURE_TRACE_AGENT_PROMPT.md)')},
         a?T(`Trace Agent ${rel.tag}: ${a.checked}/${a.prs} PRs checked · ${a.failing} failing · ${a.proposed} proposed`,`Trace Agent ${rel.tag}: ${a.checked}/${a.prs} PR đã kiểm · ${a.failing} lỗi · ${a.proposed} đã đề xuất`):T('Trace Agent: not run yet','Trace Agent: chưa chạy'),
-        a&&a.last_run?el('span',{class:'obsraw',style:'color:var(--text-muted)'},` · ${a.last_run.slice(0,16).replace('T',' ')}`):null,
+        a&&a.last_run?el('span',{class:'obsraw',style:'color:var(--text-muted)'},` · ${new Date(a.last_run).toISOString().slice(0,16).replace('T',' ')} UTC`):null,
         (()=>{const rs=Object.entries(AG.releases||{}).filter(([k])=>trInScope(k)).map(([,v])=>v);if(rs.length<2)return null;
           const f=rs.reduce((s,v)=>s+(v.failing||0),0),pp=rs.reduce((s,v)=>s+(v.proposed||0),0);
           return el('span',{style:'margin-left:4px;padding-left:7px;border-left:1px solid var(--border)'},T(`all ≥ v0.5.7: ${pp}/${f} failing PRs proposed`,`mọi release ≥ v0.5.7: ${pp}/${f} PR lỗi đã đề xuất`));})(),
@@ -772,11 +772,11 @@ JS = r"""
     svg.append(colLayer,pipeLayer,nodeLayer);
     const shownPrs=(filtPrs.length?filtPrs:rel.prs).slice(0,4);
     if(selPr&&shownPrs.length&&!shownPrs.some(p=>p.num===selPr.num))shownPrs[shownPrs.length-1]=selPr;
-    [[14,174,T('1 · RELEASE / RC TAG','1 · BẢN RELEASE / RC')],
-     [232,196,T(`2 · PRs (#) · ${filtPrs.length}/${rel.total_prs}`,`2 · PR (#) · ${filtPrs.length}/${rel.total_prs}`)],
-     [472,198,T('3 · CRITICAL STAGE','3 · CRITICAL STAGE')],
-     [714,198,T('4 · CPU & GPU TEST CASES','4 · CPU & GPU TEST CASE')],
-     [956,170,T('5 · ERROR LOG & FIX','5 · ERROR LOG & HƯỚNG FIX')]
+    [[14,174,T('1 · Release','1 · Release')],
+     [232,196,T(`2 · PRs · ${filtPrs.length}/${rel.total_prs}`,`2 · PR · ${filtPrs.length}/${rel.total_prs}`)],
+     [472,198,T('3 · Critical stage','3 · Critical stage')],
+     [714,198,T('4 · Test cases (CPU, GPU)','4 · Test case (CPU, GPU)')],
+     [956,170,T('5 · Error log and fix','5 · Log lỗi và hướng sửa')]
     ].forEach(([x,cw,lbl],i)=>{
       const g=sv('g',{class:'tr-col'+(FOC===i+1?' focus':''),'data-col':String(i+1)});
       g.append(sv('rect',{x,y:6,width:cw,height:H-12,rx:10}));
@@ -803,15 +803,17 @@ JS = r"""
       const g=sv('g',{class:'tr-fnode obsraw'+(o.on?' on':'')+(o.cls?' '+o.cls:'')+(o.focus?' focus':''),'data-stage':String(stage),tabindex:'0',role:'button','aria-label':`${stage}: ${o.l1}`});
       g.append(sv('rect',{x:x-3,y:y-3,width:nw+6,height:nh+6,rx:10,class:'ring'}));
       g.append(sv('rect',{x,y,width:nw,height:nh,rx:8,class:'bx'}));
-      const bw0=o.badge?Math.max(30,o.badge.length*6.2+10)+6:0,maxC=Math.max(6,Math.floor((nw-15-bw0)/6.7));
+      const bw0=o.badge?Math.max(30,o.badge.length*6.6+14)+6:0,maxC=Math.max(6,Math.floor((nw-15-bw0)/7));
       const t1=sv('text',{x:x+9,y:y+18,class:'t1'});t1.textContent=o.l1.length>maxC?o.l1.slice(0,maxC-1)+'…':o.l1;g.append(t1);
-      if(o.l2){const t2=sv('text',{x:x+9,y:y+34,class:'t2'});t2.textContent=o.l2.length>28?o.l2.slice(0,27)+'…':o.l2;g.append(t2);}
+      if(o.l2){const t2=sv('text',{x:x+9,y:y+34,class:'t2'}),m2=Math.max(10,Math.floor((nw-18)/6.4));t2.textContent=o.l2.length>m2?o.l2.slice(0,m2-1)+'…':o.l2;g.append(t2);}
       (o.extra||[]).forEach(([ty,txt,st])=>{const t=sv('text',{x:x+9,y:y+ty,style:st});t.textContent=txt;g.append(t);});
       if(o.badge){
-        const bw=Math.max(30,o.badge.length*6.2+10),bx=x+nw-bw-6,by=y+6;
-        g.append(sv('rect',{x:bx,y:by,width:bw,height:15,rx:4,style:`fill:${o.badgeCol};stroke:none`}));
-        const bt=sv('text',{x:bx+bw/2,y:by+11,'text-anchor':'middle',style:'font:700 9px ui-monospace,Consolas,monospace;fill:#fff'});
-        bt.textContent=o.badge;g.append(bt);
+        const BC={'var(--critical)':['--bad-bg','--bad'],'var(--warning)':['--warn-bg','--warn'],'var(--good)':['--ok-bg','--ok']}[o.badgeCol]||['--neutral-bg','--text-2'];
+        const lbl=/^[A-Z ]{3,}$/.test(o.badge)?o.badge[0]+o.badge.slice(1).toLowerCase():o.badge;
+        const bw=Math.max(30,lbl.length*6.6+14),bx=x+nw-bw-6,by=y+5;
+        g.append(sv('rect',{x:bx,y:by,width:bw,height:18,rx:9,style:`fill:var(${BC[0]});stroke:none`}));
+        const bt=sv('text',{x:bx+bw/2,y:by+13,'text-anchor':'middle',class:'bt',style:`fill:var(${BC[1]})`});
+        bt.textContent=lbl;g.append(bt);
       }
       const tt=sv('title',{});tt.textContent=o.tip||o.l1;g.append(tt);
       g.addEventListener('click',onClick);
@@ -861,13 +863,13 @@ JS = r"""
     const termY=118,firstErr=(logObj.lines||[]).find(l=>TR_ERR.test(l))||(logObj.lines||[])[0]||'';
     const lst=selGate?selGate.status:rel.status;
     addStream(904,selGY,964,termY+52,lst==='ok'?'act':'crit','1s','1.05s');
-    addNode(5,964,termY,154,104,{on:true,cls:lst==='ok'?'sel':'crit',focus:FOC===5,l1:'ERROR LOG',l2:logObj.title,badge:lst.toUpperCase(),badgeCol:stCol(lst),
-      extra:[[56,firstErr.slice(0,24)+'…','font:600 9.5px ui-monospace,Consolas,monospace;fill:var(--critical)'],[76,fixTxt?(inScope?'🤖 ':'🛠️ ')+fixTxt.slice(0,22)+'…':selGreen?(lst==='ok'?'✓ '+T('PR CI green','CI của PR xanh'):'⚠ '+T('gate ✗ · this PR CI ✓','gate ✗ · CI PR này ✓')):'⏳ '+T('awaiting Trace Agent','chờ Trace Agent'),'font:9.5px system-ui,sans-serif;fill:'+(fixTxt||(selGreen&&lst==='ok')?'var(--good)':'var(--warning)')]],
+    addNode(5,964,termY,154,104,{on:true,cls:lst==='ok'?'sel':'crit',focus:FOC===5,l1:T('Error log','Error log'),l2:logObj.title,badge:lst.toUpperCase(),badgeCol:stCol(lst),
+      extra:[[56,firstErr.slice(0,24)+'…','font:var(--fs-label) var(--mono);fill:var(--bad)'],[76,fixTxt?fixTxt.slice(0,24)+'…':selGreen?(lst==='ok'?'✓ '+T('PR CI green','CI của PR xanh'):'⚠ '+T('gate ✗ · this PR CI ✓','gate ✗ · CI PR này ✓')):T('awaiting Trace Agent','chờ Trace Agent'),'font:var(--fs-label) var(--font);fill:'+(fixTxt||(selGreen&&lst==='ok')?'var(--good)':'var(--warning)')]],
       tip:logObj.title},()=>trSet({focus:5,anim:false}));
     const flow=el('div',{class:'tr-flow-box animating'},svg);
 
     // ----- stage pills (same 5 components, shows the active branch) -----
-    const pillVal=[rel.tag,selPr?`#${selPr.num}`:'—',rel.flow[TR_STEP>=0&&TR_STEP<rel.flow.length?TR_STEP:rel.crit_idx][V()],selGate?selGate.name:'—',lst.toUpperCase()];
+    const pillVal=[rel.tag,selPr?`#${selPr.num}`:'—',rel.flow[TR_STEP>=0&&TR_STEP<rel.flow.length?TR_STEP:rel.crit_idx][V()],selGate?selGate.name:'—',lst.charAt(0).toUpperCase()+lst.slice(1)];
     const pillLbl=[T('Release','Release'),T('PR','PR'),T('Stage','Stage'),T('Test case','Test case'),T('Error log','Error log')];
     const pills=el('div',{class:'tr-pills',role:'toolbar','aria-label':T('Inspector stage','Chọn stage để xem chi tiết')});
     pillLbl.forEach((lb,i)=>pills.append(el('button',{class:'tr-pill'+((i===4&&lst!=='ok')||(i===0&&rel.status==='fail')?' bad':''),'aria-pressed':String(FOC===i+1),'data-stage':String(i+1),
@@ -879,38 +881,38 @@ JS = r"""
     const linkBtn=(href,txt)=>el('a',{class:'tr-btn sm',href,target:'_blank',rel:'noopener'},txt);
     const exploreBtn=tf=>{
       const t=trExTarget(tf);
-      if(t)return el('button',{class:'tr-btn sm',onclick:()=>jumpExplorer(tf),title:t.q},t.kind==='file'?T('🔍 Explore in CPU Test Explorer →','🔍 Mở trong Khám phá Test CPU →'):T('🔍 Explore this folder in CPU Test Explorer →','🔍 Mở thư mục này trong Khám phá Test CPU →'));
+      if(t)return el('button',{class:'tr-btn sm',onclick:()=>jumpExplorer(tf),title:t.q},t.kind==='file'?T('Open in the CPU test explorer →','Mở trong Khám phá Test CPU →'):T('Open this folder in the CPU test explorer →','Mở thư mục này trong Khám phá Test CPU →'));
       return tf&&tf.startsWith('tests/')?el('span',{class:'tr-sub',style:'color:var(--warning)'},'⚠ ',el('span',{class:'obsraw'},tf),' ',T('is not in the CPU Test Explorer snapshot (GPU-only test, or path not in the repo).','không có trong snapshot Khám phá Test CPU (test chỉ chạy GPU, hoặc đường dẫn không có trong repo).')):null;};
-    const fileList=(title,files,click)=>{const b=el('div',{class:'tr-files'},el('b',{style:'font-size:11px;color:var(--text-primary)'},title));
+    const fileList=(title,files,click)=>{const b=el('div',{class:'tr-files'},el('b',{style:'font-size:12px;color:var(--text-primary)'},title));
       const miss=new Set((selPr&&selPr.missing)||[]);
-      (files||[]).forEach(f=>{const m=miss.has(f),c=!m&&click&&(click!==jumpExplorer||trExTarget(f));b.append(el('div',{class:'tr-file obsraw'+(c?' lnk':'')+(m?' miss':''),onclick:c?()=>click(f):null,title:m?`not in the repo at ${rel.ref}`:c?'':(click===jumpExplorer?'not in CPU Test Explorer':''),style:m?'color:var(--warning)':null},(m?'⚠ ':c?'🔍 ':'')+f,m?el('span',{class:'tr-sub'},' · ',T(`not in repo at ${rel.ref} (hand-entered)`,`không có trong repo ở ${rel.ref} (nhập tay)`)):null));});
+      (files||[]).forEach(f=>{const m=miss.has(f),c=!m&&click&&(click!==jumpExplorer||trExTarget(f));b.append(el('div',{class:'tr-file obsraw'+(c?' lnk':'')+(m?' miss':''),onclick:c?()=>click(f):null,title:m?`not in the repo at ${rel.ref}`:c?'':(click===jumpExplorer?'not in CPU Test Explorer':''),style:m?'color:var(--warning)':null},(m?'⚠ ':'')+f,m?el('span',{class:'tr-sub'},' · ',T(`not in repo at ${rel.ref} (hand-entered)`,`không có trong repo ở ${rel.ref} (nhập tay)`)):null));});
       if(!(files||[]).length)b.append(el('div',{class:'tr-sub',style:'color:var(--text-muted)'},T('none','không có')));return b;};
     function termBox(){
       const box=el('div',{class:'tr-log-lines'});
       (logObj.lines||[]).forEach(ln=>box.append(el('div',{class:'tr-log-ln obsraw'+(TR_ERR.test(ln)?' err':TR_WARN.test(ln)?' warn':'')},ln)));
       return el('div',{class:'tr-term'},
-        inScope?el('div',{class:'tr-term-note',style:'color:#e3b341;font-size:11.5px;font-weight:600'},el('span',{class:'gch s-run',style:'margin-right:6px'},T('MANUAL','NHẬP TAY')),'⚠ ',T('Hand-entered log excerpt, not fetched from the job.','Đoạn log nhập tay, không lấy từ job.'),
-          ...((selAg&&selAg.checks&&selAg.checks.fail.length)?[' ',T('Real failed job: ','Job lỗi thật: '),el('a',{href:selAg.checks.fail[0].link,target:'_blank',rel:'noopener',class:'obsraw',style:'color:#58a6ff'},selAg.checks.fail[0].name+' ↗')]:[])):null,
+        inScope?el('div',{class:'tr-term-note'},el('span',{class:'gch s-run',style:'margin-right:6px'},T('Manual','Nhập tay')),'⚠ ',T('Hand-entered log excerpt, not fetched from the job.','Đoạn log nhập tay, không lấy từ job.'),
+          ...((selAg&&selAg.checks&&selAg.checks.fail.length)?[' ',T('Real failed job: ','Job lỗi thật: '),el('a',{href:selAg.checks.fail[0].link,target:'_blank',rel:'noopener',class:'obsraw'},selAg.checks.fail[0].name+' ↗')]:[])):null,
         el('div',{class:'tr-term-hd'},
           el('span',{class:'tr-term-dots'},el('i',{style:'background:#ff5f56'}),el('i',{style:'background:#ffbd2e'}),el('i',{style:'background:#27c93f'})),
-          el('span',{class:'obsraw',style:'font-weight:650;color:#c9d1d9'},logObj.title),
+          el('b',{class:'obsraw'},logObj.title),
           el('span',{class:'obsraw'},logObj.job)),
         box);
     }
     const OPT={R:['Rerun','Chạy lại'],A:['Revert culprit','Revert commit gây lỗi'],B:['Fix the test','Sửa test'],C:['Fix production code','Sửa code'],D:['Change CI env','Đổi môi trường CI'],Q:['Quarantine','Cách ly test']};
-    const ago=iso=>{const h=(Date.now()-Date.parse(iso))/36e5;if(!isFinite(h))return '';return (h<1?'<1h':h<48?Math.round(h)+'h':Math.round(h/24)+'d')+T(' ago',' trước');};
+    const ago=iso=>{const h=(Date.now()-Date.parse(iso))/36e5;if(!isFinite(h))return '';return (h<1?T('<1 h','<1 giờ'):h<48?Math.round(h)+T(' h',' giờ'):Math.round(h/24)+T(' d',' ngày'))+T(' ago',' trước');};
     const whyLbl=()=>propOk?T('Root cause (Trace Agent): ','Nguyên nhân gốc (Trace Agent): '):inScope?T('Root cause (manual triage, not agent-verified): ','Nguyên nhân gốc (triage thủ công, chưa qua agent): '):T('Root cause: ','Nguyên nhân gốc: ');
     const checksBox=a=>{
       if(!a||!a.checks)return null;const c=a.checks;
-      const b=el('div',{class:'tr-files'},el('b',{style:'font-size:11px;color:var(--text-primary)'},T('CI checks on the PR head','CI checks trên commit cuối của PR'),' ',
+      const b=el('div',{class:'tr-files'},el('b',{style:'font-size:var(--fs-label);color:var(--text-primary)'},T('CI checks on the PR head','CI checks trên commit cuối của PR'),' ',
         el('span',{class:'obsraw',style:'font-weight:400;color:var(--text-muted)'},`✓ ${c.passed} · ✗ ${c.failed} · … ${c.pending} / ${c.total}`)));
       c.fail.forEach(f=>{const rq=REQ.has(f.name);b.append(el('a',{class:'tr-file obsraw lnk',href:f.link,target:'_blank',rel:'noopener',style:'color:'+(rq?'var(--critical)':'var(--warning)')},`✗ ${f.name} ↗`,' ',el('span',{class:'gch '+(rq?'s-fail':'s-run')},rq?T('required for merge','bắt buộc để merge'):T('not required for merge','không bắt buộc để merge'))));});
-      if(c.fail.length)b.append(el('div',{class:'tr-sub',style:'color:var(--text-muted)'},T('Required for merge on dev: ','Bắt buộc để merge vào dev: '),el('span',{class:'obsraw'},(RQ.names||[]).join(' · ')+` (${RQ.source||''}, ${RQ.as_of||''})`),' ',T('A failed optional check can still matter for a release gate.','Check không bắt buộc bị lỗi vẫn có thể quan trọng với cổng release.')));
+      if(c.fail.length)b.append(el('div',{class:'tr-sub',style:'color:var(--text-muted)'},T('Required for merge on dev: ','Bắt buộc để merge vào dev: '),el('span',{class:'obsraw'},(RQ.names||[]).join(' · ')+` (${RQ.source||''}, ${RQ.as_of||''})`),' ',T('A failed optional check can still matter for a release gate.','Check không bắt buộc bị lỗi vẫn có thể quan trọng với gate release.')));
       return b;};
     const othersList=()=>{
       const xs=rel.prs.filter(p=>p!==selPr&&nFail(agOf(p))>0);if(!xs.length)return null;
       const ch=el('div',{class:'tr-chips'});
-      xs.forEach(p=>{const a=agOf(p),ok=(a.proposal||{}).status==='ok';ch.append(el('button',{class:'tr-chip obsraw crit',title:p.title,onclick:()=>pickPr(p)},`#${p.num} ✗${a.checks.failed}${ok?' 🤖':''}`));});
+      xs.forEach(p=>{const a=agOf(p),ok=(a.proposal||{}).status==='ok';ch.append(el('button',{class:'tr-chip obsraw crit',title:p.title,onclick:()=>pickPr(p)},`#${p.num} ✗${a.checks.failed}${ok?' · agent':''}`));});
       return el('div',{},el('b',{},T('Other PRs in this release with failed checks:','PR khác trong release có check lỗi:')),ch);};
     function agentBlock(full){
       if(!inScope||!selPr)return null;
@@ -927,14 +929,14 @@ JS = r"""
       if(!prop)return el('div',{class:'tr-agent pending'},
         el('div',{class:'tr-agent-hd'},'⏳ ',el('b',{},T(`PR ${pn}: ${selAg.checks.failed} failed check(s) — awaiting trace`,`PR ${pn}: ${selAg.checks.failed} check lỗi — đang chờ truy vết`))),
         full?checksBox(selAg):null,full?cmdRow():null);
-      const when=el('span',{class:'m obsraw'},`${prop.run_at.slice(0,16).replace('T',' ')} · ${ago(prop.run_at)}`);
+      const when=el('span',{class:'m obsraw'},`${new Date(prop.run_at).toISOString().slice(0,16).replace('T',' ')} UTC · ${ago(prop.run_at)}`);
       if(!propOk)return el('div',{class:'tr-agent err'},
-        el('div',{class:'tr-agent-hd'},'⚠️ ',el('b',{},T(`Trace Agent run on ${pn} failed — no proposal yet`,`Lần chạy Trace Agent trên ${pn} bị lỗi — chưa có đề xuất`)),when),
-        full&&prop.error?el('div',{class:'obsraw',style:'font:10.5px ui-monospace,Consolas,monospace;color:var(--text-secondary)'},prop.error.slice(-240)):null,
+        el('div',{class:'tr-agent-hd'},'⚠ ',el('b',{},T(`Trace Agent run on ${pn} failed — no proposal yet`,`Lần chạy Trace Agent trên ${pn} bị lỗi — chưa có đề xuất`)),when),
+        full&&prop.error?el('div',{class:'obsraw',style:'font:var(--fs-label) ui-monospace,Consolas,monospace;color:var(--text-secondary)'},prop.error.slice(-240)):null,
         full?cmdRow():null);
       const o=OPT[prop.option];
       const IMP={'blocks-release':['blocks release','chặn release'],'shipped-bug':['bug shipped','bug đã vào release'],none:['no release impact','không ảnh hưởng release']}[prop.impact];
-      const hd=el('div',{class:'tr-agent-hd'},'🤖 ',el('b',{},T(`Trace Agent · PR ${pn}`,`Trace Agent · PR ${pn}`)),
+      const hd=el('div',{class:'tr-agent-hd'},el('b',{},T(`Trace Agent · PR ${pn}`,`Trace Agent · PR ${pn}`)),
         prop.cls?el('span',{class:'obs-lab obsraw'},prop.cls):null,
         IMP?el('span',{class:'gch '+(prop.impact==='none'?'s-ok':'s-fail')},IMP[V()]):null,
         o?el('span',{class:'gch s-ok'},`${prop.option} · ${o[V()]}`):null,
@@ -942,12 +944,12 @@ JS = r"""
         prop.stale?el('span',{class:'gch s-run'},T('stale: checks changed','cũ: check đã đổi')):null,
         when);
       const fixPr=prop.fix_pr?el('a',{class:'obs-link obsraw',href:ghPr(prop.fix_pr),target:'_blank',rel:'noopener'},`#${prop.fix_pr} ↗`):null;
-      if(!full)return el('div',{class:'tr-agent'},hd,el('div',{class:'fx'},'🛠️ ',prop.fix[V()],fixPr?' · ':null,fixPr));
+      if(!full)return el('div',{class:'tr-agent'},hd,el('div',{class:'fx'},prop.fix[V()],fixPr?' · ':null,fixPr));
       return el('div',{class:'tr-agent'},hd,
-        el('div',{class:'fx'},'🛠️ ',el('b',{style:'color:var(--good)'},T('Actionable fix: ','Hướng xử lý: ')),prop.fix[V()]),
-        prop.fix_pr||prop.fix_status?el('div',{},el('b',{},T('Existing fix: ','Fix hiện có: ')),fixPr||'',' ',el('span',{class:'obsraw'},prop.fix_status||'')):null,
+        el('div',{class:'fx'},el('b',{style:'color:var(--good)'},T('Actionable fix: ','Hướng xử lý: ')),prop.fix[V()]),
+        prop.fix_pr||prop.fix_status?el('div',{},el('b',{},T('Existing fix: ','Bản sửa hiện có: ')),fixPr||'',' ',el('span',{class:'obsraw'},prop.fix_status||'')):null,
         (prop.failing_tests||[]).length?el('div',{},el('b',{},T('Failing tests: ','Test lỗi: ')),el('span',{class:'obsraw'},prop.failing_tests.join(' · '))):null,
-        prop.guard&&prop.guard[V()]?el('div',{},'🛡️ ',el('b',{},T('Prevention (G): ','Phòng lặp lại (G): ')),prop.guard[V()]):null,
+        prop.guard&&prop.guard[V()]?el('div',{},el('b',{},T('Prevention (G): ','Phòng lặp lại (G): ')),prop.guard[V()]):null,
         (prop.unverified||[]).length?el('div',{},el('b',{},T('Not verified:','Chưa xác minh:')),el('ul',{},...prop.unverified.map(x=>el('li',{class:'obsraw'},x)))):null,
         checksBox(selAg),
         prop.report_text?el('details',{},el('summary',{},T('Full trace report','Báo cáo truy vết đầy đủ'),el('span',{class:'obsraw',style:'font-weight:400'},prop.report?` · ${prop.report}`:'')),el('pre',{class:'obsraw'},prop.report_text)):null);
@@ -955,13 +957,13 @@ JS = r"""
     let main;
     if(FOC===1){
       const issues=rel.gates.filter(g=>g.status!=='ok').length;
-      main=el('div',{class:'tr-ip'},ipHd(1,T('Release / RC Tag','Bản Release / RC'),stBadge(rel.status)),
+      main=el('div',{class:'tr-ip'},ipHd(1,T('Release','Release'),stBadge(rel.status)),
         el('div',{class:'tr-ip-ttl'},el('span',{class:'mono obsraw'},rel.tag),el('span',{},rel.title[V()])),
         kv([[T('Status','Trạng thái'),el('span',{},stBadge(rel.status),' ',el('span',{class:'obsraw'},rel.badge))],
             [T('Theme','Chủ đề'),rel.theme[V()]],[T('Focus','Trọng tâm'),rel.focus[V()]],
             [T('Key risk','Rủi ro chính'),el('span',{style:'color:var(--critical);font-weight:600'},rel.risk[V()])],
             [T('PRs in release','Số PR trong release'),el('span',{class:'obsraw'},`${rel.total_prs} (${rel.prs.length} ${T('traced','được truy vết')}) · ${rel.rng||''}`)],
-            [T('CI gates','Cổng CI'),`${rel.gates.length} · ${issues} ${T('with issues','có lỗi')}`],
+            [T('CI gates','Gate CI'),`${rel.gates.length} · ${issues} ${T('with issues','có lỗi')}`],
             inScope?[T('Trace Agent','Trace Agent'),relAg?T(`${relAg.checked}/${relAg.prs} PRs checked · ${relAg.failing} with failed checks · ${relAg.proposed} fix proposals`,`${relAg.checked}/${relAg.prs} PR đã kiểm · ${relAg.failing} PR có check lỗi · ${relAg.proposed} đề xuất fix`):T('not run yet','chưa chạy')]:null]),
         inScope?othersList():null,
         el('div',{class:'tr-links'},linkBtn(`https://github.com/${CFG.repo}/releases/tag/${rel.tag}`,T('GitHub tag ↗','Tag GitHub ↗')),
@@ -971,7 +973,7 @@ JS = r"""
       const q=el('input',{id:'trPrQ',class:'tr-q',type:'search',value:TR_Q,placeholder:T('Filter #PR, title, area, file…','Lọc #PR, tiêu đề, vùng code, file…'),
         oninput:e=>{TR_Q=e.target.value;rTracer();}});
       const chips=el('div',{class:'tr-chips'});
-      filtPrs.forEach(p=>chips.append(el('button',{class:'tr-chip obsraw'+(selPr&&p.num===selPr.num?' sel':'')+(susOf(p)?' crit':''),title:p.title,onclick:()=>pickPr(p)},`#${p.num}${susOf(p)?' ★':''}${(nf=>nf>0?' ✗'+nf+(nReq(agOf(p))===0?' opt':''):nf===0?' ✓':'')(nFail(agOf(p)))}${((agOf(p)||{}).proposal||{}).status==='ok'?' 🤖':''}`)));
+      filtPrs.forEach(p=>chips.append(el('button',{class:'tr-chip obsraw'+(selPr&&p.num===selPr.num?' sel':'')+(susOf(p)?' crit':''),title:p.title,onclick:()=>pickPr(p)},`#${p.num}${susOf(p)?' ★':''}${(nf=>nf>0?' ✗'+nf+(nReq(agOf(p))===0?' opt':''):nf===0?' ✓':'')(nFail(agOf(p)))}${((agOf(p)||{}).proposal||{}).status==='ok'?' · agent':''}`)));
       if(!filtPrs.length)chips.append(el('span',{class:'tr-sub',style:'color:var(--text-muted)'},T('No PR matches the filter.','Không có PR khớp bộ lọc.')));
       main=el('div',{class:'tr-ip'},ipHd(2,T('PR in release','PR trong release'),el('span',{class:'obsraw'},`${filtPrs.length}/${rel.total_prs}`)),q,chips,
         selPr?el('div',{class:'tr-pr'+(susOf(selPr)?' suspect':''),style:'display:flex;flex-direction:column;gap:8px'},
@@ -996,7 +998,7 @@ JS = r"""
           el('span',{},`${i+1}. `,s[V()]),
           el('span',{style:'display:inline-flex;gap:4px'},isCrit?el('span',{class:'gch s-fail'},T('Bottleneck','Điểm nghẽn')):null,isPr&&selPr?el('span',{class:'gch s-ok obsraw'},`#${selPr.num}`):null)));
       });
-      main=el('div',{class:'tr-ip'},ipHd(3,T('Critical Stage','Critical Stage'),el('span',{class:'obsraw'},selPr?`#${selPr.num}`:'')),
+      main=el('div',{class:'tr-ip'},ipHd(3,T('Critical stage','Critical stage'),el('span',{class:'obsraw'},selPr?`#${selPr.num}`:'')),
         kv([[T('Theme','Chủ đề'),rel.theme[V()]],[T('Bottleneck','Điểm nghẽn'),el('b',{style:'color:var(--critical)'},rel.flow[rel.crit_idx][V()])],
             [T('PR acts on','PR tác động'),rel.flow[prStep]?rel.flow[prStep][V()]:'—']]),
         steps,
@@ -1004,31 +1006,31 @@ JS = r"""
     }else if(FOC===4){
       const chips=el('div',{class:'tr-chips'});
       rel.gates.forEach(g=>chips.append(el('button',{class:'tr-chip obsraw'+(selGate&&g.id===selGate.id?' sel':'')+(g.status==='fail'?' crit':''),title:g.kind,onclick:()=>trSet({gate:g.id,focus:4})},`${g.status==='fail'?'✗':g.status==='warn'?'!':'✓'} ${g.name}`)));
-      main=el('div',{class:'tr-ip'},ipHd(4,T('CPU & GPU Test Case','CPU & GPU Test Case'),el('span',{class:'obsraw'},`${rel.gates.length} ${T('gates','cổng')}`)),chips,
+      main=el('div',{class:'tr-ip'},ipHd(4,T('Test case (CPU, GPU)','Test case (CPU, GPU)'),el('span',{class:'obsraw'},`${rel.gates.length} ${T('gates','gate')}`)),chips,
         selGate?el('div',{style:'display:flex;flex-direction:column;gap:8px'},
           el('div',{class:'tr-ip-ttl'},el('span',{class:'mono obsraw'},selGate.name),stBadge(selGate.status)),
           kv([[T('Kind','Loại'),el('span',{class:'obs-lab obsraw'},selGate.kind)],[T('Status','Trạng thái'),stBadge(selGate.status)],
               [T('Test file','File test'),el('span',{},el('span',{class:'obsraw',style:'font-family:ui-monospace,Consolas,monospace'},selGate.test_file||'—'),selGate.test_missing?el('span',{class:'tr-sub tr-gmiss',style:'color:var(--warning)'},' ⚠ ',T(`not in repo at ${rel.ref} (hand-entered)`,`không có trong repo ở ${rel.ref} (nhập tay)`)):null)]]),
-          inScope?el('div',{class:'tr-sub',style:'color:var(--warning);font-weight:600'},el('span',{class:'gch s-run',style:'margin-right:6px'},T('MANUAL','NHẬP TAY')),T('These gates are hand-entered for this release. For the selected PR, the failing jobs below come from CI (Trace Agent).','Các cổng này được nhập tay cho release. Với PR đang chọn, job lỗi bên dưới lấy từ CI (Trace Agent).')):null,
+          inScope?el('div',{class:'tr-sub',style:'color:var(--warning);font-weight:600'},el('span',{class:'gch s-run',style:'margin-right:6px'},T('Manual','Nhập tay')),T('These gates are hand-entered for this release. For the selected PR, the failing jobs below come from CI (Trace Agent).','Các gate này được nhập tay cho release. Với PR đang chọn, job lỗi bên dưới lấy từ CI (Trace Agent).')):null,
           inScope&&propOk&&(prop.failing_tests||[]).length?el('div',{},el('b',{},T('Failing tests (Trace Agent): ','Test lỗi (Trace Agent): ')),el('span',{class:'obsraw'},prop.failing_tests.join(' · '))):null,
           inScope?checksBox(selAg):null,
           el('div',{class:'tr-links'},exploreBtn(selGate.test_file),el('button',{class:'tr-btn sm',onclick:()=>trSet({focus:5,anim:false})},T('Open error log →','Mở error log →')))):null,
         selPr?fileList(T(`PR #${selPr.num} unit tests`,`Unit test của PR #${selPr.num}`),selPr.tests,jumpExplorer):null);
     }else{
       const reproBtn=el('button',{class:'tr-btn sm',onclick:()=>{navigator.clipboard&&navigator.clipboard.writeText(reproTxt);reproBtn.textContent='✓';setTimeout(()=>{reproBtn.textContent=T('Copy','Copy');},1200);}},T('Copy','Copy'));
-      main=el('div',{class:'tr-ip'},ipHd(5,T('Error Log & Fix','Error Log & Hướng Fix'),stBadge(lst)),termBox(),
+      main=el('div',{class:'tr-ip'},ipHd(5,T('Error log and fix','Log lỗi và hướng sửa'),stBadge(lst)),termBox(),
         el('div',{class:'tr-diag'},
-          el('div',{},'🔎 ',el('b',{},whyLbl()),whyTxt),
-          !inScope&&fixTxt?el('div',{style:'color:var(--good)'},'🛠️ ',el('b',{style:'color:var(--good)'},T('Actionable fix: ','Hướng xử lý: ')),fixTxt):null,
+          el('div',{},el('b',{},whyLbl()),whyTxt),
+          !inScope&&fixTxt?el('div',{style:'color:var(--good)'},el('b',{style:'color:var(--good)'},T('Actionable fix: ','Hướng xử lý: ')),fixTxt):null,
           reproTxt?el('div',{class:'tr-repro'},el('span',{class:'obsraw'},'$ '+reproTxt),reproBtn):null),
         agentBlock(true),
         el('div',{class:'tr-links'},exploreBtn(selGate&&selGate.test_file)));
     }
     const side=FOC===5?null:el('div',{class:'tr-ip'},
       ipHd(5,T('Error log of this branch','Error log của nhánh này'),stBadge(lst)),termBox(),
-      el('div',{class:'tr-diag'},el('div',{},'🔎 ',el('b',{},whyLbl()),whyTxt),
-        !inScope&&fixTxt?el('div',{style:'color:var(--good)'},'🛠️ ',fixTxt):null,
-        el('button',{class:'tr-btn sm',style:'align-self:flex-start',onclick:()=>trSet({focus:5,anim:false})},T('Full log, fix & repro →','Xem log đầy đủ, fix & repro →'))),
+      el('div',{class:'tr-diag'},el('div',{},el('b',{},whyLbl()),whyTxt),
+        !inScope&&fixTxt?el('div',{style:'color:var(--good)'},fixTxt):null,
+        el('button',{class:'tr-btn sm',style:'align-self:flex-start',onclick:()=>trSet({focus:5,anim:false})},T('Full log, fix & repro →','Xem log đầy đủ, cách sửa & repro →'))),
       FOC===2?null:agentBlock(false));
     const insp=el('div',{class:'tr-insp'+(side?'':' full'),'data-stage':String(FOC),'aria-live':'polite'},main,side);
 

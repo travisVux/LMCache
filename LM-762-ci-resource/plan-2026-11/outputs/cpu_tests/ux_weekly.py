@@ -10,6 +10,9 @@ than ~500 px), in EN and VI, light and dark. Per combination:
   W-6  no horizontal overflow (page and every element of the tab)
   W-7  no JS errors
   W-8  VI: no untranslated English sentence in the tab;  #weekly short link lands on #obs/weekly
+  W-9  the run shown first has no "changed vs the previous run" diff while it or one of its lanes still runs
+  W-10 a Buildkite build that never ran (scheduled / not created) is not a problem: every run's Problems tile and list leave
+       it out, and a lane whose builds all never ran says "did not run"
   python -X utf8 ux_weekly.py [--shots DIR] [--pick RUN_ID]     exit 1 on any failure (--pick: screenshots show that run)
 """
 import html
@@ -47,6 +50,21 @@ const cs=[...document.querySelectorAll('#wkTrend .wk-cell')];if(cs.length>1){cs[
 // back to the default run for the screenshot / overflow check
 const bk=q('#wkHero [data-wk-run]');if(window.WEEKLY&&R.run0)WEEKLY.pick(R.run0);await Wt(150);scrollTo(0,0);
 R.problemsOrOk=!!q('#wkProb [data-wk="problems"],#wkProb [data-wk="allok"],#wkProb [data-wk="noreport"]');
+{const rr=WEEKLY.runs.find(x=>String(x.run_id)===String(R.run0))||{};const lanes=Object.values(rr.lanes||{}).filter(l=>l&&l.state!=='not_run');
+  R.unfinished=rr.verdict==='running'||lanes.some(l=>l.state==='running');R.diffShown=!!q('#wkHero [data-wk="delta"]');}
+// W-10: never-run builds are no problems (decision review round 2, finding 6)
+{const NR=p=>['scheduled','not_created','not_run'].includes(p.state);R.w10=[];
+  for(const rr of WEEKLY.runs){const ls=Object.entries(rr.lanes||{}).filter(([,l])=>l&&l.state!=='not_run');
+    const nr=ls.flatMap(([,l])=>(l.pipelines||[]).filter(NR));if(!nr.length)continue;
+    const want=ls.filter(([,l])=>!(l.pipelines||[]).length||!(l.pipelines||[]).every(NR)).flatMap(([,l])=>(l.pipelines||[]).filter(p=>!NR(p))).reduce((a,p)=>a+(p.problems||[]).length,0);
+    WEEKLY.pick(rr.run_id);await Wt(120);
+    const tl=[...document.querySelectorAll('#wkHero [data-wk="tiles"] > .dk-tile')][2],got=tl?tl.querySelector('.v').textContent.trim():'';
+    const grp=[...document.querySelectorAll('#wkProb .dk-grp')].map(e=>e.textContent);
+    const leak=nr.filter(p=>grp.some(t=>t.includes(p.slug+' #'+p.number))).length;
+    const dead=ls.filter(([,l])=>(l.pipelines||[]).length&&(l.pipelines||[]).every(NR)).map(([d])=>d);
+    const laneOk=dead.every(d=>{const c=q('#wkDev [data-dev="'+d+'"] h3');return c&&/did not run|không chạy/.test(c.textContent);});
+    R.w10.push({run:rr.number,got,want,leak,laneOk,ok:(got==='–'||+got===want)&&!leak&&laneOk});}
+  WEEKLY.pick(R.run0);await Wt(120);scrollTo(0,0);}
 const VW=document.documentElement.clientWidth;R.vw=VW;R.sw=document.documentElement.scrollWidth;
 R.over=[];document.querySelectorAll('section[data-tab="weekly"] *').forEach(e=>{const b=e.getBoundingClientRect();if(!b.width)return;
   if(b.right>VW+1){const sc=e.closest('.dk-scroll');if(sc&&sc!==e&&sc.getBoundingClientRect().right<=VW+1)return;R.over.push((e.tagName+'.'+String(e.className).split(' ')[0]).toLowerCase()+' +'+Math.round(b.right-VW));}});
@@ -105,6 +123,8 @@ def main():
                                     and (r.get("labMin", -1) == -1 or r.get("labMin") >= 120),
                     "W-7 js": not r.get("jsErr") and not r.get("err"),
                     "W-8 vi / link": not r.get("untranslated") and str(r.get("short", "")).startswith("#obs/weekly obs/weekly"),
+                    "W-9 no diff while running": not (r.get("unfinished") and r.get("diffShown")),
+                    "W-10 never-run build is no problem": isinstance(r.get("w10"), list) and all(x.get("ok") for x in r["w10"]),
                 }
                 bad = [k for k, v in ck.items() if not v]
                 fails += bool(bad)
@@ -112,6 +132,7 @@ def main():
                       f"tiles {r.get('tiles')} · devices {r.get('devices')} · cells {r.get('cells')}/{r.get('runs')} runs · "
                       f"click {r.get('run1')}=={r.get('want1')} row {r.get('rowRun')}=={r.get('rowWant')} arrow {r.get('arrow')} · "
                       f"width {r.get('sw')}/{r.get('vw')} problem labels >= {r.get('labMin')} px {r.get('over') or ''}{' · ' + str(r.get('untranslated')) if r.get('untranslated') else ''}"
+                      f"{' · W-10 ' + str(r.get('w10')) if r.get('w10') else ''}"
                       f"{' · ERR ' + str(r.get('err') or r.get('jsErr')) if (r.get('err') or r.get('jsErr')) else ''}")
     if shots:
         print("screenshots ->", shots)

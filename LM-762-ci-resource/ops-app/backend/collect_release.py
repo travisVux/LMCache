@@ -150,7 +150,7 @@ def wrong_version(vs, p, tag_time):
     if not best:
         return "not on PyPI"
     dev = re.search(r"\.dev\d*|a\d|b\d|rc\d", best[0])
-    return f"uploaded {best[0]} instead" + (" (a pre-release: pip install of this package gets a dev build)" if dev else "")
+    return f"Wrong version on PyPI: {best[0]}." + (" pip install gets a dev build." if dev else "")
 
 
 def artifact_rows(tag, p, gh_tags, pypi, docker, tag_time=None):

@@ -33,14 +33,14 @@ HTML = r"""
 CSS = r"""
 /* DESK:CSS:START */
 .dk-ages{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 12px}
-.dk-age{font-size:11.5px;padding:2px 8px;border-radius:999px;background:var(--surface-2);color:var(--text-secondary);overflow-wrap:anywhere}
+.dk-age{font-size:12px;padding:2px 8px;border-radius:999px;background:var(--surface-2);color:var(--text-secondary);overflow-wrap:anywhere}
 .dk-age b{color:var(--text-primary);font-weight:650}
 .dk-age.stale{background:color-mix(in oklab,var(--warning) 16%,var(--surface-1));color:var(--text-primary);border:1px dashed var(--warning)}
-.dk-stale{display:inline-block;margin-left:6px;font-size:10.5px;font-weight:700;padding:0 6px;border-radius:5px;border:1px dashed var(--warning);color:var(--warning);white-space:nowrap}
+.dk-stale{display:inline-block;margin-left:6px;font-size:12px;font-weight:700;padding:0 6px;border-radius:5px;border:1px dashed var(--warning);color:var(--warning);white-space:nowrap}
 .dk-hero{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px}
 .dk-tile{border:1px solid var(--border);border-radius:10px;padding:10px 12px;background:var(--surface-1);min-width:0}
 .dk-tile.rb{border-color:var(--good)}
-.dk-tile .k{font-size:11px;font-weight:700;letter-spacing:.05em;text-transform:uppercase;color:var(--text-muted)}
+.dk-tile .k{font-size:12px;font-weight:700;letter-spacing:.05em;text-transform:uppercase;color:var(--text-muted)}
 .dk-tile .v{font-size:20px;font-weight:700;color:var(--text-primary);margin:2px 0;overflow-wrap:anywhere}
 .dk-tile .d{font-size:12px;color:var(--text-secondary);line-height:1.4;overflow-wrap:anywhere}
 .dk-st{display:inline-flex;align-items:center;gap:6px;padding:2px 10px;border-radius:999px;font-weight:650;font-size:12.5px;border:1.5px solid var(--border)}
@@ -51,17 +51,17 @@ CSS = r"""
 .dk-phase{font-size:12.5px;color:var(--text-secondary);margin:6px 0 10px}
 .dk-scroll{overflow-x:auto;max-width:100%;-webkit-overflow-scrolling:touch}
 .dk-t{width:100%;border-collapse:collapse;font-size:12.5px}
-.dk-t th{text-align:left;font-size:10.5px;letter-spacing:.05em;text-transform:uppercase;color:var(--text-muted);padding:5px 8px;border-bottom:1px solid var(--border);white-space:nowrap}
+.dk-t th{text-align:left;font-size:12px;letter-spacing:.05em;text-transform:uppercase;color:var(--text-muted);padding:5px 8px;border-bottom:1px solid var(--border);white-space:nowrap}
 .dk-t td{padding:7px 8px;border-bottom:1px solid var(--border);vertical-align:top;color:var(--text-primary)}
 .dk-t tr:last-child td{border-bottom:0}
 .dk-mute{color:var(--text-muted);font-size:12px}
 .dk-hint{display:block;margin-top:4px;font-size:12px;padding:3px 8px;border-radius:6px;background:color-mix(in oklab,var(--warning) 14%,var(--surface-1));color:var(--text-primary)}
 .dk-err{display:block;margin-top:3px;font:11.5px ui-monospace,Consolas,monospace;color:var(--critical);overflow-wrap:anywhere}
 .dk-fact{display:block;margin-top:3px;font-size:12px;color:var(--warning)}
-.dk-grp{margin:14px 0 4px;font-size:11.5px;color:var(--text-secondary)}
-.dk-chip{display:inline-block;font-size:10.5px;font-weight:750;letter-spacing:.03em;padding:1px 8px;border-radius:6px;border:1.5px solid var(--border);white-space:nowrap;margin-right:6px}
+.dk-grp{margin:14px 0 4px;font-size:12px;color:var(--text-secondary)}
+.dk-chip{display:inline-block;font-size:12px;font-weight:750;letter-spacing:.03em;padding:1px 8px;border-radius:6px;border:1.5px solid var(--border);white-space:nowrap;margin-right:6px}
 .dk-chip.red{border-color:var(--critical)}.dk-chip.amber{border-color:var(--warning)}.dk-chip.green{border-color:var(--good)}.dk-chip.gray{color:var(--text-muted)}
-.dk-copy{all:unset;cursor:pointer;font-size:11.5px;font-weight:600;color:var(--series-1);white-space:nowrap}
+.dk-copy:not(.rd-btn){all:unset;box-sizing:border-box;cursor:pointer;display:inline-flex;align-items:center;height:28px;padding:0 10px;border-radius:var(--r-ctl);border:1px solid var(--border-strong);background:var(--surface-1);font-size:var(--fs-label);font-weight:var(--fw-medium);color:var(--text-1);white-space:nowrap}.dk-copy:not(.rd-btn):hover{background:var(--surface-2)}
 .dk-copy:focus-visible{outline:2px solid var(--series-1)}
 .dk-strip{display:flex;flex-wrap:wrap;gap:2px;align-items:center}
 .dk-strip i{width:10px;height:16px;border-radius:2px;display:inline-block;background:var(--text-muted);opacity:.5}
@@ -69,12 +69,12 @@ CSS = r"""
 .dk-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:12px}
 .dk-grid>*{min-width:0}
 .dk-card{border:1px solid var(--border);border-radius:10px;padding:10px 12px;background:var(--surface-1);min-width:0}
-.dk-card h3{margin:0 0 2px;font-size:13.5px}
+.dk-card h3{margin:0 0 2px;font-size:13px}
 .dk-card .def{margin:0 0 6px;font-size:12px;color:var(--text-muted)}
 .dk-card .val{font-size:20px;font-weight:700;font-variant-numeric:tabular-nums}
-.dk-d{font-size:11.5px;font-weight:700;margin-left:6px}.dk-d.good{color:var(--good)}.dk-d.bad{color:var(--critical)}.dk-d.flat{color:var(--text-muted)}
+.dk-d{font-size:12px;font-weight:700;margin-left:6px}.dk-d.good{color:var(--good)}.dk-d.bad{color:var(--critical)}.dk-d.flat{color:var(--text-muted)}
 .dk-chart svg{width:100%;height:auto;display:block}
-.dk-chart text{fill:var(--text-muted);font-size:10px}
+.dk-chart text{fill:var(--text-muted);font-size:12px}
 .dk-h3{margin:16px 0 4px;font-size:14px}
 @media (max-width:1100px){.dk-hero{grid-template-columns:repeat(3,minmax(0,1fr))}}
 @media (max-width:700px){.dk-hero{grid-template-columns:repeat(2,minmax(0,1fr))}}
@@ -99,9 +99,10 @@ JS = r"""
   const ago=s=>{if(!s)return '';const h=(Date.now()-Date.parse(s))/36e5;return h<1?T('just now','vừa xong'):h<48?T(Math.round(h)+' h ago',Math.round(h)+' giờ trước'):T(Math.round(h/24)+' days ago',Math.round(h/24)+' ngày trước');};
   const a=(u,t)=>u?`<a href="${esc(u)}" target="_blank" rel="noopener">${t}</a>`:t;
   const AG=Object.fromEntries((O.ages||[]).map(x=>[x.key,x]));
-  const fmtAge=h=>h==null?'?':h<1?'<1 h':h<48?Math.round(h)+' h':Math.round(h/24)+' d';
+  const fmtAge=h=>h==null?'?':h<1?T('<1 h','<1 giờ'):h<48?Math.round(h)+T(' h',' giờ'):Math.round(h/24)+T(' d',' ngày');
   const stale=k=>'';   // round 3 (A_visual 4.6): no per-row age; the section's one-line summary carries it once
-  const copy=(c,tag)=>c?`<button type="button" class="dk-copy" data-cmd="${esc(c)}" title="${esc(c)}">${T('copy cmd','copy lệnh')}${tag?' · '+raw(tag):''}</button>`:'';
+  const CPI='<svg class="g" viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h8"/></svg>';   // round 5: per-row copy = a small icon button
+  const copy=(c,tag)=>c?`<button type="button" class="rd-btn sm ghost icon dk-copy" data-cmd="${esc(c)}" title="${esc(c)}" aria-label="${esc(T('Copy command','Chép lệnh'))}">${CPI}</button>${tag?' <span class="rd-meta">'+raw(tag)+'</span>':''}`:'';
   const set=(id,h,sub,body)=>{const e=document.getElementById(id);if(!e)return;e.querySelector('h2').textContent=h;e.querySelector('.sub').textContent=sub;e.querySelector('div[id$="B"]').innerHTML=body;};
   const VERD=k=>({red:T('Not ready for the next RC','Chưa sẵn sàng cho RC tiếp'),amber:T('Ready with open items','Sẵn sàng, còn việc mở'),green:T('Ready','Sẵn sàng')})[k];   // a function: language can change
   const KIND={publish:['red','Publish failed','Publish lỗi'],artifact:['red','Missing artifact (PyPI / Docker / GitHub)','Thiếu artifact (PyPI / Docker / GitHub)'],
@@ -121,7 +122,7 @@ JS = r"""
         `<span title="${esc(T('Rule: newest final/post tag whose core artifacts are present and correct: ','Luật: tag final/post mới nhất có đủ artifact lõi: ')+((g&&g.core)||[]).join(', '))}">${T('newest final/post with core artifacts OK ⓘ','final/post mới nhất có đủ artifact lõi ⓘ')}</span>`+
         (g&&g.gaps.length?'<br>'+T('not core, missing: ','ngoài lõi, thiếu: ')+raw(g.gaps.join(', ')):''),'rb')+
       tile(T('Latest tag','Tag mới nhất'),a(O.latest&&O.latest.url,raw(O.latest&&O.latest.tag||'–')),day(O.latest&&O.latest.at)+' · '+ago(O.latest&&O.latest.at))+
-      tile(T('Open decisions','Quyết định còn mở'),`${openD.length} / ${O.decisions.length}`,`${openD.filter(d=>d.hint).length} ${T('already decided in practice (⚑)','thực tế đã quyết (⚑)')}`)+
+      tile(T('Open decisions','Quyết định còn mở'),`${openD.length} / ${O.decisions.length}`,`${openD.filter(d=>d.hint).length} ${T('look already decided (⚑)','có vẻ đã được quyết (⚑)')}`)+
       tile(T('Blocking','Đang chặn'),nb,esc(kinds))+`</div>`;
   }
   function decide(){
@@ -138,6 +139,12 @@ JS = r"""
     alert:S('<path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3"/><path d="M12 9v4"/><path d="M12 17h.01"/>')};
   const KS={publish:['Publish failed','Publish lỗi'],artifact:['Missing artifact','Thiếu artifact'],ci:['Dev red','Dev đỏ'],pr:['Bug not fixed','Bug chưa sửa'],carryover:['Carried over','Mang từ bản trước']};
   let showKnown=false;
+  const ownShort=w=>{const tk=String(w||'').split(/[\s,]+/).filter(Boolean),nm=tk.filter(x=>!/^\+\d+$/.test(x));const n=nm.length+tk.filter(x=>/^\+\d+$/.test(x)).reduce((a,x)=>a+(+x.slice(1)),0);return (nm[0]||'')+(n>1?` +${n-1}`:'');};
+  // a publish job whose log gave no error line: show what is known instead of "(no error line found)" (release_gate.has_error_line)
+  const noErr=b=>b.kind==='publish'&&!/\S/.test(String(b.detail||'').replace(/^\(no error line.*$/,''));
+  function errLine(b){const r=((String(b.evidence||'').match(/\/actions\/runs\/(\d+)/))||[])[1];
+    const s=r&&O.blockers.find(x=>x!==b&&x.kind==='publish'&&!noErr(x)&&(x.runs||[]).concat(x.evidence||[]).some(u=>String(u).includes('/runs/'+r+'/')));
+    return `<span class="sub">${s?esc(String(s.code||'').split(' / ')[0].replace(/^Build /,''))+' ('+T('same run','cùng run')+'):'+' <code class="obsraw" title="'+esc(s.code+': '+s.detail)+'">'+esc(String(s.detail).replace(/No module named /,''))+'</code>':T('No error line in this job log: open the failed job','Log job này không có dòng lỗi: mở job lỗi')}</span>`;}
   // v2 Blockers: ONE table (status · blocker · owner · evidence); known issues (not gating) behind a button, listed last
   function blocks(){
     const merged=[];
@@ -146,22 +153,23 @@ JS = r"""
       if(same){same.events.push(ev);if(b.cmd)same.cmds.push([b.cmd,ev]);return;}
       merged.push({...b,events:b.kind==='publish'?[ev]:[],cmds:b.cmd?[[b.cmd,b.kind==='publish'?ev:'']]:[]});});
     const known=merged.filter(b=>b.gating===false),main=merged.filter(b=>b.gating!==false);
-    const st=b=>{if(b.gating===false)return `<span class="rd-chip unk">${IC.help}${T('Known issue','Known issue')}</span>`;
+    const st=b=>{if(b.gating===false)return `<span class="rd-chip unk">${IC.help}${T('Known issue','Vấn đề đã biết')}</span>`;
       if(b.stale)return `<span class="rd-chip stale">${IC.clock}${T('Re-check','Cần kiểm lại')}</span>`;
       const c=KIND[b.kind]?KIND[b.kind][0]:'gray';return `<span class="rd-chip ${c==='red'?'fail':c==='amber'?'attn':'unk'}">${c==='red'?IC.x:IC.alert}${esc(T(...(KS[b.kind]||[b.kind,b.kind])))}</span>`;};
     const row=b=>{const lk=b.kind==='ci'&&LKG[b.code]?LKG[b.code]:null;
-      const lkg=lk?`<span class="sub">${lk.green?T('last green','xanh cuối')+' '+a(lk.green.url,'#'+lk.green.number)+' '+day(lk.green.created_at):T('no green build since','không có build xanh từ')+' '+day(lk.history_from)}${lk.red_builds?' · '+lk.red_builds+' '+T('red builds since','build đỏ từ đó'):''}</span>`:'';
-      const who=b.owner&&b.owner.who?`<span class="obsraw">${esc(b.owner.who)}</span>${b.owner.how==='author'?' <span class="sub">('+T('author','tác giả')+')</span>':''}`:'<span class="dk-mute">–</span>';
+      const lkg=lk?`<span class="sub">${lk.green?T('last green','xanh cuối')+' '+a(lk.green.url,'#'+lk.green.number)+' '+day(lk.green.created_at):T('no green build since','không có build xanh từ')+' '+day(lk.history_from)}${lk.red_builds?' · '+lk.red_builds+' '+T(lk.red_builds===1?'red build after it':'red builds after it','build đỏ sau đó'):''}</span>`:'';
+      // review 3 (finding 3): one first-named owner + "+N" (full list in the tooltip); no owner -> "unassigned", said plainly
+      const who=b.owner&&b.owner.who?`<span class="obsraw" title="${esc(b.owner.who)}">${esc(ownShort(b.owner.who))}</span>${b.owner.how==='author'?' <span class="sub">('+T('author','tác giả')+')</span>':b.owner.how==='pipeline_codeowners'?' <span class="sub" title="'+esc(T('CODEOWNERS of the pipeline file in .buildkite/','CODEOWNERS của file pipeline trong .buildkite/'))+'">(CODEOWNERS)</span>':''}`:`<span class="dk-mute">${T('unassigned','chưa có người nhận')}</span>`;
       return `<tr class="${b.gating===false?'known':''}"><td>${st(b)}</td>`+
         `<td class="wide"><b class="obsraw">${esc(b.code)}</b>${b.events.filter(Boolean).length?` <span class="dk-mute">· run: ${raw(b.events.filter(Boolean).join(' + '))}</span>`:''}`+
-        `${b.kind==='publish'?'':`<span class="sub">${md(b.title)}</span>`}${b.detail?`<span class="sub code obsraw">${esc(b.detail)}</span>`:''}${b.fact&&b.kind!=='ci'?`<span class="sub obsraw">${esc(b.fact)}</span>`:''}${lkg}`+
+        `${b.kind==='publish'?'':`<span class="sub">${md(T(b.title,b.title_vi||b.title))}</span>`}${b.detail&&!noErr(b)?`<span class="sub code obsraw">${esc(b.detail)}</span>`:''}${noErr(b)?errLine(b):''}${b.fact&&b.kind!=='ci'?`<span class="sub obsraw">${esc(b.fact)}</span>`:''}${lkg}`+
         `${b.fix_ref&&b.kind==='carryover'?`<span class="sub">${T('Fix','Cách sửa')}: ${md(b.fix_ref)}</span>`:''}</td>`+
         `<td>${who}${b.cmds.map(([c,t])=>'<br>'+copy(c,b.cmds.length>1?t:'')).join('')}</td>`+
         `<td class="ev">${b.evidence?`<a class="rd-ev" href="${esc(b.evidence)}" target="_blank" rel="noopener">${b.kind==='publish'?'Job':T('Evidence','Bằng chứng')} ↗</a>`:''}</td></tr>`;};
     const rows=main.map(row).join('')+(showKnown?known.map(row).join(''):'');
     return (main.length?'':`<p class="dk-mute">${T('Nothing blocks the next rc.','Không có gì chặn rc tiếp theo.')}</p>`)+
       (rows?`<div class="dk-scroll"><table class="rd-table rd-list dk-bt"><thead><tr><th>${T('Status','Trạng thái')}</th><th>${T('Blocker','Blocker')}</th><th>${T('Owner','Phụ trách')}</th><th class="ev"><span class="ux-sr">${T('Evidence','Bằng chứng')}</span></th></tr></thead><tbody>${rows}</tbody></table></div>`:'')+
-      (known.length?`<button type="button" class="rd-btn sm ghost dk-known" aria-expanded="${showKnown}" style="margin-top:8px">${showKnown?T('Hide known issues','Ẩn known issue'):T(`Show known issues (${known.length})`,`Hiện known issue (${known.length})`)}</button>`:'');
+      (known.length?`<button type="button" class="rd-btn sm ghost dk-known" aria-expanded="${showKnown}" style="margin-top:8px">${showKnown?T('Hide known issues','Ẩn vấn đề đã biết'):T(`Show known issues (${known.length})`,`Hiện vấn đề đã biết (${known.length})`)}</button>`:'');
   }
   document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('.dk-known');if(!b)return;showKnown=!showKnown;const B=document.getElementById('dkBlockB');if(B){B.innerHTML=blocks();const nb=B.querySelector('.dk-known');if(nb)nb.focus();}});
   function gates(){
@@ -175,16 +183,16 @@ JS = r"""
     const strip=`<div class="rd-gates">`+GR.map(r=>{const k=r.state==='green'?'pass':r.state==='red'?'fail':r.state==='unknown'?'stale':'unk';
       const ic=k==='pass'?IC.check:k==='fail'?IC.x:k==='stale'?IC.clock:IC.help;
       const age=r.state==='no_data'?T('no build','chưa có build'):r.state==='unknown'?T(`no recent build · ${ageS(r.age_d)}`,`không có build gần đây · ${ageS(r.age_d)}`):ageS(r.age_d);
-      const tl=r.state==='green'?T('passed','đạt'):r.state==='red'?T('failed','lỗi'):r.state==='unknown'?T(`newest finished dev build is older than ${lim} days: no verdict`,`build dev xong mới nhất cũ hơn ${lim} ngày: chưa có verdict`):T('no finished dev build','chưa có build dev nào xong');
+      const tl=r.state==='green'?T('passed','đạt'):r.state==='red'?T('failed','lỗi'):r.state==='unknown'?T(`newest finished dev build is older than ${lim} days: no verdict`,`build dev xong mới nhất cũ hơn ${lim} ngày: chưa có kết luận`):T('no finished dev build','chưa có build dev nào xong');
       return `<a class="rd-chip ${k}"${r.url?` href="${esc(r.url)}" target="_blank" rel="noopener"`:''} title="${esc(r.slug+(r.number?' #'+r.number:'')+' · '+tl)}" data-gate="${esc(r.slug)}">${ic}<span class="obsraw">${esc(r.slug)}</span><span class="age">· ${esc(age)}</span>${r.required?`<span class="req">· ${T('required','bắt buộc')}</span>`:''}</a>`;}).join('')+`</div>`;
     return strip+`<details class="rd-fold"><summary>${T('Last 10 builds per gate','10 build gần nhất của mỗi gate')}</summary><div class="dk-scroll"><table class="dk-t"><tbody>`+GR.map(r=>{const g=byS[r.slug]||{recent:[]},lk=LKG[r.slug]||{};
       const chip=r.state==='green'?'<span class="dk-chip green">passed</span>':r.state==='red'?'<span class="dk-chip red">failed</span>':
-        r.state==='unknown'?`<span class="dk-chip amber" title="${esc(T(`Newest finished dev build is older than ${lim} days: no verdict`,`Build dev xong mới nhất cũ hơn ${lim} ngày: chưa có verdict`))}">${T('no recent build','không có build gần đây')} · ${Math.round(r.age_d)} d</span>`:
+        r.state==='unknown'?`<span class="dk-chip amber" title="${esc(T(`Newest finished dev build is older than ${lim} days: no verdict`,`Build dev xong mới nhất cũ hơn ${lim} ngày: chưa có kết luận`))}">${T('no recent build','không có build gần đây')} · ${Math.round(r.age_d)} ${T('d','ngày')}</span>`:
         `<span class="dk-chip amber">${T('no build','chưa có build')}</span>`;
       return `<tr><td><b class="obsraw">${esc(r.slug)}</b>${r.required?` <span class="dk-mute" title="${esc(T('A required status check on dev (branch protection)','Check bắt buộc trên dev (branch protection)'))}">${T('required','bắt buộc')}</span>`:''}</td>`+
         `<td><div class="dk-strip">${(g.recent||[]).map(s=>`<i class="${s==='passed'?'p':s==='failed'?'f':''}" title="${esc(s)}"></i>`).join('')}</div></td>`+
         `<td>${chip} ${r.url?a(r.url,'#'+r.number):''}</td>`+
-        `<td class="dk-mute">${T('last green','xanh cuối')}: ${day(r.last_pass)}${lk.red_builds?' · '+lk.red_builds+' '+T('red builds since','build đỏ từ đó'):''}</td></tr>`;}).join('')+`</tbody></table></div></details>`;
+        `<td class="dk-mute">${T('last green','xanh cuối')}: ${day(r.last_pass)}${lk.red_builds?' · '+lk.red_builds+' '+T(lk.red_builds===1?'red build after it':'red builds after it','build đỏ sau đó'):''}</td></tr>`;}).join('')+`</tbody></table></div></details>`;
   }
   // ── History
   function spark(v,c){v=v.filter(x=>x!=null);if(v.length<2)return '';const W=160,Hh=34,mx=Math.max(...v),mn=Math.min(...v),r=mx-mn||1;
@@ -202,7 +210,7 @@ JS = r"""
       ['observe_history.prs.merged_unreleased',T('Merged, not released','Đã merge, chưa phát hành'),T('PRs merged since the last stable tag.','PR merge sau tag stable gần nhất.')],
       ['observe_history.queue.k3-unit-tests.w90',T('k3-unit wait p90 (min)','Chờ k3-unit p90 (phút)'),T('90th percentile GPU queue wait, last 20 builds. The median hides long waits.','Phân vị 90 thời gian chờ GPU, 20 build gần nhất. Trung vị che mất các lần chờ lâu.')],
       ['observe_history.queue.k3-multiprocess-test.w90',T('k3-mp wait p90 (min)','Chờ k3-mp p90 (phút)'),T('Same, for the multiprocess pipeline.','Như trên, cho pipeline multiprocess.')],
-      ['ops_hist.tot.GPU_failed',T('GPU job-min failed / 24 h','Phút job GPU fail / 24 giờ'),T('GPU job minutes spent on failed jobs in the last 24 h.','Phút job GPU tiêu cho job fail trong 24 giờ.')]];
+      ['ops_hist.tot.GPU_failed',T('GPU job-min failed / 24 h','Phút job GPU lỗi / 24 giờ'),T('GPU job minutes spent on failed jobs in the last 24 h.','Phút job GPU tiêu cho job lỗi trong 24 giờ.')]];
     const kv={};H.kpi.forEach(r=>(kv[r.key]=kv[r.key]||[]).push(r));
     const cards=K.map(([k,n,def])=>{const s=kv[k]||[],l=s[s.length-1],p=s[s.length-2],d=l&&p?l.value-p.value:null,good=d==null||d===0?null:d<0;
       return `<div class="dk-card"><h3>${esc(n)}</h3><p class="def">${esc(def)}</p><span class="val">${l?Math.round(l.value*10)/10:'–'}</span>`+
@@ -217,29 +225,31 @@ JS = r"""
     const cyc=H.cycle.map(c=>`<tr><td><b class="obsraw">${esc(c.line)}</b></td><td>${day(c.first_rc_at)}</td><td>${day(c.final_at)}</td><td>${c.n_rc}</td><td>${c.n_post}</td><td>${c.rc_to_final_days!=null?c.rc_to_final_days+' '+T('d','ngày'):T('in progress','đang làm')}</td></tr>`).join('');
     const jobs=H.failing_jobs.map(j=>`<tr><td class="obsraw">${esc(j.name)}</td><td>${j.failures}</td><td class="dk-mute">${day(j.last_at)}</td><td>${j.last_error?`<span class="dk-err obsraw" title="${esc(j.last_error)}">${esc(j.last_error.length>160?j.last_error.slice(0,160)+'…':j.last_error)}</span>`:''}</td></tr>`).join('');
     return `<h3 class="dk-h3">${T('Key numbers per day','Chỉ số chính theo ngày')}</h3><p class="dk-mute">${T('▲▼ = change vs the previous snapshot day; green = better.','▲▼ = thay đổi so với ngày snapshot trước; xanh = tốt hơn.')}</p><div class="dk-grid">${cards}</div>`+
-      `<div class="dk-grid" style="margin-top:12px"><div class="dk-card"><h3>${T('Nightly image build','Build image nightly')}</h3><p class="def">${T('Last 30 runs, oldest → newest.','30 run gần nhất, cũ → mới.')} ${nf===-1?`<b>${T('No success in this window.','Không có lần thành công nào trong khoảng này.')}</b>`:T('Failures since last success','Số lần fail từ lần xanh cuối')+': <b>'+nf+'</b>'}</p><div class="dk-strip">${night}</div></div>`+
-      `<div class="dk-card"><h3>${T('publish.yml per week','publish.yml theo tuần')}</h3><p class="def">${T('All events. Green ok · red failed · gray cancelled.','Mọi event. Xanh ok · đỏ fail · xám cancelled.')}</p>${bars(Object.values(wk),['ok','failed','cancelled'],[G,R,M],s=>s.week.slice(5))}</div></div>`+
+      `<div class="dk-grid" style="margin-top:12px"><div class="dk-card"><h3>${T('Nightly image build','Build image nightly')}</h3><p class="def">${T('Last 30 runs, oldest → newest.','30 run gần nhất, cũ → mới.')} ${nf===-1?`<b>${T('No success in this window.','Không có lần thành công nào trong khoảng này.')}</b>`:T('Failures since last success','Số lần lỗi từ lần xanh cuối')+': <b>'+nf+'</b>'}</p><div class="dk-strip">${night}</div></div>`+
+      `<div class="dk-card"><h3>${T('publish.yml per week','publish.yml theo tuần')}</h3><p class="def">${T('All events. Green ok · red failed · gray cancelled.','Mọi event. Xanh ok · đỏ lỗi · xám cancelled.')}</p>${bars(Object.values(wk),['ok','failed','cancelled'],[G,R,M],s=>s.week.slice(5))}</div></div>`+
       `<h3 class="dk-h3">${T('dev gate pass rate per day (30 days)','Tỉ lệ xanh của gate trên dev theo ngày (30 ngày)')}</h3><p class="dk-mute">${T('Green ≥ 90 % · amber ≥ 50 % · red < 50 %.','Xanh ≥ 90 % · vàng ≥ 50 % · đỏ < 50 %.')}</p><div class="dk-scroll"><table class="dk-t"><tbody>${heat}</tbody></table></div>`+
       `<div class="dk-grid" style="margin-top:12px"><div class="dk-card"><h3>${T('Release cycle','Chu kỳ release')}</h3><p class="def">${T('First RC → final tag, per line.','Từ RC đầu tiên → tag final, theo từng bản.')}</p><div class="dk-scroll"><table class="dk-t"><thead><tr><th>Line</th><th>rc1</th><th>final</th><th>#rc</th><th>#post</th><th>${T('days','ngày')}</th></tr></thead><tbody>${cyc}</tbody></table></div></div>`+
-      `<div class="dk-card"><h3>${T('Jobs that fail most','Job fail nhiều nhất')}</h3><p class="def">${T('publish / nightly jobs, with the last error line read.','Job publish / nightly, kèm dòng lỗi cuối cùng đã đọc.')}</p><div class="dk-scroll"><table class="dk-t"><thead><tr><th>Job</th><th>#</th><th>${T('last','gần nhất')}</th><th>${T('error','lỗi')}</th></tr></thead><tbody>${jobs}</tbody></table></div></div></div>`;
+      `<div class="dk-card"><h3>${T('Jobs that fail most','Job lỗi nhiều nhất')}</h3><p class="def">${T('publish / nightly jobs, with the last error line read.','Job publish / nightly, kèm dòng lỗi cuối cùng đã đọc.')}</p><div class="dk-scroll"><table class="dk-t"><thead><tr><th>Job</th><th>#</th><th>${T('last','gần nhất')}</th><th>${T('error','lỗi')}</th></tr></thead><tbody>${jobs}</tbody></table></div></div></div>`;
   }
   function render(){
     set('dkWhere','0 · '+T('Where we are','Đang ở đâu'),'',where());
     set('dkDecide','1 · '+T('Decisions','Cần quyết')+' · v'+(O.line||''),T('⚑ = looks decided: write it down.','⚑ = có vẻ đã quyết: ghi vào tài liệu.'),decide());
     // v2: no section numbers; the count sits next to the title (it was the fold summary), the panels stay open
-    const B=O.blockers,gat=B.filter(b=>b.gating!==false&&!b.stale).length,rck=B.filter(b=>b.gating!==false&&b.stale).length,kn=B.filter(b=>b.gating===false).length;
+    // ONE blocking count (review 3, finding 1): release_gate.py counts, the same numbers as the hero, the nav pill and the print view
+    const B=O.blockers,GG=O.gate||{},GC=GG.counts,gat=GC?GC.hard:B.filter(b=>b.gating!==false&&!b.stale).length,rck=GC?(((GG.reasons||[]).find(r=>r.kind==='recheck')||{}).n||0):B.filter(b=>b.gating!==false&&b.stale).length,kn=GC?GC.known:B.filter(b=>b.gating===false).length;
     const GD=(O.gate&&O.gate.dev)||[],gr=GD.filter(g=>g.state==='red').length,gu=GD.filter(g=>g.state==='unknown'||g.state==='no_data').length;
-    const meta=(id,txt)=>{const h=document.querySelector('#'+id+' h2');if(h){const m=document.createElement('span');m.className='rd-meta';m.textContent=txt;h.appendChild(m);}};
+    const meta=(id,txt)=>{const h=document.querySelector('#'+id+' h2');if(h){const m=document.createElement('span');m.className='rd-meta';m.textContent=txt;h.append(' ',m);}};
     set('dkBlock',T('Blockers','Blocker'),T('Most urgent first. Copy a command to act.','Gấp nhất ở trên. Chép lệnh để xử lý.'),blocks());
-    meta('dkBlock',T(`${gat} blocking · ${rck} re-check · ${kn} known`,`${gat} đang chặn · ${rck} cần kiểm lại · ${kn} known issue`));
-    set('dkGates',T('Dev gates','Gate trên dev'),T('Green on a fresh build before an rc. Click a chip for its build.','Phải xanh trên build mới trước khi cắt rc. Bấm chip để mở build.'),gates());
+    // the known-issue count sits on the 'Show known issues (N)' button right below (R3-1 word budget)
+    meta('dkBlock',T(`${gat} blocking · ${rck} re-check`,`${gat} đang chặn · ${rck} cần kiểm lại`));
+    set('dkGates',T('Dev gates','Gate dev'),T('Green on a fresh build before an rc. Click a chip for its build.','Phải xanh trên build mới trước khi cắt rc. Bấm chip để mở build.'),gates());
     if(GD.length)meta('dkGates',T(`${gr} of ${GD.length} red`+(gu?` · ${gu} no recent build`:''),`${gr} / ${GD.length} đỏ`+(gu?` · ${gu} không có build gần đây`:'')));
     set('dkHist',T('History','Xu hướng'),T('Trends from the ops-app history store (ops.db) and the daily snapshots.','Xu hướng từ kho lịch sử ops-app (ops.db) và snapshot hằng ngày.'),hist());
     // order on the Now tab: desk sections first, then the Today inbox (build_today.py)
     const td=document.getElementById('todaySec');if(td){['dkWhere','dkDecide','dkBlock','dkGates'].forEach(id=>{const s=document.getElementById(id);if(s)td.before(s);});}
   }
   document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('button.dk-copy[data-cmd]');if(!b)return;const c=b.dataset.cmd,was=b.innerHTML;
-    const done=()=>{b.textContent=T('copied','đã copy');setTimeout(()=>{b.innerHTML=was;},1500);};
+    const done=()=>{if(b.classList.contains('icon')){b.innerHTML='<svg class="g" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>';b.setAttribute('aria-label',T('Copied','Đã chép'));}else b.textContent=T('copied','đã copy');setTimeout(()=>{b.innerHTML=was;b.setAttribute('aria-label',T('Copy command','Chép lệnh'));},1500);};
     if(navigator.clipboard)navigator.clipboard.writeText(c).then(done,()=>prompt('',c));else prompt('',c);});
   const start=()=>{render();addEventListener('langchange',render);};
   if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',start);else start();

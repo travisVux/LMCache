@@ -37,7 +37,18 @@ def one(con, sql, *a):
 
 # ───────────── per release ─────────────
 def matrix(con, tag):
-    return rows(con, "SELECT * FROM v_artifact_matrix WHERE tag=? ORDER BY ord", tag)
+    out = rows(con, "SELECT * FROM v_artifact_matrix WHERE tag=? ORDER BY ord", tag)
+    for x in out:   # rows collected before 2026-11-29 keep the old wording: show the new one
+        if x.get("detail"):
+            x["detail"] = detail_en(x["detail"])
+    return out
+
+
+def detail_en(d):
+    """Old artifact detail text -> the current wording (collect_release.wrong_version)."""
+    d = re.sub(r"^uploaded (\S+) instead \(a pre-release: pip install of this package gets a dev build\)$",
+               r"Wrong version on PyPI: \1. pip install gets a dev build.", d)
+    return re.sub(r"^uploaded (\S+) instead$", r"Wrong version on PyPI: \1.", d)
 
 
 def publish_runs(con, tag):
@@ -472,10 +483,12 @@ def recorded_decisions(con):
 
 
 VI_PHRASES = [   # round 2 E4: blocker titles in Vietnamese (the English title stays the source of truth)
-    (r"uploaded (\S+) instead \(a pre-release: pip install of this package gets a dev build\)", r"đã upload \1 thay vì bản đúng (bản pre-release: pip install gói này sẽ ra bản dev)"),
-    (r"uploaded (\S+) instead", r"đã upload \1 thay vì bản đúng"),
+    (r"Wrong version on PyPI: (\S+?)\. pip install gets a dev build\.", r"Sai version PyPI: \1. pip install ra bản dev."),
+    (r"Wrong version on PyPI: (\S+?)\.", r"Sai version PyPI: \1."),
     (r"^dev red on (.+)$", r"dev đỏ ở \1"),
     (r" — missing$", " — thiếu"),
+    (r" — no tag$", " — chưa có tag"),
+    (r" — not on PyPI$", " — chưa có trên PyPI"),
 ]
 
 
@@ -552,7 +565,12 @@ def enrich_blockers(con, bl):
             own = codeowners_of(".github/workflows/publish.yml")
             if own:
                 b["owner"] = dict(who=", ".join(own[:4]) + (f" +{len(own) - 4}" if len(own) > 4 else ""), how="codeowners")
-        tag = (b.get("title") or "").split(":")[0].split(" ")[0]
+        pf = re.fullmatch(r"k3-(\w+)-tests?", b.get("code") or "")   # dev red: CODEOWNERS of the pipeline file (.buildkite/k3_tests/<x>/)
+        if b["kind"] == "ci" and pf and not b.get("owner") and (CLONE / ".buildkite" / "k3_tests" / pf.group(1) / "pipeline.yml").is_file():
+            own = codeowners_of(f".buildkite/k3_tests/{pf.group(1)}/pipeline.yml")
+            if own:
+                b["owner"] = dict(who=", ".join(own[:4]) + (f" +{len(own) - 4}" if len(own) > 4 else ""), how="pipeline_codeowners")
+        tag =(b.get("title") or "").split(":")[0].split(" ")[0]
         if b["kind"] == "artifact" and re.fullmatch(r"v\d+\.\d+\.\d+(\.post\d+)?", tag) and not b.get("next"):
             b["next"] = dict(en=f"{tag} is a final tag: decide between {tag}.post1 with the fix, an out-of-band upload of this artifact, "
                                 "or a known issue in the release notes, and record it.",

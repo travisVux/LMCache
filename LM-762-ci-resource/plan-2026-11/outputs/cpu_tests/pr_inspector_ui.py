@@ -22,6 +22,7 @@ CSS = r"""
 .pi-meta a{color:var(--accent-text)}
 .pi-meta>span{min-width:0;overflow-wrap:anywhere}
 #piDrawer .rd-chip.pi-st{color:var(--neutral)!important;background:var(--neutral-bg)!important}
+#piDrawer .pi-hd:has(.pi-stand .rd-chip) .pi-meta .pi-st{display:none}   /* round 4: one state chip (the standing line says it) */
 .pi-stand{display:flex;flex-wrap:wrap;align-items:center;gap:6px 8px;min-height:24px}
 .pi-stand .rd-chip{white-space:normal;height:auto;min-height:24px;line-height:18px}
 .pi-stand .nx{font-size:var(--fs-body-sm);color:var(--text-2);font-weight:500;min-width:0;overflow-wrap:anywhere}
@@ -42,23 +43,23 @@ CSS = r"""
 .pi-body{flex:1;overflow:auto;padding:var(--sp-4) var(--sp-6) var(--sp-10);overscroll-behavior:contain}
 .pi-panel[hidden]{display:none!important}
 .pi-panel>h4:first-child{margin-top:0}
-.pi-panel h4,.pi-view h4{margin:var(--sp-5) 0 var(--sp-2);font:600 11px/16px var(--font);letter-spacing:.06em;text-transform:uppercase;color:var(--text-3)}
+.pi-panel h4,.pi-view h4{margin:var(--sp-5) 0 var(--sp-2);font:600 var(--fs-label)/16px var(--font);letter-spacing:.06em;text-transform:uppercase;color:var(--text-3)}
 .pi-panel h4 .rd-chip{margin-left:6px;letter-spacing:0;text-transform:none}
 .pi-lead{font-size:var(--fs-body-sm);color:var(--text-2);margin:0 0 var(--sp-2)}
 /* Impact: compact map header (was the 270 px flow drawing) */
 .pi-maphd{display:flex;flex-wrap:wrap;align-items:center;gap:6px 8px;margin:0 0 var(--sp-2)}
 .pi-maphd .label-caps{margin-right:auto}
 .pi-maphd .pi-anim{margin:0}
-.pi-flow{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:var(--sp-6);margin:0 0 var(--sp-2);align-items:start;padding:var(--sp-3);border:1px solid var(--border);border-radius:var(--r-box);background:var(--surface-1)}
+.pi-flow{display:grid;grid-template-columns:repeat(4,minmax(0,max-content));width:fit-content;max-width:100%;box-sizing:border-box;gap:var(--sp-8);margin:0 0 var(--sp-2);align-items:start;padding:var(--sp-3);border:1px solid var(--border);border-radius:var(--r-box);background:var(--surface-1)}
 .pi-col{background:transparent;border:0;padding:0;min-width:0}
 .pi-col .pi-chip{position:relative;z-index:1}
 .pi-flow .pi-col .pi-chip{display:block;width:fit-content;max-width:100%;margin:0 0 4px}
-.pi-col h5{margin:0 0 6px;font:600 11px/16px var(--font);letter-spacing:.06em;text-transform:uppercase;color:var(--text-3)}
+.pi-col h5{margin:0 0 6px;font:600 var(--fs-label)/16px var(--font);letter-spacing:.06em;text-transform:uppercase;color:var(--text-3)}
 .pi-col h5 .k{display:block;letter-spacing:0;text-transform:none;font-weight:400}
 .pi-chip{display:inline-block;font-size:var(--fs-label);line-height:20px;border:1px solid var(--border);border-radius:var(--r-pill);padding:0 8px;margin:2px 3px 2px 0;background:var(--surface-1);max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;vertical-align:middle;color:var(--text-1)}
 .pi-chip.focus{box-shadow:0 0 0 2px var(--focus)!important}
 .pi-flow .pi-col:last-child .pi-chip{white-space:normal;max-width:100%}
-.pi-draft{font-size:11px;color:var(--text-3);border:1px dashed var(--border-strong);border-radius:var(--r-xs);padding:0 4px;margin-left:4px}
+.pi-draft{font-size:var(--fs-label);color:var(--text-3);border:1px dashed var(--border-strong);border-radius:var(--r-xs);padding:0 4px;margin-left:4px}
 /* tables: changed code, checks */
 #piDrawer .rd-table td{padding:8px 10px}
 #piDrawer .rd-table a{color:var(--accent-text)}
@@ -78,13 +79,22 @@ CSS = r"""
 .pi-items{list-style:none;margin:0;padding:0;display:flex;flex-direction:column}
 .pi-items>li{border-bottom:1px solid var(--divider);padding:var(--sp-2) 0;font-size:var(--fs-body-sm);line-height:var(--lh-body-sm);overflow-wrap:anywhere;color:var(--text-1)}
 .pi-items>li:last-child{border-bottom:0}
-.pi-items>li.focus{box-shadow:inset 3px 0 0 var(--focus);padding-left:var(--sp-3)}
+.pi-items>li.focus{background:var(--accent-subtle);border-radius:var(--r-ctl)}
 .pi-items>li:focus-visible{outline:2px solid var(--focus);outline-offset:-2px}
 .pi-ev{margin-top:4px;font-size:var(--fs-label);line-height:var(--lh-label);color:var(--text-3);display:flex;flex-wrap:wrap;gap:2px 10px}
 .pi-ev a,.pi-items a{color:var(--accent-text)}
-.pi-ev code,.pi-items code{font-size:11.5px}
+.pi-ev code,.pi-items code{font-size:var(--fs-label)}
 .pi-unk{display:inline-block;font-size:var(--fs-label);font-weight:600;color:var(--text-2);border:1px dashed var(--neutral-border);border-radius:var(--r-pill);padding:0 6px;line-height:18px}
 .pi-why{font-size:var(--fs-label);color:var(--text-3)}
+/* round 5: changed files = a compact table (path · ±lines · functions folded) */
+.pi-ftab{flex:1 1 100%;width:100%;border-collapse:collapse;font-size:var(--fs-label);line-height:var(--lh-label);margin-top:2px}
+.pi-ftab td{padding:4px 8px 4px 0;border-top:1px solid var(--divider);vertical-align:baseline}.pi-fx{margin:0}.pi-fx>summary{line-height:var(--lh-label)}
+.pi-ftab tr:first-child td{border-top:0}
+.pi-ftab td.p{width:55%;overflow-wrap:anywhere}.pi-ftab td.pi-num{width:1%;padding-right:12px}
+.pi-ftab .add{color:var(--ok)}.pi-ftab .del{color:var(--bad)}
+.pi-fx>summary{cursor:pointer;color:var(--text-3);white-space:nowrap}.pi-fx>summary:hover{color:var(--text-1)}
+.pi-fx[open]{padding-bottom:2px}.pi-fx code{display:inline-block;margin:2px 4px 0 0;color:var(--text-2)}
+@media (max-width:600px){.pi-ftab td.p{width:auto}.pi-ftab tr{display:grid;grid-template-columns:minmax(0,1fr) auto}.pi-ftab td{border:0}.pi-ftab tr{border-top:1px solid var(--divider)}.pi-ftab td.fx{grid-column:1/-1;padding-top:0}}
 .pi-check{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:6px}
 .pi-check li{display:flex;gap:8px;align-items:flex-start;font-size:var(--fs-body-sm);line-height:var(--lh-body-sm)}
 .pi-check input{margin-top:3px;flex:none;accent-color:var(--accent)}
@@ -97,7 +107,7 @@ CSS = r"""
 .pi-g.cond{color:var(--text-2);border:1px dashed var(--border-strong)}
 .pi-g.risk{color:var(--warn);background:var(--warn-bg);border:1px solid transparent}
 .pi-g.adv{color:var(--text-3);border:1px dotted var(--border-strong)}
-.pi-s{display:inline-block;white-space:nowrap;font-size:11px;line-height:1.5;border-radius:6px;padding:0 5px;border:1px solid var(--border);vertical-align:1px}
+.pi-s{display:inline-block;white-space:nowrap;font-size:var(--fs-label);line-height:1.5;border-radius:6px;padding:0 5px;border:1px solid var(--border);vertical-align:1px}
 .pi-s.ok{color:var(--ok)}.pi-s.bad{color:var(--bad)}.pi-s.wait{color:var(--text-3)}
 .pi-src{font-size:var(--fs-label);line-height:var(--lh-label);color:var(--text-3);margin-top:var(--sp-6);border-top:1px solid var(--divider);padding-top:var(--sp-3)}
 .pi-list{display:flex;flex-direction:column;gap:6px}
@@ -238,9 +248,13 @@ JS = r"""
     else{const by={};M.files.forEach(f=>{const a=/^tests\//.test(f[0])?'tests':(f[6]&&D.areas[f[6]]?f[6]:(/^docs\/|\.md$/.test(f[0])?'docs':'other'));(by[a]=by[a]||[]).push(f);});
       const order=[...M.areas.filter(a=>by[a]),...Object.keys(by).filter(a=>!M.areas.includes(a))];
       order.forEach(a=>{const A=D.areas[a],fs=by[a];
-        const head=A?`<b>${raw(A.t)}</b> <span class="pi-why">(${esc(a)} · ${T('class','nhóm')} ${esc(A.cls)})</span> ${(A.F||[]).map(f=>`<span class="pi-chip${focus===a?' focus':''}">${esc(f)}</span>`).join('')}${A.F&&A.F.length?`<span class="pi-draft">${T('F map: draft','map F: nháp')}</span>`:''}`
+        const head=A?`<b>${raw(A.t)}</b> <span class="pi-why">(${esc(a)} · ${T('class','nhóm')} ${esc(A.cls)})</span> ${(A.F||[]).map(f=>`<span class="pi-chip${focus===a?' focus':''}">${esc(f)}</span>`).join('')}`   /* review 3: "F map: draft" is said once, in the tab footer, not on every area row */
           :`<b>${a==='tests'?T('Tests','Test'):a==='docs'?T('Docs','Tài liệu'):T('Other files','File khác')}</b>`;
-        const body=fs.map(f=>`${fileA(M,f,(scanOf(f[0])&&scanOf(f[0]).d&&f[4][0]&&scanOf(f[0]).d[f[4][0]])||f[7])} <span class="pi-why">+${f[2]} −${f[3]}</span>${f[4].length?' · '+T('functions','hàm')+': '+f[4].map(code).join(' '):''}${f[5].length?' · '+T('classes','lớp')+': '+f[5].map(code).join(' '):''}`).join('<br>');
+        // round 5 (visual): a compact file table - path, ±lines, then the functions / classes folded per file
+        const sym=f=>{const n=f[4].length,c=f[5].length;if(!n&&!c)return '';
+          const lab=[n?T(`${n} function${n>1?'s':''}`,`${n} hàm`):'',c?T(`${c} class${c>1?'es':''}`,`${c} lớp`):''].filter(Boolean).join(' · ');
+          return `<details class="pi-fx"><summary>${lab}</summary>${f[4].map(code).join(' ')}${n&&c?' · ':''}${f[5].map(code).join(' ')}</details>`;};
+        const body=`<table class="pi-ftab"><tbody>${fs.map(f=>`<tr><td class="p">${fileA(M,f,(scanOf(f[0])&&scanOf(f[0]).d&&f[4][0]&&scanOf(f[0]).d[f[4][0]])||f[7])}</td><td class="pi-num"><span class="add">+${f[2]}</span> <span class="del">−${f[3]}</span></td><td class="fx">${sym(f)}</td></tr>`).join('')}</tbody></table>`;
         I.push(item(head,body,focus===a?'focus':''));});}
     return I;}
   // review m1: tests edited = entity edges, else the test files in this PR's own file list
@@ -264,7 +278,7 @@ JS = r"""
     const fn=fns.slice(0,6);
     C.push(T('Each edited function keeps its contract: inputs, return value, errors raised, side effects.','Mỗi hàm bị sửa giữ nguyên hợp đồng: đầu vào, giá trị trả về, lỗi ném ra, tác dụng phụ.'));
     if(fn.length) C.push(T(`Who calls ${fn.join(', ')}? Were those callers checked or tested?`,`Ai gọi ${fn.join(', ')}? Các chỗ gọi đó đã được xem hoặc test chưa?`));
-    if(M.codeF.length&&!te.length) C.push(T('No test was edited: ask for a test that fails without this change.','Không sửa test nào: yêu cầu một test fail khi không có thay đổi này.'));
+    if(M.codeF.length&&!te.length) C.push(T('No test was edited: ask for a test that fails without this change.','Không sửa test nào: yêu cầu một test lỗi khi không có thay đổi này.'));
     if(M.codeF.some(f=>f[5].length)) C.push(T('A class changed: check its subclasses and every place it is constructed.','Một lớp thay đổi: kiểm tra lớp con và mọi chỗ khởi tạo nó.'));
     if(M.areas.some(a=>['cli','http','frontend'].includes(a))) C.push(T('User-visible behaviour (CLI, HTTP API) changed: is it in the release note?','Hành vi người dùng thấy (CLI, HTTP API) thay đổi: đã có trong release note chưa?'));
     return {I,C,G:GS};}
@@ -312,16 +326,16 @@ JS = r"""
     if(rt.length) I.push(item(T(`This PR needed ${rt.length} CI retries in the 30-day baselines`,`PR này cần ${rt.length} lần chạy lại CI trong baseline 30 ngày`),rt.slice(0,6).map(r=>`${ext(r[4],raw(r[0]+' · '+r[1]))} <span class="obsraw">${esc(r[2])}: ${esc((r[3]||'').slice(0,90))} → ${esc(r[6]||'')}</span>`).join('<br>')));
     else I.push(item(T('Retries of this PR in the 30-day baselines: none found.','Chạy lại CI của PR này trong baseline 30 ngày: không có.'),code('P1*/retry_events_30d.csv')));
     const bad=((M.p&&M.p.b)||[]).filter(b=>(D.builds[b]||{}).st==='failed');
-    bad.forEach(b=>{const B=D.builds[b];I.push(item(T('Failed build of this PR','Build fail của PR này')+' '+ext(B.url,raw(b.slice(6))+' ↗'),(B.sig||[]).length?B.sig.map(s=>`<button type="button" class="pi-btn" data-pi="bug:${esc(s)}">${raw((D.bugs[s]||{}).t||s)}</button>`).join(' '):unk(T('no failure signature sampled for this build','chưa lấy mẫu signature lỗi cho build này'))));});
+    bad.forEach(b=>{const B=D.builds[b];I.push(item(T('Failed build of this PR','Build lỗi của PR này')+' '+ext(B.url,raw(b.slice(6))+' ↗'),(B.sig||[]).length?B.sig.map(s=>`<button type="button" class="pi-btn" data-pi="bug:${esc(s)}">${raw((D.bugs[s]||{}).t||s)}</button>`).join(' '):unk(T('no failure signature sampled for this build','chưa lấy mẫu signature lỗi cho build này'))));});
     const mp=M.gates.find(g=>g.name==='k3-multiprocess-test');
     if(mp&&D.flaky.length){I.push(item(T('The MP suite this PR must pass has known flaky workloads','Bộ MP mà PR này phải qua có workload flaky đã biết'),D.flaky.slice(0,6).map(w=>`<span class="obsraw">${esc(w.name)} ${esc(w.rate)}% / ${esc(w.runs)}</span>`).join(' · ')+` <button type="button" class="pi-btn" data-goto="r1130/retry">${T('Report 1130 · Ran again','Report 1130 · Chạy lại')} →</button>`));
       GS.push(G('k3-multiprocess-test','risk',T(`known flaky: ${D.flaky.slice(0,3).map(w=>w.name.split(' ')[0]+' '+w.rate+'%').join(', ')}`,`flaky đã biết: ${D.flaky.slice(0,3).map(w=>w.name.split(' ')[0]+' '+w.rate+'%').join(', ')}`)));
-      C.push(T('If MP fails on a known flaky workload, compare the failure signature with Report 1130 before asking the author for a fix.','Nếu MP fail ở workload flaky đã biết, so signature lỗi với Report 1130 trước khi yêu cầu tác giả sửa.'));}
+      C.push(T('If MP fails on a known flaky workload, compare the failure signature with Report 1130 before asking the author for a fix.','Nếu MP lỗi ở workload flaky đã biết, so signature lỗi với Report 1130 trước khi yêu cầu tác giả sửa.'));}
     const ut=M.gates.find(g=>g.name==='k3-unit-tests');
     const tNd=H.out.some(o=>/^tests\//.test(o.f[0])&&o.inEd.length);
     if(ut) GS.push(G('k3-unit-tests',tNd?'risk':'req',tNd?T('edited tests use sleep / clock / random / ports','test bị sửa dùng sleep / đồng hồ / random / port'):T('runs the unit tests of the touched areas','chạy unit test của các area bị chạm')));
     C.push(T('Does any new or edited test depend on timing, ordering, randomness or a fixed port?','Có test mới hoặc bị sửa nào phụ thuộc thời gian, thứ tự, ngẫu nhiên hay port cố định không?'));
-    if(rt.length) C.push(T('This PR already needed a retry: was the first failure a known flaky signature or caused by the change?','PR này đã phải chạy lại: lần fail đầu là signature flaky đã biết hay do thay đổi gây ra?'));
+    if(rt.length) C.push(T('This PR already needed a retry: was the first failure a known flaky signature or caused by the change?','PR này đã phải chạy lại: lần lỗi đầu là signature flaky đã biết hay do thay đổi gây ra?'));
     if(!GS.length) GS.push(...baseGates(M));
     return {I,C,G:GS};}
 
@@ -358,7 +372,7 @@ JS = r"""
     if(oc.length) oc.forEach(c=>I.push(item(T(`Open PR ${'#'}${c.m} edits the same files`,`PR mở #${c.m} sửa cùng file`)+(c.funcs.length?T(' and the same functions ',' và cùng hàm ')+c.funcs.map(code).join(' '):''),prA(c.m)+' · '+c.files.slice(0,4).map(f=>code(short(f))).join(' '),c.funcs.length?'focus':'')));
     else I.push(item(T('Other open PRs editing the same files','PR mở khác sửa cùng file')+': '+(p.st==='open'&&p.src==='patch'?T('none among the 100 open-PR patches.','không có trong 100 patch PR mở.'):unk(p.st==='open'?T('no patch for this PR','không có patch cho PR này'):T('only open PRs are compared','chỉ so các PR mở'))),p.st==='open'&&p.src==='patch'?ext(`${GH}/pull/${M.n}/files`,T('Files','File')+' ↗'):''));
     I.push(item(T('Invariants this PR relies on','Bất biến mà PR này dựa vào')+': '+unk(T('no list of invariants in local data (cache key format, chunk size, KV layout …)','chưa có danh sách bất biến trong dữ liệu local (định dạng cache key, chunk size, KV layout …)'))));
-    if(c24.some(c=>/p[0-2]/.test(c.lv||''))) C.push(T('Rebase on dev, then re-run required checks (p0–p2 overlap).','Rebase lên dev, rồi chạy lại check bắt buộc (chồng lấn p0–p2).'));
+    if(c24.some(c=>/p[01]/.test(c.lv||''))) C.push(T('Rebase on dev, then re-run required checks (p0–p1 overlap).','Rebase lên dev, rồi chạy lại check bắt buộc (chồng lấn p0–p1).'));
     if(c24.length) C.push(T('Does a merged PR change the meaning (default, unit, return value) of a function this PR calls or changes?','PR đã merge có đổi ý nghĩa (mặc định, đơn vị, giá trị trả về) của hàm mà PR này gọi hoặc sửa không?'));
     oc.filter(c=>c.funcs.length).slice(0,2).forEach(c=>C.push(T(`Agree the merge order with #${c.m}: both edit ${c.funcs.join(', ')}.`,`Thống nhất thứ tự merge với #${c.m}: cả hai sửa ${c.funcs.join(', ')}.`)));
     C.push(T('Name the invariant this change relies on and the test that guards it.','Nêu bất biến mà thay đổi này dựa vào và test bảo vệ nó.'));
@@ -429,7 +443,7 @@ JS = r"""
     return `<div class="pi-hd" style="padding:0 0 10px;border:0"><h3 id="piTitle">${T('Failure signature','Signature lỗi')}: ${raw(b.t)}</h3><div class="pi-meta"><span>${T('class','loại')} ${raw(b.cls||'?')}</span><span>${esc(b.n||0)} ${T('jobs in 30 days','job trong 30 ngày')}</span><span class="obsraw">${esc(b.line||'')}</span></div></div>`+
       `<h4>${T('Failing gate → builds','Gate fail → build')}</h4><ol class="pi-items">${(b.b||[]).slice(0,10).map(k=>{const B=D.builds[k]||{};return item(`${ext(B.url,raw(k.slice(6))+' ↗')} <span class="pi-why">${esc(B.at||'')} · ${raw(B.br||'')}</span>`,`${T('commit','commit')} ${code(B.sha||'?')} · PR ${(B.pr||[]).map(prA).join(' ')||unk(T('no PR (dev or nightly build)','không có PR (build dev hoặc nightly)'))}`);}).join('')||item(unk(T('no build','không có build')))}</ol>`+
       `<h4>${T('→ PR, commit, feature, logic (suspects)','→ PR, commit, feature, logic (nghi vấn)')}</h4><ol class="pi-items">${[...prs.entries()].slice(0,10).map(([n,ks])=>suspect(n,T(`${ks.length} failing build(s)`,`${ks.length} build fail`))).join('')||item(unk(T('no PR build carries this signature','không có build PR nào mang signature này')))}</ol>`+
-      `<h4>${T('Tests and fixes','Test và bản sửa')}</h4><ol class="pi-items">${item(T('Tests that fail with it','Test fail với nó'),(b.te||[]).map(t=>entA(t,code(short(t.slice(5))))).join(' ')||unk(T('no test linked','chưa nối test nào')))}${item(T('Fixed by','Được sửa bởi'),(b.fx||[]).map(prA).join(' ')||unk(T('no fixing PR found (closing issue link)','không tìm thấy PR sửa (liên kết closing issue)')))}</ol>`;}
+      `<h4>${T('Tests and fixes','Test và bản sửa')}</h4><ol class="pi-items">${item(T('Tests that fail with it','Test lỗi với nó'),(b.te||[]).map(t=>entA(t,code(short(t.slice(5))))).join(' ')||unk(T('no test linked','chưa nối test nào')))}${item(T('Fixed by','Được sửa bởi'),(b.fx||[]).map(prA).join(' ')||unk(T('no fixing PR found (closing issue link)','không tìm thấy PR sửa (liên kết closing issue)')))}</ol>`;}
   function regHtml(i){const r=D.reg[i];if(!r)return '';
     return `<div class="pi-hd" style="padding:0 0 10px;border:0"><h3 id="piTitle">${T('Dev regression','Regression trên dev')}: ${raw(r.pipe)}</h3><div class="pi-meta">${ext(r.green.url,T('last green','xanh cuối')+' #'+esc(r.green.num)+' ↗')} ${code(r.green.sha)} → ${ext(r.red.url,T('first red','đỏ đầu')+' #'+esc(r.red.num)+' ↗')} ${code(r.red.sha)} <span>${esc((r.red.at||'').replace('T',' ').slice(0,16))}</span></div>`+
       ((r.green.approx||r.red.approx)?`<div class="pi-why">${T('Approximate range: ops.db has no commit for these dev builds, so the dev commit just before each build was created is used (local clone).','Khoảng ước lượng: ops.db không có commit cho các build dev này nên dùng commit dev ngay trước lúc tạo build (clone local).')}</div>`:'')+`</div>`+
@@ -461,6 +475,10 @@ JS = r"""
     if(k.startsWith('doc:')) h=`<div class="pi-hd"><div class="pi-row"><span class="pi-kick" style="flex:1">${T('Knowledge base · PR brief and area guides','Knowledge base · tóm tắt PR và hướng dẫn area')}</span>${xBtn()}</div><div class="pi-bar"></div></div><div class="pi-body" id="piBody">${window.PIKB?PIKB.docHtml(k.slice(4)):''}</div>`;
     else if(k.startsWith('bug:')) h=`<div class="pi-hd"><div class="pi-row"><span class="pi-kick" style="flex:1">${T('Backward · failure → PR, commit, feature, logic','Ngược · lỗi → PR, commit, feature, logic')}</span>${xBtn()}</div></div><div class="pi-body">${bugHtml(k.slice(4))}${startHtml()}${srcHtml()}</div>`;
     else if(k.startsWith('reg:')) h=`<div class="pi-hd"><div class="pi-row"><span class="pi-kick" style="flex:1">${T('Backward · dev regression → PR, commit, feature, logic','Ngược · regression dev → PR, commit, feature, logic')}</span>${xBtn()}</div></div><div class="pi-body">${regHtml(+k.slice(4))}${startHtml()}${srcHtml()}</div>`;
+    else if(!model(k.slice(3)).p){const n=k.slice(3);   // round 4: a PR absent from the local index = one empty state, no tabs of "unknown"
+      h=`<div class="pi-hd"><div class="pi-row"><h3 id="piTitle">#${esc(n)}</h3>${xBtn()}</div></div><div class="pi-body" id="piBody"><div class="rd-empty pi-absent"><h3>${T(`PR #${esc(n)} is not in the local data`,`PR #${esc(n)} không có trong dữ liệu local`)}</h3>`+
+        `<span>${T(`The local index holds the PRs of the snapshot of ${esc((D.snap_at||'?').slice(0,10))}. This PR is newer, outside that window, or does not exist.`,`Index local chứa các PR của snapshot ngày ${esc((D.snap_at||'?').slice(0,10))}. PR này mới hơn, nằm ngoài khoảng đó, hoặc không tồn tại.`)}</span>`+
+        `<a class="rd-btn" href="${GH}/pull/${esc(n)}" target="_blank" rel="noopener">${T('Open on GitHub','Mở trên GitHub')} ${IC.ext}</a></div>${srcHtml(null)}</div>`;}
     else{const n=k.slice(3),M=model(n),p=M.p||{},R=VFN.map(f=>f(M)),rc=reqCount(M),sc=specCount(n),rk=R.reduce((s,r,i)=>s+lensCount(r,i),0);
       // review P0-4: "title not in snapshot" when the PR is indexed without a title; "not in the local index" only when it is absent
       const ttl=p.t?raw(p.t):`<span class="pi-why">${M.p?T('title not in snapshot','không có tiêu đề trong snapshot'):T('not in the local index','không có trong index local')}</span>`;

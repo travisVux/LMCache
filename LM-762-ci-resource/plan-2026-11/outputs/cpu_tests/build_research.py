@@ -38,8 +38,8 @@ CSS = r"""
 .rs-card.focus{border-color:var(--series-2);box-shadow:0 0 0 1px var(--series-2)}
 .rs-hd{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
 .rs-hd b{font-size:14px}
-.rs-badge{font-size:10.5px;font-weight:700;border-radius:6px;padding:1px 6px;border:1px dashed var(--text-muted);color:var(--text-muted)}
-.rs-v{font-size:11px;font-weight:700;border-radius:999px;padding:1px 8px;border:1px solid currentColor}
+.rs-badge{font-size:12px;font-weight:700;border-radius:6px;padding:1px 6px;border:1px dashed var(--text-muted);color:var(--text-muted)}
+.rs-v{font-size:12px;font-weight:700;border-radius:999px;padding:1px 8px;border:1px solid currentColor}
 .rs-v.improves{color:var(--series-3)}.rs-v.regresses{color:var(--critical,#c0392b)}.rs-v.neutral{color:var(--text-secondary)}.rs-v.inconclusive{color:var(--text-muted)}
 .rs-meta{font-size:12px;color:var(--text-secondary);display:flex;flex-wrap:wrap;gap:2px 12px;margin:4px 0}
 .rs-tab{width:100%;border-collapse:collapse;font-size:12.5px;margin:6px 0}
@@ -62,7 +62,7 @@ JS = r"""
   const T=(en,vi)=>(window.I18N&&I18N.lang==='vi')?vi:en;
   const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]);
   const raw=s=>`<span class="obsraw">${esc(s)}</span>`;
-  const CTX={ci:['CI Validation','Kiểm chứng CI','Does a CI change keep the gates honest (same coverage, pass rate, time)?','Thay đổi CI có giữ các gate đúng (cùng độ phủ, tỷ lệ pass, thời gian) không?'],
+  const CTX={ci:['CI Validation','Kiểm chứng CI','Does a CI change keep the gates honest (same coverage, pass rate, time)?','Thay đổi CI có giữ các gate đúng (cùng độ phủ, tỷ lệ đạt, thời gian) không?'],
     opt:['LMCache optimization','Tối ưu LMCache','Does the change make LMCache faster or cheaper without losing correctness?','Thay đổi có làm LMCache nhanh hơn hoặc rẻ hơn mà không mất tính đúng không?'],
     feat:['New product feature','Tính năng sản phẩm mới','Does the new feature work end to end, and what does it cost?','Tính năng mới có chạy end-to-end không, và tốn bao nhiêu?']};
   const KEY={'CI Validation':'ci','LMCache optimization':'opt','New product feature':'feat'};
@@ -74,9 +74,9 @@ JS = r"""
   function card(r){const e=r.environment||{},p=r.pr;
     return `<div class="rs-card" id="rs-${esc(r.id)}" data-rs="${esc(r.id)}"><div class="rs-hd">${r.sample?`<span class="rs-badge">${T('SAMPLE','MẪU')}</span>`:''}<b class="obsraw">${esc(r.title)}</b><span class="rs-v ${esc(r.verdict)}">${esc(T(...VERD[r.verdict]))}</span></div>`+
       `<div class="rs-meta">${p?`<span>PR <a href="#" data-pi="pr:${esc(p.number)}">#${esc(p.number)}</a>${p.state?' · '+raw(p.state):''}</span>`:`<span>${T('no PR yet','chưa có PR')}</span>`}`+
-      `${(r.features||[]).length?`<span>${T('features','feature')} ${r.features.map(f=>`<span class="pi-chip">${esc(f)}</span>`).join('')}</span>`:''}`+
+      `${(r.features||[]).length?`<span>${T('features','feature')} ${r.features.map(f=>`<span class="pi-chip">${esc(f)}</span>`).join(' ')}</span>`:''}`+
       `<span>${esc(r.created_at.replace('T',' ').slice(0,16))} UTC</span><span>${T('run','lần chạy')} ${raw(r.source.run_id)} · ${raw(r.source.app)}${r.source.pipeline?' · '+raw(r.source.pipeline):''}</span><span>${T('file','file')} <code>${esc(r._file)}</code></span></div>`+
-      `<p class="obsraw" style="margin:4px 0">${esc(r.summary)}</p>${r.hypothesis?`<p class="rs-meta">${T('Hypothesis','Giả thuyết')}: <span class="obsraw">${esc(r.hypothesis)}</span></p>`:''}`+
+      `<p style="margin:4px 0">${r.sample&&T(0,1)?'(mẫu tiếng Anh) ':''}<span class="obsraw" lang="en">${esc(r.summary)}</span></p>${r.hypothesis?`<p class="rs-meta">${T('Hypothesis','Giả thuyết')}: <span class="obsraw">${esc(r.hypothesis)}</span></p>`:''}`+
       `<table class="rs-tab"><thead><tr><th>${raw(r.benchmark.name)} · ${esc(r.benchmark.runs)} ${T('runs','lần chạy')}</th><th>${T('baseline','baseline')}</th><th>${T('candidate','ứng viên')}</th><th>${T('change','thay đổi')}</th><th></th></tr></thead><tbody>${r.benchmark.metrics.map(metric).join('')}</tbody></table>`+
       ((r.ci&&r.ci.gates||[]).length?`<div class="rs-gates">${T('CI gates','CI gate')}: ${r.ci.gates.map(g=>`<span class="pi-chip"><span class="obsraw">${esc(g.name)}</span> · ${esc(g.result)}</span>`).join('')}</div>`:'')+
       `<div class="rs-meta">${T('environment','môi trường')}: <span class="obsraw">${esc([e.gpus+' GPU',e.gpu_model,e.engine,e.engine_version,e.model,e.lmcache_commit].filter(Boolean).join(' · '))}</span>`+

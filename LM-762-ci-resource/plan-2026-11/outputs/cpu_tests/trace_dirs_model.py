@@ -232,7 +232,7 @@ def gpuload(rows, builds, cost, fl):
         dict(id="path", gpu_h=None, basis="not measured", ticket="LM-762", goto="#gpu/explore",
              en=f"Path-based gating: run {wl[0]['workload']} ({wl[0]['gpu_h']} GPU-h) only when its paths change",
              vi=f"Chạy theo path: chỉ chạy {wl[0]['workload']} ({wl[0]['gpu_h']} GPU-h) khi path liên quan thay đổi",
-             note_en="Needs the path→workload map from plan P-tasks (see GPU E2E tab for shadow estimate)",
+             note_en="Needs the path→workload map from plan P-tasks (see the GPU E2E tab for the estimate)",
              note_vi="Cần bảng path→workload trong kế hoạch P (xem ước tính shadow ở tab Pipeline E2E GPU)",
              effect_en="Skips unaffected GPU jobs on doc/CPU/narrow PRs → direct wall-time & queue reduction [hypothesis]",
              effect_vi="Bỏ qua job GPU không liên quan trên PR doc/CPU/hẹp → giảm trực tiếp thời gian chạy & chờ [giả thuyết]"),

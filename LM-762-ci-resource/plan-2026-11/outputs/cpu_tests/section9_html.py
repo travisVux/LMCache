@@ -101,7 +101,7 @@ HTML = r"""
 CSS_ADD = r"""
 .gc-chips{display:inline-flex;gap:4px;flex-wrap:wrap}
 .gc th,.gc td{padding:6px 8px;border-bottom:1px solid var(--grid);font-size:12px;text-align:left;vertical-align:top}
-.gc th{color:var(--text-secondary);font-weight:600;font-size:11.5px}
+.gc th{color:var(--text-secondary);font-weight:600;font-size:12px}
 .gc tr.gch td{background:var(--surface-2);font-weight:650;font-size:12px}
 .gc td.t{font:11.5px ui-monospace,Consolas,monospace;word-break:break-all;width:30%}
 .gc td.t small{display:block;font:11px system-ui,sans-serif;color:var(--text-muted);margin-top:2px}
@@ -113,12 +113,12 @@ CSS_ADD = r"""
 .sdesc b{color:var(--text-secondary);font-weight:650;margin-right:6px}
 .sdesc .sk{margin-top:3px;color:var(--text-primary)}
 body.nodesc .sdesc{display:none}
-.info{all:unset;cursor:help;display:inline-grid;place-items:center;width:18px;height:18px;margin-left:8px;border-radius:50%;border:1px solid var(--border);color:var(--text-muted);font-size:11px;font-weight:700;vertical-align:2px}
+.info{all:unset;cursor:help;display:inline-grid;place-items:center;width:18px;height:18px;margin-left:8px;border-radius:50%;border:1px solid var(--border);color:var(--text-muted);font-size:12px;font-weight:700;vertical-align:2px}
 .info:hover,.info:focus-visible{color:var(--text-primary);border-color:var(--text-muted)}
 .ovl{display:flex;height:30px;gap:2px;border-radius:6px;overflow:hidden;margin-top:4px}
 .ovl div{display:flex;align-items:center;padding:0 10px;font-size:12px;font-weight:650;white-space:nowrap;overflow:hidden;cursor:default;outline:none}
 .ovl div:hover,.ovl div:focus{filter:brightness(1.1)}
-.badge{display:inline-block;font-size:10.5px;font-weight:700;letter-spacing:.03em;text-transform:uppercase;padding:1px 7px;border-radius:999px;border:1px solid currentColor;margin-right:4px;white-space:nowrap}
+.badge{display:inline-block;font-size:12px;font-weight:700;letter-spacing:.03em;text-transform:uppercase;padding:1px 7px;border-radius:999px;border:1px solid currentColor;margin-right:4px;white-space:nowrap}
 .badge.req{color:var(--critical)}
 .badge.adv{color:var(--text-muted)}
 .badge.rel{color:var(--series-2)}
@@ -127,18 +127,18 @@ body.nodesc .sdesc{display:none}
 .badge.new{color:var(--series-1)}
 .badge.fix{color:var(--series-3)}
 .gate th,.gate td{text-align:left;padding:7px 8px;border-bottom:1px solid var(--grid);font-size:12.5px;vertical-align:top}
-.gate th{color:var(--text-secondary);font-weight:600;font-size:11.5px}
-.gate td small{display:block;color:var(--text-muted);font-size:11px}
+.gate th{color:var(--text-secondary);font-weight:600;font-size:12px}
+.gate td small{display:block;color:var(--text-muted);font-size:12px}
 .gate td.r{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
 .gate tr.hl td{background:color-mix(in oklab,var(--series-3) 9%,transparent)}
-.h3{font-size:13.5px;font-weight:650;margin:18px 0 8px}
+.h3{font-size:13px;font-weight:650;margin:18px 0 8px}
 .tline{display:grid;grid-template-columns:170px 1fr;gap:8px 12px;align-items:center}
 .tline .lab{font-size:12.5px;text-align:right}
-.tline .lab small{display:block;color:var(--text-muted);font-size:11px}
+.tline .lab small{display:block;color:var(--text-muted);font-size:12px}
 .tline .trk{position:relative;height:26px}
-.tline .seg2{position:absolute;top:0;bottom:0;border-radius:5px;display:flex;align-items:center;padding-left:8px;font-size:11.5px;font-weight:600;white-space:nowrap;overflow:hidden;cursor:default}
+.tline .seg2{position:absolute;top:0;bottom:0;border-radius:5px;display:flex;align-items:center;padding-left:8px;font-size:12px;font-weight:600;white-space:nowrap;overflow:hidden;cursor:default}
 .tline .axis{grid-column:2;position:relative;height:16px;border-top:1px solid var(--grid)}
-.tline .axis span{position:absolute;top:2px;font-size:10.5px;color:var(--text-muted);transform:translateX(-50%);white-space:nowrap}
+.tline .axis span{position:absolute;top:2px;font-size:12px;color:var(--text-muted);transform:translateX(-50%);white-space:nowrap}
 .tline .axis span:last-child{transform:translateX(-100%)}
 .callout{margin:12px 0 0;padding:9px 12px;border-left:3px solid var(--series-3);background:var(--surface-2);border-radius:0 8px 8px 0;font-size:12.5px}
 .fm-tools{display:flex;gap:6px;margin:-4px 0 8px}
@@ -149,8 +149,8 @@ body.nodesc .sdesc{display:none}
 .runner b{display:block;margin:4px 0 2px}
 .runner span:last-child{color:var(--text-secondary);font-size:12px}
 .flow{list-style:none;padding:0;margin:0;display:grid;grid-template-columns:repeat(8,1fr);gap:6px;counter-reset:f}
-.flow li{position:relative;background:var(--surface-2);border-radius:8px;padding:8px 8px 9px;font-size:11.5px;counter-increment:f}
-.flow li::before{content:counter(f);display:inline-grid;place-items:center;width:18px;height:18px;border-radius:50%;background:var(--series-3);color:#fff;font-size:10.5px;font-weight:700;margin-bottom:4px}
+.flow li{position:relative;background:var(--surface-2);border-radius:8px;padding:8px 8px 9px;font-size:12px;counter-increment:f}
+.flow li::before{content:counter(f);display:inline-grid;place-items:center;width:18px;height:18px;border-radius:50%;background:var(--series-3);color:#fff;font-size:12px;font-weight:700;margin-bottom:4px}
 .flow li b{display:block;font-size:12.5px}
 .flow li span{color:var(--text-secondary)}
 .flow li:not(:last-child)::after{content:"›";position:absolute;right:-6px;top:50%;transform:translateY(-50%);color:var(--text-muted);font-weight:700}
@@ -183,7 +183,7 @@ def _fastfail_card():
     d_en = (f"Replay of the {n} MP PR builds that ran GPU jobs, {a} → {b}: cancelling when a required check (Code Quality or k3-unit) fails "
             f"saves at most {req['gpu_hours']:,} GPU-h of {base:,} GPU-h ({rp:.1f}%). By trigger {lo:.1f}–{hi:.1f}%; all three incl. the advisory GHA Test: "
             f"{allt['gpu_hours']:,} GPU-h ({ap:.1f}%). An upper bound, not a measured saving; track the real effect in 4C / 5C. Numbers: Release Management → GPU load.")
-    d_vi = (f"Mô phỏng lại {n} build PR của MP có chạy job GPU, {a} → {b}: huỷ khi một check bắt buộc (Code Quality hoặc k3-unit) fail "
+    d_vi = (f"Mô phỏng lại {n} build PR của MP có chạy job GPU, {a} → {b}: huỷ khi một check bắt buộc (Code Quality hoặc k3-unit) lỗi "
             f"tiết kiệm tối đa {req['gpu_hours']:,} GPU-giờ trên {base:,} GPU-giờ ({rp:.1f}%). Theo từng trigger {lo:.1f}–{hi:.1f}%; cả ba gồm cả GHA Test (không bắt buộc): "
             f"{allt['gpu_hours']:,} GPU-giờ ({ap:.1f}%). Là mức tối đa, không phải tiết kiệm đo được; theo dõi hiệu quả thật ở 4C / 5C. Số liệu: Release Management → tải GPU.")
     return t_en, d_en, {t_en: t_vi, d_en: d_vi}

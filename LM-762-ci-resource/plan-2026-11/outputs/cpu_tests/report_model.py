@@ -205,7 +205,7 @@ def build_failed_order(days_set, R):
             ],
             fix=[
                 "Keep as mandatory fast gate (0 GPU, 3.6m p50); bake libnuma.so.1 into base runner image",
-                "Giữ làm cổng chặn nhanh bắt buộc (0 GPU, 3.6 phút p50); cài sẵn libnuma.so.1 vào base image",
+                "Giữ làm gate chặn nhanh bắt buộc (0 GPU, 3.6 phút p50); cài sẵn libnuma.so.1 vào base image",
             ],
         ),
         dict(
@@ -220,7 +220,7 @@ def build_failed_order(days_set, R):
             by_day_override={"2026-11-04": 4, "2026-11-05": 11, "2026-11-06": 5},
             why=[
                 "Linux perf_event_paranoid kernel restriction on Azure GHA runners blocked profiler attach (20/25 sampled GHA failures)",
-                "Chính sách kernel perf_event_paranoid trên Azure GHA chặn profiler (chiếm 20/25 lần fail GHA được lấy mẫu)",
+                "Chính sách kernel perf_event_paranoid trên Azure GHA chặn profiler (chiếm 20/25 lần lỗi GHA được lấy mẫu)",
             ],
             fix=[
                 "Fixed on dev via PR #6350 (skip/fallback when perf counters are restricted by OS)",
@@ -852,7 +852,7 @@ def build_release_trace():
             flow=[
                 ["1. Peer departs", "1. Peer rời cụm"],
                 ["2. Detect stale peer", "2. Phát hiện Peer cũ"],
-                ["3. Adapter teardown / retry", "3. Thu hồi Adapter / Retry"],
+                ["3. Adapter teardown / retry", "3. Đóng adapter / thử lại"],
                 ["4. Peer lifecycle recovery", "4. Phục hồi vòng đời P2P"],
             ],
             crit_idx=2,
@@ -963,7 +963,7 @@ def build_release_trace():
             title=["v0.5.7 Stable & Post-Release dev · CUDA 12.9 & Azure Perf Fix", "v0.5.7 Stable & Nhánh dev · Xung đột CUDA 12.9 & Sửa lỗi Profiler"],
             theme=["Full release image matrix (cu128 / cu129) & post-release dev stabilization", "Build toàn bộ ma trận Docker/PyPI (cu128 / cu129) & ổn định nhánh dev"],
             focus=["Ship v0.5.7 stable artifacts & resolve cu129 torch==2.14.0 dependency conflict + GHA profiler flake", "Phát hành bản chính thức v0.5.7 & xử lý xung đột torch==2.14.0 trên cu129 + lỗi profiler trên GHA"],
-            risk=["Standalone cu129 Docker build fails on vllm==0.33.0 -> torch==2.14.0; GHA test_profiling fails on perf_event_paranoid", "Job build image standalone cu129 fail do vllm==0.33.0 đòi torch==2.14.0; GHA test_profiling fail do perf_event_paranoid"],
+            risk=["Standalone cu129 Docker build fails on vllm==0.33.0 -> torch==2.14.0; GHA test_profiling fails on perf_event_paranoid", "Job build image standalone cu129 fail do vllm==0.33.0 đòi torch==2.14.0; GHA test_profiling lỗi do perf_event_paranoid"],
             flow=[
                 ["1. Tag v0.5.7 / Merge dev", "1. Gắn tag v0.5.7 / Merge dev"],
                 ["2. Build standalone cu129", "2. Build image standalone cu129"],

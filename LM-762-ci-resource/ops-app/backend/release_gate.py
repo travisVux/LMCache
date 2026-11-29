@@ -18,6 +18,7 @@ artifact that waits on an open decision, a recorded known_issue / accept decisio
 
 No AI text ever enters this module: it reads facts and returns rule text.
 """
+import re
 from datetime import datetime, timezone
 
 VERDICTS = ("no_go", "unknown", "go_with_items", "go")
@@ -95,7 +96,7 @@ def release_gate(blockers, dev_rows, decisions_open=(), hinted=(), next_rc=None,
              en="release-blocking bugs without a merged fix", vi="bug chặn release chưa có bản sửa"),
         dict(kind="dev_unknown", n=len(unknown), goto="obs/today", ev=(unknown[0]["url"] if unknown else None),
              items=[f"{r['slug']} ({_age(r['age_d'])})" for r in unknown],
-             en="dev gate pipelines with no recent build (cannot tell)", vi="pipeline gate trên dev không có build gần đây (chưa biết)"),
+             en="dev gate pipelines with no recent build (cannot tell)", vi="pipeline gate trên dev không có build gần đây (chưa rõ)"),
         dict(kind="recheck", n=len(recheck), items=[b.get("code") or b.get("title") for b in recheck], goto="obs/today", ev=None,
              en="blockers backed only by stale evidence (re-check)", vi="blocker chỉ dựa trên bằng chứng cũ (cần kiểm lại)"),
         dict(kind="carry", n=len(names("carryover")), items=names("carryover"), goto="obs/coming", ev=None,
@@ -119,8 +120,31 @@ def release_gate(blockers, dev_rows, decisions_open=(), hinted=(), next_rc=None,
                     for b in known],
              counts=dict(hard=hard, soft=soft, known=len(known), unknown=len(unknown)),
              unknown=[dict(slug=r["slug"], state=r["state"], age_d=r["age_d"], url=r["url"], required=r["required"]) for r in unknown])
-    g["summary"] = summary(g, active)
+    g["summary"] = summary(g, active, blockers)
+    g["after"] = after(g)
     return g
+
+
+def after(g):
+    """What the verdict becomes once every hard item is fixed, as {verdict, en, vi} (None unless no_go). Fixing the blockers
+    does not make the page say GO while a dev gate has no recent build: the banner says so in one line (review 2026-11-29)."""
+    if g["verdict"] != "no_go":
+        return None
+    by = {r["kind"]: r for r in g["reasons"]}
+    u, rc = by["dev_unknown"], by["recheck"]
+    v = "unknown" if (u["n"] or rc["n"]) else ("go_with_items" if g["counts"]["soft"] else "go")
+    word = {"unknown": ("CANNOT TELL", "CHƯA RÕ"), "go_with_items": ("GO with open items", "CẮT RC ĐƯỢC · CÒN VIỆC"), "go": ("GO", "CẮT RC ĐƯỢC")}[v]
+    en, vi = [], []
+    if u["n"]:
+        xs, tail = g["unknown"][:3], (" …" if len(g["unknown"]) > 3 else "")
+        en.append(", ".join(f"{x['slug']} {_age(x['age_d'])}" + (" (required)" if x.get("required") else "") for x in xs) + tail + " unproven")
+        vi.append(", ".join(f"{x['slug']} {_age(x['age_d']).replace('no build', 'chưa có build').replace(' d', ' ngày')}" + (" (bắt buộc)" if x.get("required") else "")
+                            for x in xs) + tail + " chưa kiểm chứng")
+    if rc["n"]:
+        en.append(f"{rc['n']} blocker{'s' if rc['n'] != 1 else ''} to re-check")
+        vi.append(f"{rc['n']} blocker cần kiểm lại")
+    return dict(verdict=v, en=f"After these → {word[0]}" + (": " + "; ".join(en) if en else ""),
+                vi=f"Sau khi sửa → {word[1]}" + (": " + "; ".join(vi) if vi else ""))
 
 
 # singular / plural English nouns for the summary (Vietnamese has no plural)
@@ -138,11 +162,41 @@ def _en(r):
     return f"{r['n']} {NOUN[r['kind']][0 if r['n'] == 1 else 1]}"
 
 
-def next_action(b):
-    """What to do about one blocker, as {en, vi}. Mirrors the banner's 'Do next' (ux_ui.py nextShort) for the same blocker."""
+def has_error_line(b):
+    """A publish blocker whose job log gave an error line (collect_release.py writes '(no error line found)' otherwise)."""
+    d = (b.get("detail") or "").strip()
+    return bool(d) and not d.startswith("(no error line")
+
+
+def _run_id(b):
+    m = re.search(r"/actions/runs/(\d+)", str(b.get("evidence") or ""))
+    return m.group(1) if m else None
+
+
+def same_run_error(b, others=()):
+    """For a publish job with no error line: another publish job of the same workflow run that did log an error."""
+    r = _run_id(b)
+    return next((x for x in others if r and x is not b and x.get("kind") == "publish" and has_error_line(x)
+                 and any(f"/runs/{r}/" in str(u) for u in (x.get("runs") or []) + [x.get("evidence") or ""])), None)
+
+
+def next_action(b, others=()):
+    """What to do about one blocker, as {en, vi}. Mirrors the banner's 'Do next' (ux_ui.py nextShort) for the same blocker.
+    others: all blockers, so a publish job with no error line can name the job of the same run that failed."""
     k = b.get("kind")
     if k == "artifact" and b.get("decide_cmd") and not b.get("decided"):
-        return dict(en="Choose post1, upload or known issue", vi="Chọn post1, upload bù hay known issue")
+        return dict(en="Choose: publish a fix release (.post1), upload the missing file, or accept as a known issue", vi="Chọn: phát hành bản sửa (.post1), upload file còn thiếu, hoặc chấp nhận là vấn đề đã biết")
+    s = same_run_error(b, others) if k == "publish" and b.get("cmd") and not has_error_line(b) else None
+    if s:
+        job = re.sub(r"^Build ", "", str(s.get("code") or "other").split(" / ")[0])
+        if s.get("gating", True) is False:
+            return dict(en=f"No error line here; same run's {job} job failed (known issue, not gating): check if publish needs it",
+                        vi=f"Không có dòng lỗi; job {job} cùng run lỗi (known issue, không chặn): publish có cần nó không?")
+        return dict(en=f"No error line here; same run's {job} job failed: fix it, then re-run publish",
+                    vi=f"Không có dòng lỗi; job {job} cùng run lỗi: sửa nó, rồi chạy lại publish")
+    if k == "publish" and b.get("cmd") and not has_error_line(b):
+        return dict(en="Read the failed job log, fix, then re-run the publish job",
+                    vi="Đọc log job lỗi, sửa, rồi chạy lại job publish")
     if k == "publish" and b.get("cmd"):
         return dict(en="Fix the build error, then re-run the publish job", vi="Sửa lỗi build, rồi chạy lại job publish")
     if b.get("next"):
@@ -159,7 +213,7 @@ def _items(r, k=2):
     return ", ".join(str(x) for x in it) + (" …" if len(r["items"]) > k else "")
 
 
-def summary(g, active=()):
+def summary(g, active=(), everyone=()):
     """Three lines of rule text for the Monitor. Deterministic: the same gate gives the same words. Each line is
     {en, vi, href|None}. Line 1 the verdict and why; line 2 the first thing that decides, with its evidence; line 3 what to do."""
     by = {r["kind"]: r for r in g["reasons"]}
@@ -171,20 +225,20 @@ def summary(g, active=()):
     tail_en = f" · {kn} known issue{'s' if kn != 1 else ''} not blocking" if kn else ""
     tail_vi = f" · {kn} vấn đề đã biết không chặn" if kn else ""
     if v == "no_go":
-        l1 = (f"NO-GO for {rc}: " + "; ".join(parts_en) + tail_en, f"CHƯA ĐƯỢC cắt {rc}: " + "; ".join(parts_vi) + tail_vi)
+        l1 = (f"NO-GO for {rc}: " + "; ".join(parts_en) + tail_en, f"KHÔNG CẮT RC {rc}: " + "; ".join(parts_vi) + tail_vi)
     elif v == "unknown":
         u = by["dev_unknown"]
         l1 = (f"CANNOT TELL for {rc}: nothing is red, but {u['n']} dev gate{'s have' if u['n'] != 1 else ' has'} no recent build" + tail_en if u["n"]
               else f"CANNOT TELL for {rc}: the only blockers rest on stale evidence" + tail_en,
-              f"CHƯA BIẾT cho {rc}: không có gì đỏ, nhưng {u['n']} gate dev không có build gần đây" + tail_vi if u["n"]
-              else f"CHƯA BIẾT cho {rc}: các blocker chỉ dựa trên bằng chứng cũ" + tail_vi)
+              f"CHƯA RÕ cho {rc}: không có gì đỏ, nhưng {u['n']} gate dev không có build gần đây" + tail_vi if u["n"]
+              else f"CHƯA RÕ cho {rc}: các blocker chỉ dựa trên bằng chứng cũ" + tail_vi)
     elif v == "go_with_items":
         n = g["counts"]["soft"]
-        l1 = (f"GO for {rc} with {n} open item{'s' if n != 1 else ''}" + tail_en, f"ĐƯỢC cắt {rc}, còn {n} việc mở" + tail_vi)
+        l1 = (f"GO for {rc} with {n} open item{'s' if n != 1 else ''}" + tail_en, f"CẮT RC ĐƯỢC {rc}, còn {n} việc mở" + tail_vi)
     else:
         n = len(g["dev"])
         l1 = (f"GO for {rc}: no blocker, {n} of {n} dev gates green on fresh builds" + tail_en,
-              f"ĐƯỢC cắt {rc}: không có blocker, {n}/{n} gate dev xanh trên build mới" + tail_vi)
+              f"CẮT RC ĐƯỢC {rc}: không có blocker, {n}/{n} gate dev xanh trên build mới" + tail_vi)
     top = next((by[k] for k in HARD if by[k]["n"]), None) or next((by[k] for k in ("dev_unknown", "recheck") if by[k]["n"]), None)
     if top:
         l2 = (f"First: {_en(top)}: {_items(top)}", f"Trước hết: {top['n']} {top['vi']}: {_items(top)}")
@@ -195,18 +249,18 @@ def summary(g, active=()):
         href = None
     want = {"publish": "publish", "artifact": "artifact", "dev_red": "ci", "block": "pr"}.get(top["kind"]) if top else None
     pick = next((b for b in active if b.get("kind") == want), None)
-    nxt = next_action(pick) if pick else None
+    nxt = next_action(pick, everyone) if pick else None
     if v == "no_go" and nxt:
         l3 = (nxt["en"], nxt["vi"])
     elif v == "no_go":
-        l3 = ("Fix the first item, then refresh: the verdict is recomputed from the data, not edited",
-              "Sửa việc đầu tiên rồi refresh: verdict tính lại từ dữ liệu, không sửa tay")
+        l3 = ("Fix the first item, then refresh. The verdict is recomputed from the data, never edited by hand",
+              "Sửa việc đầu tiên rồi refresh: kết luận được tính lại từ dữ liệu, không sửa tay")
     elif v == "unknown":
         slugs = ", ".join(u["slug"] for u in g["unknown"][:3]) or "the stale items"
         l3 = (f"Run or check {slugs} on dev, then refresh. Until then this page will not say GO",
-              f"Chạy hoặc kiểm tra {slugs} trên dev rồi refresh. Chừng nào chưa có thì trang không báo ĐƯỢC")
+              f"Chạy hoặc kiểm tra {slugs} trên dev rồi refresh. Chừng nào chưa có thì trang không báo CẮT RC ĐƯỢC")
     elif v == "go_with_items":
-        l3 = ("Close or accept the open items listed in Coming release", "Đóng hoặc chấp nhận các việc mở trong Coming release")
+        l3 = ("Close or accept the open items listed in Coming release", "Đóng hoặc chấp nhận các việc mở trong Release sắp tới")
     else:
-        l3 = ("Cut the RC when the release owner agrees", "Cắt RC khi chủ release đồng ý")
+        l3 = ("Cut the RC when the Release owner agrees", "Cắt RC khi Người phụ trách release đồng ý")
     return [dict(en=l1[0], vi=l1[1], href=None), dict(en=l2[0], vi=l2[1], href=href), dict(en=l3[0], vi=l3[1], href=None)]

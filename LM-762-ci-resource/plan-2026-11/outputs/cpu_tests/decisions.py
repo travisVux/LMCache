@@ -45,18 +45,18 @@ TODAY = ["cancel", "block", "triage", "fix", "rebase", "merge", "full", "quarant
 LVN = {"p0": 0, "p1": 1, "p2": 2, "p3": 3, "p4": 4}
 
 RULE = {
-    "cancel": ["CI is running while DCO already failed or a merge of the last 24 h changed the same code (P0/P1).",
-               "CI đang chạy trong khi DCO đã fail hoặc một merge trong 24 giờ qua đã đổi cùng đoạn code (P0/P1)."],
-    "keep": ["CI is running and no merge of the last 24 h clashed with it above nearby lines (P2–P4).",
-             "CI đang chạy và không merge nào trong 24 giờ qua đụng nặng hơn mức gần dòng (P2–P4)."],
+    "cancel": ["CI is running, but DCO already failed or a merge in the last 24 h changed the same code: overlap level P0 or P1.",
+               "CI đang chạy, nhưng DCO đã lỗi hoặc một merge trong 24 giờ qua đã đổi cùng đoạn code: mức chồng lấn P0 hoặc P1."],
+    "keep": ["CI is running and no merge in the last 24 h changed the same function: overlap level P2–P4, low.",
+             "CI đang chạy và không merge nào trong 24 giờ qua sửa cùng hàm: mức chồng lấn P2–P4, thấp."],
     "dco": ["DCO failed on a PR without running CI: the author must sign off before review.",
-            "DCO fail ở PR không có CI đang chạy: tác giả phải sign-off trước khi review."],
-    "rebase": ["A merge of the last 24 h changed the same code (P0 breaks on rebase, P1 same function).",
-               "Một merge trong 24 giờ qua đã đổi cùng đoạn code (P0 hỏng khi rebase, P1 cùng hàm)."],
+            "DCO lỗi ở PR không có CI đang chạy: tác giả phải sign-off trước khi review."],
+    "rebase": ["A merge in the last 24 h changed the same code. P0: breaks on rebase. P1: same function.",
+               "Một merge trong 24 giờ qua đã đổi cùng đoạn code. P0: hỏng khi rebase. P1: cùng hàm."],
     "red": ["Check code quality or k3-unit-tests is red: wait for the author's fix push.",
             "Check code quality hoặc k3-unit-tests đang đỏ: chờ tác giả push sửa."],
-    "merge": ["All 4 required checks are green, the PR is approved and no P0/P1 clash.",
-              "Đủ 4 check bắt buộc xanh, PR đã duyệt và không đụng P0/P1."],
+    "merge": ["All 4 required checks are green, the PR is approved, and there is no P0 or P1 overlap.",
+              "Đủ 4 check bắt buộc xanh, PR đã duyệt, và không có chồng lấn P0 hoặc P1."],
     "full": ["The PR is approved and the MP suite has not run because the 'full' label is missing.",
              "PR đã duyệt và bộ MP chưa chạy vì thiếu nhãn 'full'."],
     "author": ["A reviewer requested changes: the author acts next.",
@@ -64,11 +64,11 @@ RULE = {
     "review": ["No rule above applies: the PR waits for a review.",
                "Không luật nào ở trên khớp: PR chờ review."],
     "triage": ["The newest finished dev build of a pipeline failed and the build before it (another commit) passed.",
-               "Build dev xong gần nhất của một pipeline fail trong khi build trước đó (commit khác) pass."],
-    "watch": ["The pipeline was already red before its newest dev build: known red, no new cause.",
-              "Pipeline đã đỏ từ trước build dev mới nhất: đỏ đã biết, không có nguyên nhân mới."],
+               "Build dev xong gần nhất của một pipeline bị lỗi, còn build trước đó của commit khác thì đạt."],
+    "watch": ["The pipeline was already red before its newest dev build: known issue, no new cause.",
+              "Pipeline đã đỏ từ trước build dev mới nhất: vấn đề đã biết, không có nguyên nhân mới."],
     "quarantine": ["In the last 24 h one commit failed and then passed the same pipeline or job, and it is not a known flaky workload.",
-                   "Trong 24 giờ qua một commit fail rồi pass cùng pipeline hoặc job, và không phải workload flaky đã biết."],
+                   "Trong 24 giờ qua, một commit lỗi rồi đạt trên cùng pipeline hoặc job, và đó không phải workload flaky đã biết."],
     "block": ["The Trace Agent marked a PR 'blocks-release' for the current or next version and its fix is not merged.",
               "Trace Agent đánh dấu một PR 'blocks-release' cho version hiện tại hoặc tới và bản sửa chưa merge."],
     "out": ["A PR of the item is not merged into dev, so it cannot ship in this release.",
@@ -88,7 +88,7 @@ RULE = {
     "no_data": ["No finished publish.yml run of this tag is in the local snapshot.",
                 "Snapshot local không có run publish.yml đã xong nào của tag này."],
     "fix": ["A carry-over blocker in RELEASE_PREP is not done, or the newest publish.yml run of the latest or stable tag failed or was cancelled.",
-            "Một blocker mang sang trong RELEASE_PREP chưa xong, hoặc run publish.yml mới nhất của tag mới nhất / stable bị fail hoặc bị huỷ."],
+            "Một blocker mang sang trong RELEASE_PREP chưa xong, hoặc run publish.yml mới nhất của tag mới nhất / stable bị lỗi hoặc bị huỷ."],
 }
 
 
@@ -101,14 +101,18 @@ def _clash_m(clash):
     return f"#{clash[0]['m']}" if clash else "a merge"
 
 
+# the overlap code stays, with its meaning in front (wording round 2): P0 breaks on rebase, P1 same function
+LVW = {"p0": ["Rebase breaks with", "Vỡ khi rebase với"], "p1": ["Same function as", "Cùng hàm với"]}
+
+
 # ---------------------------------------------------------------- PR with CI running
 def cancel_ci(gates, level):
-    """CI is running while DCO already failed or a merge of the last 24 h changed the same code (P0/P1)."""
+    """CI is running, but DCO already failed or a merge in the last 24 h changed the same code: overlap level P0 or P1."""
     return gates.get("dco") == "fail" or level in ("p0", "p1")
 
 
 def keep_ci(gates, level):
-    """CI is running and no merge of the last 24 h clashed with it above nearby lines (P2–P4)."""
+    """CI is running and no merge in the last 24 h changed the same function: overlap level P2–P4, low."""
     return not cancel_ci(gates, level)
 
 
@@ -116,11 +120,11 @@ def pr_running(gates, level, clash=()):
     """Decision for an open PR whose CI is running: cancel_ci, else keep_ci."""
     if gates.get("dco") == "fail":
         return _d("cancel", ["DCO failed: the PR must be pushed again anyway.", "DCO fail: đằng nào PR cũng phải push lại."],
-                  ["DCO failed; PR must be pushed again", "DCO fail; PR phải push lại"])
+                  ["DCO failed; PR must be pushed again", "DCO lỗi; PR phải push lại"])
     if cancel_ci(gates, level):
         m, L = _clash_m(clash), level.upper()
         return _d("cancel", ["Tests code that the merge changed. Rebase, then one run.", "Đang test code đã bị merge thay đổi. Rebase rồi chạy một lần."],
-                  [f"{L} clash with {m}: tests stale code", f"Đụng {L} với {m}: đang test code cũ"])
+                  [f"{LVW[level][0]} {m} ({L}): stale run", f"{LVW[level][1]} {m} ({L}): đang test code cũ"])
     return _d("keep", ["No clash with the merges, or only nearby lines: let it finish.", "Không đụng các merge, hoặc chỉ gần dòng: để chạy xong."],
               ["No real clash; let it finish", "Không đụng thật; để chạy xong"])
 
@@ -132,7 +136,7 @@ def dco_fail(gates):
 
 
 def rebase_first(level):
-    """A merge of the last 24 h changed the same code (P0 breaks on rebase, P1 same function)."""
+    """A merge in the last 24 h changed the same code. P0: breaks on rebase. P1: same function."""
     return level in ("p0", "p1")
 
 
@@ -142,7 +146,7 @@ def wait_fix(gates):
 
 
 def merge(gates, level, review):
-    """All 4 required checks are green, the PR is approved and no P0/P1 clash."""
+    """All 4 required checks are green, the PR is approved, and there is no P0 or P1 overlap."""
     return review == "APPROVED" and all(v == "ok" for v in gates.values()) and level not in ("p0", "p1")
 
 
@@ -166,7 +170,7 @@ def pr_waiting(gates, level, review, clash=()):
     if rebase_first(level):
         m, L = _clash_m(clash), level.upper()
         return _d("rebase", ["A merge changed the same code. Rebase before review / 'full'.", "Một merge đã đổi cùng đoạn code. Rebase trước khi review / gắn 'full'."],
-                  [f"{L} clash with {m}; rebase before review", f"Đụng {L} với {m}; rebase trước review"])
+                  [f"{LVW[level][0]} {m} ({L}): rebase first", f"{LVW[level][1]} {m} ({L}): rebase trước"])
     if wait_fix(gates):
         return _d("red", ["A required check is red. Wait for a fix push.", "Một check bắt buộc đang đỏ. Chờ push sửa."],
                   ["Required check red; wait for fix", "Check bắt buộc đỏ; chờ bản sửa"])
@@ -229,7 +233,7 @@ def new_red(newest, previous):
 
 
 def known_red(newest, previous):
-    """The pipeline was already red before its newest dev build: known red, no new cause."""
+    """The pipeline was already red before its newest dev build: known issue, no new cause."""
     return bool(newest) and newest.get("state") == "failed" and not new_red(newest, previous)
 
 
@@ -245,11 +249,11 @@ def dev_pipeline(builds):
     pr = int(m.group(1)) if m else None
     after = f" after #{pr}" if pr else ""
     if new_red(newest, prev):
-        return _d("triage", ["New red on dev: the build before passed.", "Đỏ mới trên dev: build trước đó pass."],
-                  [f"New red{after}; build before passed", f"Đỏ mới{(' sau #' + str(pr)) if pr else ''}; build trước pass"],
+        return _d("triage", ["New red on dev: the build before passed.", "Đỏ mới trên dev: build trước đó đạt."],
+                  [f"New red{after}; build before passed", f"Đỏ mới{(' sau #' + str(pr)) if pr else ''}; build trước đạt"],
                   build=newest, pr=pr)
-    return _d("watch", ["Red before this build too: known red.", "Đã đỏ từ trước build này: đỏ đã biết."],
-              ["Red before too; known red", "Đã đỏ từ trước; đỏ đã biết"], build=newest, pr=pr)
+    return _d("watch", ["Red before this build too: known issue.", "Đã đỏ từ trước build này: vấn đề đã biết."],
+              ["Red before too; known issue", "Đã đỏ từ trước; vấn đề đã biết"], build=newest, pr=pr)
 
 
 # ---------------------------------------------------------------- flaky
@@ -349,6 +353,10 @@ def release_publishing(run, pending):
     return not run and bool(pending)
 
 
+# VI prose for a GitHub run conclusion (the raw state stays English in EN)
+CONC_VI = {"failure": "lỗi", "cancelled": "bị huỷ", "timed_out": "quá giờ", "success": "xanh"}
+
+
 def release_verdict(run, blockers, pending=None):
     """Verdict for one release tag, first match wins: release_blocked → release_no_data → release_shipped → release_with_failures.
     run = newest finished publish.yml run of the tag; blockers = Trace Agent findings with impact 'blocks-release'."""
@@ -366,7 +374,7 @@ def release_verdict(run, blockers, pending=None):
     c = run.get("conclusion") or "?"
     fixed = [f"#{b['num']}" for b in blockers]
     return _d("shipped_fail", ["Published with a failure.", "Đã publish nhưng có lỗi."],
-              [f"Publish run {c}" + (f"; {fixed[0]} fixed later" if fixed else ""), f"Run publish {c}" + (f"; {fixed[0]} sửa sau" if fixed else "")])
+              [f"Publish run {c}" + (f"; {fixed[0]} fixed later" if fixed else ""), f"Run publish {CONC_VI.get(c, c)}" + (f"; {fixed[0]} sửa sau" if fixed else "")])
 
 
 def check():

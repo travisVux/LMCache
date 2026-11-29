@@ -69,7 +69,7 @@ JS = r"""
         `<span class="pi-why">${T('The page is read-only: save the file, then run the command in ops-app/backend. It becomes a new version (author: human).','Trang chỉ đọc: lưu file rồi chạy lệnh trong ops-app/backend. Nó thành phiên bản mới (tác giả: human).')}</span></div>`+
         `<h4>${T('Links','Liên kết')}</h4><div class="pi-kb-links">${(d.links||[]).map(linkChip).join('')}</div>`+
         `<h4>${T('Versions','Phiên bản')}</h4><table class="pi-gt"><tbody>${d.versions.map(v=>`<tr><td>v${esc(v[0])}</td><td class="pi-why">${esc((v[1]||'').replace('T',' ').slice(0,16))}</td><td>${esc(v[2])}</td><td class="obsraw">${esc(v[3]||'')}</td></tr>`).join('')}</tbody></table>`;}
-    if(only)return `<div class="pi-kb" data-pi-kb=""><h3 id="piTitle" class="obsraw" style="margin:0 0 6px;font-size:15px">${esc(d?d.title:only)}</h3>${body}</div>`;
+    if(only)return `<div class="pi-kb" data-pi-kb=""><h3 id="piTitle" class="obsraw" style="margin:0 0 6px;font-size:14px">${esc(d?d.title:only)}</h3>${body}</div>`;
     // slice 3: this panel is the Spec tab of the PR inspector (no "back" button: the tab row is the way back)
     return `<div class="pi-kb" data-pi-kb="${esc(n)}"><p class="pi-lead">${T('Living knowledge base: the PR brief of this PR and the area guide of each code area it touches. A fact change creates a proposal, never a silent overwrite.','Knowledge base sống: tóm tắt của PR này và hướng dẫn của từng code area nó chạm. Fact thay đổi thì tạo đề xuất, không ghi đè ngầm.')}</p>`+
       `<div class="pi-kb-docs" role="tablist">${tabs}</div>${body}</div>`;}

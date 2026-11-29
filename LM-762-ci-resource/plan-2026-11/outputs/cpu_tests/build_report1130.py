@@ -43,7 +43,7 @@ OUT = os.path.join(HERE, "report1130.json")
 PIPES = {"k3-multiprocess-test": ["MP suite (k3-multiprocess-test)", "Bộ MP (k3-multiprocess-test)"],
          "k3-unit-tests": ["Unit tests (k3-unit-tests)", "Unit test (k3-unit-tests)"]}
 CLS = {"infra": ["infrastructure (evidence in log)", "hạ tầng (có bằng chứng trong log)"],
-       "test": ["test failed (evidence in log)", "test fail (có bằng chứng trong log)"],
+       "test": ["test failed (evidence in log)", "test lỗi (có bằng chứng trong log)"],
        "config": ["code / config error", "lỗi code / cấu hình"],
        "unknown": ["unknown (no evidence)", "chưa rõ (không có bằng chứng)"]}
 SIG = {"git": ["git checkout failed", "git checkout lỗi"], "network": ["network / download", "mạng / tải về"],
@@ -52,7 +52,7 @@ SIG = {"git": ["git checkout failed", "git checkout lỗi"], "network": ["networ
        "disk": ["disk full", "đầy ổ đĩa"], "registry": ["image registry", "registry image"],
        "not_implemented": ["test script missing for this engine", "thiếu script test cho engine này"],
        "perf_threshold": ["performance threshold missed", "trượt ngưỡng hiệu năng"], "test_assert": ["test assertion", "assert của test"],
-       "test_failed": ["test reported failed", "test báo fail"], "engine_start": ["engine did not start", "engine không khởi động"],
+       "test_failed": ["test reported failed", "test báo lỗi"], "engine_start": ["engine did not start", "engine không khởi động"],
        "none": ["no signature in log", "log không có dấu hiệu"], "no log read": ["log not read", "chưa đọc log"],
        "no_log": ["log not readable", "không đọc được log"], "GitHub logs not read": ["GitHub logs not read", "chưa đọc log GitHub"],
        "startup_failure": ["workflow startup failure", "workflow lỗi khởi động"]}
@@ -569,7 +569,7 @@ def analyze():
             rows.append(dict(key=f"gpu_{sh}", label=[f"{sh} PR GPU-min per day", f"GPU-phút {sh} của PR mỗi ngày"], base=round(pipes[slug]["gpu_h_day"] * 60), now=round(v["gpu"] * k), unit="GPU-min", better="down"))
             rows.append(dict(key=f"builds_{sh}", label=[f"{sh} PR builds per day", f"Build {sh} của PR mỗi ngày"], base=round(pipes[slug]["builds"] / days, 1), now=round(v["builds"] * k, 1), unit="", better="down"))
         rows += [dict(key="retry_gpu", label=["Retried GPU-min per day (MP + Unit)", "GPU-phút bị retry mỗi ngày (MP + Unit)"], base=round(b_ret), now=round(sum(v["retried"] for v in now.values()) * k), unit="GPU-min", better="down"),
-                 dict(key="failed_gpu", label=["Failed GPU-min per day (MP + Unit)", "GPU-phút fail mỗi ngày (MP + Unit)"], base=round(b_fail), now=round(sum(v["failed"] for v in now.values()) * k), unit="GPU-min", better="down"),
+                 dict(key="failed_gpu", label=["Failed GPU-min per day (MP + Unit)", "GPU-phút lỗi mỗi ngày (MP + Unit)"], base=round(b_fail), now=round(sum(v["failed"] for v in now.values()) * k), unit="GPU-min", better="down"),
                  dict(key="queue_p50", label=["Queue wait per GPU job (median)", "Chờ queue mỗi job GPU (trung vị)"], base=pipes["k3-multiprocess-test"]["job_queue"]["p50"], now=r1(pct(now["k3-multiprocess-test"]["q"], .5)), unit="min", better="down"),
                  dict(key="queue_p90", label=["Queue wait per GPU job (p90)", "Chờ queue mỗi job GPU (p90)"], base=pipes["k3-multiprocess-test"]["job_queue"]["p90"], now=r1(pct(now["k3-multiprocess-test"]["q"], .9)), unit="min", better="down"),
                  dict(key="cpu_jobmin", label=["CPU job-min per day (GitHub Actions, PRs)", "Phút job CPU mỗi ngày (GitHub Actions, PR)"], base=round(cpu["job_h_day"] * 60), now=round(c_tot * k), unit="job-min", better="down"),
@@ -850,7 +850,7 @@ JS = r"""
   const hideTip=()=>{tip.style.display='none';};
   const hover=(node,fn)=>{node.setAttribute('tabindex','0');node.setAttribute('role','img');
     requestAnimationFrame(()=>{CAP={t:''};try{fn({clientX:0,clientY:0,target:node,currentTarget:node});}catch(_){}if(CAP.t)node.setAttribute('aria-label',CAP.t);CAP=null;});node.addEventListener('pointermove',e=>fn(e));node.addEventListener('focus',e=>fn(e));node.addEventListener('pointerleave',hideTip);node.addEventListener('blur',hideTip);};
-  const C1='var(--series-1)',C2='var(--series-2)',C3='var(--series-3)',CN='var(--text-muted)';
+  const C1='var(--seq-4)',C2='var(--seq-2)',C3='var(--series-3)',CN='var(--text-muted)';
   const CLSC={test:C1,infra:C2,config:C3,unknown:CN};
   const colPath=(x,y,w,h,r)=>{r=Math.min(r,h,w/2);return `M${x},${y+h}V${y+r}Q${x},${y} ${x+r},${y}H${x+w-r}Q${x+w},${y} ${x+w},${y+r}V${y+h}Z`;};
   const barPath=(x,y,w,h,r)=>{r=Math.min(r,w,h/2);return `M${x},${y}H${x+w-r}Q${x+w},${y} ${x+w},${y+r}V${y+h-r}Q${x+w},${y+h} ${x+w-r},${y+h}H${x}Z`;};
@@ -909,13 +909,13 @@ JS = r"""
       const lab=b.tries===5?T('5+ tries','5+ lần'):T(`${b.tries} ${b.tries===1?'try':'tries'}`,`${b.tries} lần`);
       const tv=sv('text',{x:x+bw/2,y:y(tot)-5,class:'r11-val','text-anchor':'middle'});tv.textContent=b.never?`${fmt(b.never)} · ${fmt(b.gpu_h)} GPU-h`:'';g.append(tv);
       const hit=sv('rect',{x:ml+i*band,y:mt,width:band,height:ih,fill:'transparent'});g.append(hit);
-      hover(hit,e=>{g.classList.add('on');showTip(e,[[fmt(b.passed),T('passed in the end','cuối cùng pass'),C1],[fmt(b.never),T('never passed','không bao giờ pass'),CK],
-        [`${fmt(b.gpu_h)} GPU-h`,T('spent on the never-passed ones, run time','tốn cho các việc không pass, thời gian chạy')],[`${fmt(b.gpu_h_q)} h`,T('queued before those tries (wall clock; GPUs are not held while waiting)','chờ queue trước các lần thử đó (giờ thực; GPU không bị giữ khi chờ)')],
+      hover(hit,e=>{g.classList.add('on');showTip(e,[[fmt(b.passed),T('passed in the end','cuối cùng đạt'),C1],[fmt(b.never),T('never passed','không bao giờ đạt'),CK],
+        [`${fmt(b.gpu_h)} GPU-h`,T('spent on the never-passed ones, run time','tốn cho các việc không đạt, thời gian chạy')],[`${fmt(b.gpu_h_q)} h`,T('queued before those tries (wall clock; GPUs are not held while waiting)','chờ queue trước các lần thử đó (giờ thực; GPU không bị giữ khi chờ)')],
         [b.hours.p50==null?'—':`${fmt(b.hours.p50)} h · p90 ${fmt(b.hours.p90)} h`,T('first try → last try, median · p90','lần đầu → lần cuối, trung vị · p90')]],lab);});
       hit.addEventListener('pointerleave',()=>g.classList.remove('on'));
       const t=sv('text',{x:x+bw/2,y:H-10,class:'r11-ax','text-anchor':'middle'});t.textContent=lab;svg.append(t);svg.append(g);});
-    return el('div',{},el('div',{class:'meta'},T('Bars: work items that never passed, by how many times they were tried (label: items · GPU-h, run time). 1 try = failed once and nobody ran it again. Hover a bar for the items that passed in the end and the hours from the first to the last try.','Cột: số việc không bao giờ pass, theo số lần đã thử (nhãn: số việc · GPU-h, thời gian chạy). 1 lần = fail một lần và không ai chạy lại. Rê chuột lên cột để xem số việc cuối cùng pass và số giờ từ lần thử đầu tới lần cuối.')),svg,
-      tableView([[T('Tries','Số lần thử')],[T('Passed in the end','Cuối cùng pass'),'r'],[T('Never passed','Không pass'),'r'],[T('GPU-h never passed · h queued','GPU-h không pass · giờ chờ queue'),'r'],[T('Hours first → last try (median · p90)','Giờ lần đầu → lần cuối (trung vị · p90)'),'r']],
+    return el('div',{},el('div',{class:'meta'},T('Bars: work items that never passed, by how many times they were tried (label: items · GPU-h, run time). 1 try = failed once and nobody ran it again. Hover a bar for the items that passed in the end and the hours from the first to the last try.','Cột: số việc không bao giờ đạt, theo số lần đã thử (nhãn: số việc · GPU-h, thời gian chạy). 1 lần = lỗi một lần và không ai chạy lại. Rê chuột lên cột để xem số việc cuối cùng đạt và số giờ từ lần thử đầu tới lần cuối.')),svg,
+      tableView([[T('Tries','Số lần thử')],[T('Passed in the end','Cuối cùng đạt'),'r'],[T('Never passed','Không đạt'),'r'],[T('GPU-h never passed · h queued','GPU-h không đạt · giờ chờ queue'),'r'],[T('Hours first → last try (median · p90)','Giờ lần đầu → lần cuối (trung vị · p90)'),'r']],
         bins.map(b=>[b.tries===5?'5+':String(b.tries),fmt(b.passed),fmt(b.never),`${fmt(b.gpu_h)} · ${fmt(b.gpu_h_q)}`,b.hours.p50==null?'—':`${fmt(b.hours.p50)} · ${fmt(b.hours.p90)}`])));}
   // ranked horizontal bars (largest first)
   function rankBars(items,{val,lab,col,fmtv,detail,kinds}){const W_=1000,rowH=26,ml=200,mr=detail?440:140,bh=14,H=items.length*rowH+6,mx=Math.max(...items.map(val),0.1),iw=W_-ml-mr;
@@ -1102,9 +1102,9 @@ JS = r"""
           row(T('Builds per PR','Số build mỗi PR'),p=>pr(p.builds_pr)),
           row(T('Job run, min','Job chạy, phút'),p=>pr(p.job_exec)),
           row(T('Job queue, min','Job chờ queue, phút'),p=>pr(p.job_queue)),
-          row(T('Passed build, created → finished, min','Build pass, tạo → xong, phút'),p=>pr(p.build_e2e)),
-          row(T('Passed build, started → finished, min','Build pass, bắt đầu → xong, phút'),p=>pr(p.build_run)),
-          row(T('First-try job failure rate','Tỉ lệ job fail lần đầu'),p=>p.first_fail_pct==null?'—':p.first_fail_pct+'%')]))),
+          row(T('Passed build, created → finished, min','Build đạt, tạo → xong, phút'),p=>pr(p.build_e2e)),
+          row(T('Passed build, started → finished, min','Build đạt, bắt đầu → xong, phút'),p=>pr(p.build_run)),
+          row(T('First-try job failure rate','Tỉ lệ job lỗi lần đầu'),p=>p.first_fail_pct==null?'—':p.first_fail_pct+'%')]))),
       panel(T('What one PR costs until it merges','Một PR tốn bao nhiêu tới khi merge'),null,null,
         el('div',{class:'label-caps r11-sh'},T('Run time (GPU used)','Thời gian chạy (GPU đã dùng)')),
         costChart(G.views,'GPU-h',T('GPU-hours per PR, run time','GPU-giờ mỗi PR, thời gian chạy'),['Run time','Thời gian chạy'],null),
@@ -1175,45 +1175,45 @@ JS = r"""
     if((M.months||[]).length)s.append(el('h3',{style:'margin-top:14px'},T('Per month','Theo tháng')),table([[T('Month','Tháng')],[T('PRs merged','PR merge'),'r'],[T('Open → merge, h (median · p90)','Mở → merge, giờ (trung vị · p90)'),'r']],
       M.months.map(m=>el('tr',{},el('td',{},m.k+(m.partial?T(' (partial)',' (chưa đủ tháng)'):'')),el('td',{class:'r'},fmt(m.n)),el('td',{class:'r'},`${h1(m.p50)} · p90 ${h1(m.p90)}`)))));
     s.append(src(`Push time is not exposed by GitHub for every push, so the last push = the first check suite or Buildkite build created on the PR's last commit. Green = first success of each required check on that commit; Buildkite green = the first passed build finish (status context when no build is in the window). Merges per week / month: report_data.json (${M.start} → ${M.end}, merged PRs, by merge time UTC, weeks start on Monday).`,
-      `GitHub không trả thời điểm push cho mọi lần push, nên lần push cuối = check suite hoặc build Buildkite đầu tiên tạo trên commit cuối của PR. Xanh = lần thành công đầu tiên của từng check bắt buộc trên commit đó; Buildkite xanh = lúc build pass đầu tiên kết thúc (dùng status context khi không có build trong khung). Merge theo tuần / tháng: report_data.json (${M.start} → ${M.end}, PR đã merge, theo giờ merge UTC, tuần bắt đầu thứ Hai).`));}
+      `GitHub không trả thời điểm push cho mọi lần push, nên lần push cuối = check suite hoặc build Buildkite đầu tiên tạo trên commit cuối của PR. Xanh = lần thành công đầu tiên của từng check bắt buộc trên commit đó; Buildkite xanh = lúc build đạt đầu tiên kết thúc (dùng status context khi không có build trong khung). Merge theo tuần / tháng: report_data.json (${M.start} → ${M.end}, PR đã merge, theo giờ merge UTC, tuần bắt đầu thứ Hai).`));}
 
   // ================= 4 · Retry
   function rRetry(){const s=sec('retry');if(!s)return;const W=X.W,R=X.retry;
-    s.replaceChildren(head('4','First-try failures that ran again','Fail lần đầu rồi chạy lại',
+    s.replaceChildren(head('4','First-try failures that ran again','Lỗi lần đầu rồi chạy lại',
       `A first attempt failed and the same work ran again: a Buildkite job retry, a new build of the same commit, or a GitHub Actions re-run. ${fmt(R.n)} cases in ${W}. The cause is only called infrastructure or test when the log shows it; otherwise it stays unknown.`,
       `Lần chạy đầu fail và cùng việc đó được chạy lại: retry job trên Buildkite, build mới cho cùng commit, hoặc re-run trên GitHub Actions. ${fmt(R.n)} trường hợp trong ${W}. Chỉ gọi là hạ tầng hay test khi log cho thấy; nếu không thì để "chưa rõ".`));
     s.append(rangeBar());
     s.append(el('div',{class:'ops-kpis'},
-      tile(R.gpu_h,'GPU-h',T('GPU lost to failed first tries','GPU mất vì lần đầu fail'),T(`run time only; the same ${fmt(R.queue_jobs)} failed first tries also waited ${fmt(R.gpu_h_queue_add)} h in the queue (wall clock, no GPU held) · ${R.share_gpu}% of PR GPU · ${fmt(R.per_day_gpu)} GPU-h per day`,`chỉ thời gian chạy; cùng ${fmt(R.queue_jobs)} lần chạy đầu bị fail đó còn chờ queue ${fmt(R.gpu_h_queue_add)} giờ (giờ thực, không giữ GPU) · ${R.share_gpu}% GPU của PR · ${fmt(R.per_day_gpu)} GPU-giờ mỗi ngày`),'warn'),
-      tile(R.cpu_h,'job-h',T('CPU lost to failed first tries','CPU mất vì lần đầu fail'),T('GitHub Actions re-runs','lần chạy lại GitHub Actions')),
-      tile(`${Math.round(100*R.bk_ok/Math.max(1,R.bk))}%`,'',T('Buildkite: passed next try','Buildkite: pass lần sau'),T(`${R.bk_ok} of ${R.bk}`,`${R.bk_ok} trên ${R.bk}`)),
-      tile(`${Math.round(100*R.gh_ok/Math.max(1,R.gh))}%`,'',T('GitHub Actions: passed on re-run','GitHub Actions: pass khi chạy lại'),T(`${R.gh_ok} of ${R.gh}`,`${R.gh_ok} trên ${R.gh}`))));
+      tile(R.gpu_h,'GPU-h',T('GPU lost to failed first tries','GPU mất vì lần đầu lỗi'),T(`run time only; the same ${fmt(R.queue_jobs)} failed first tries also waited ${fmt(R.gpu_h_queue_add)} h in the queue (wall clock, no GPU held) · ${R.share_gpu}% of PR GPU · ${fmt(R.per_day_gpu)} GPU-h per day`,`chỉ thời gian chạy; cùng ${fmt(R.queue_jobs)} lần chạy đầu bị lỗi đó còn chờ queue ${fmt(R.gpu_h_queue_add)} giờ (giờ thực, không giữ GPU) · ${R.share_gpu}% GPU của PR · ${fmt(R.per_day_gpu)} GPU-giờ mỗi ngày`),'warn'),
+      tile(R.cpu_h,'job-h',T('CPU lost to failed first tries','CPU mất vì lần đầu lỗi'),T('GitHub Actions re-runs','lần chạy lại GitHub Actions')),
+      tile(`${Math.round(100*R.bk_ok/Math.max(1,R.bk))}%`,'',T('Buildkite: passed next try','Buildkite: đạt lần sau'),T(`${R.bk_ok} of ${R.bk}`,`${R.bk_ok} trên ${R.bk}`)),
+      tile(`${Math.round(100*R.gh_ok/Math.max(1,R.gh))}%`,'',T('GitHub Actions: passed on re-run','GitHub Actions: đạt khi chạy lại'),T(`${R.gh_ok} of ${R.gh}`,`${R.gh_ok} trên ${R.gh}`))));
     // goal (LM-1115): stop retrying work that cannot pass. One work item = one job label of one PR commit, across job retries and new builds.
     const NV=R.never;if(NV){
-      s.append(el('h3',{},T('Retries that never pass','Retry không bao giờ pass')),
+      s.append(el('h3',{},T('Retries that never pass','Retry không bao giờ đạt')),
         el('div',{class:'ops-kpis'},
-          tile(NV.chains,'',T('Work items tried 2+ times, never passed','Việc thử 2+ lần, không lần nào pass'),T('same PR commit and job label, across job retries and new builds','cùng commit PR và nhãn job, qua retry job và build mới'),'warn'),
+          tile(NV.chains,'',T('Work items tried 2+ times, never passed','Việc thử 2+ lần, không lần nào đạt'),T('same PR commit and job label, across job retries and new builds','cùng commit PR và nhãn job, qua retry job và build mới'),'warn'),
           tile(NV.gpu_h,'GPU-h',T('GPU spent on them','GPU tốn cho chúng'),T(`run time only · they also waited ${fmt(NV.gpu_h_q)} h in the queue (wall clock)`,`chỉ thời gian chạy · còn chờ queue ${fmt(NV.gpu_h_q)} giờ (giờ thực)`),'warn'),
-          tile(NV.nonretry_gpu_h,'GPU-h',T('…of which the failure cannot pass on retry','…trong đó lỗi không thể pass khi retry'),T(`${NV.nonretry_chains} items · log signature is a config or test failure, the same on every try`,`${NV.nonretry_chains} việc · dấu hiệu log là lỗi config hoặc test, giống nhau ở mọi lần thử`),'warn')),
+          tile(NV.nonretry_gpu_h,'GPU-h',T('…of which the failure cannot pass on retry','…trong đó lỗi không thể đạt khi retry'),T(`${NV.nonretry_chains} items · log signature is a config or test failure, the same on every try`,`${NV.nonretry_chains} việc · dấu hiệu log là lỗi config hoặc test, giống nhau ở mọi lần thử`),'warn')),
         triesChart(NV),
-        el('h4',{style:'margin:12px 0 4px'},T('Where it happens (2+ tries, never passed; costliest first)','Xảy ra ở đâu (2+ lần thử, không pass; tốn nhất trước)')),
+        el('h4',{style:'margin:12px 0 4px'},T('Where it happens (2+ tries, never passed; costliest first)','Xảy ra ở đâu (2+ lần thử, không đạt; tốn nhất trước)')),
         table([[T('Pipeline · job','Pipeline · job')],[T('Items','Việc'),'r'],[T('Tries','Lần thử'),'r'],['PRs','r'],[T('GPU-h run · h queued','GPU-h chạy · giờ chờ'),'r'],[T('Hours first → last try (median · p90)','Giờ lần đầu → lần cuối (trung vị · p90)'),'r'],[T('Most common log signature','Dấu hiệu log thường gặp nhất')]],
           NV.top.map(x=>el('tr',{},el('td',{},`${x.pipeline} · ${x.workload}`),el('td',{class:'r'},x.chains),el('td',{class:'r'},x.tries),el('td',{class:'r'},x.prs),el('td',{class:'r'},`${fmt(x.gpu_h)} · ${fmt(x.gpu_h_q)}`),
             el('td',{class:'r'},x.hours.p50==null?'—':`${fmt(x.hours.p50)} · ${fmt(x.hours.p90)}`),
             el('td',{},x.sig_name?L(x.sig_name):'—',' ',el('span',{class:'r11-cls'},el('span',{class:'r11-dot',style:`background:${CLSC[x.cls]||CN}`}),x.cls),x.nonretry?el('span',{class:'r11-nr'},T('retry will not help','retry không giúp được')):null)))),
         src('A work item fails "for good" when no try of it passed in the window. "Retry will not help" = the most common log signature is a config error (for example a test script missing for the engine) or a test failure, which repeats on every try; infrastructure failures (git, agent lost, network) can pass on a retry. Run time only unless the column says queued.',
-          'Một việc fail "hẳn" khi không lần thử nào pass trong khung. "Retry không giúp được" = dấu hiệu log thường gặp nhất là lỗi config (ví dụ thiếu script test cho engine) hoặc test fail, lặp lại ở mọi lần thử; lỗi hạ tầng (git, mất agent, mạng) có thể pass khi retry. Chỉ thời gian chạy, trừ cột ghi có chờ queue.'));}
+          'Một việc lỗi "hẳn" khi không lần thử nào đạt trong khung. "Retry không giúp được" = dấu hiệu log thường gặp nhất là lỗi config (ví dụ thiếu script test cho engine) hoặc test lỗi, lặp lại ở mọi lần thử; lỗi hạ tầng (git, mất agent, mạng) có thể đạt khi retry. Chỉ thời gian chạy, trừ cột ghi có chờ queue.'));}
     const BC=Object.entries(R.bycls).map(([k,v])=>Object.assign({k},v)).filter(c=>c.n);
     s.append(el('h3',{},T('By evidence class','Theo loại bằng chứng')),
-      rankBars(BC,{val:c=>c.n,lab:c=>L(D.cls[c.k]),col:c=>CLSC[c.k],fmtv:c=>`${c.n} ${T('cases','ca')}`,detail:c=>`${fmt(c.gpu_h)} GPU-h · ${fmt(c.cpu_h)} job-h · ${Math.round(100*c.ok/c.n)}% ${T('passed next','pass lần sau')}`,
+      rankBars(BC,{val:c=>c.n,lab:c=>L(D.cls[c.k]),col:c=>CLSC[c.k],fmtv:c=>`${c.n} ${T('cases','ca')}`,detail:c=>`${fmt(c.gpu_h)} GPU-h · ${fmt(c.cpu_h)} job-h · ${Math.round(100*c.ok/c.n)}% ${T('passed next','đạt lần sau')}`,
         kinds:Object.keys(D.cls).map(k=>[L(D.cls[k]),CLSC[k]])}));
     s.append(el('h3',{style:'margin-top:14px'},T('Evidence found in the logs','Bằng chứng tìm thấy trong log')),table([[T('Signature','Dấu hiệu')],[T('Class','Loại')],[T('Cases','Ca'),'r'],['GPU-h','r'],[T('Example line from a log','Dòng ví dụ trong log')]],
       R.sigs.map(x=>el('tr',{},el('td',{},L(x.name)),el('td',{},el('span',{class:'r11-dot',style:`background:${CLSC[x.cls]||CN}`}),L(D.cls[x.cls]||x.cls)),el('td',{class:'r'},x.n),el('td',{class:'r'},fmt(x.gpu_h)),el('td',{},x.line?el('code',{class:'r11-line'},x.line):'—')))));
-    s.append(el('h3',{style:'margin-top:14px'},T('By pipeline and step','Theo pipeline và bước')),table([[T('System · pipeline / workflow','Hệ thống · pipeline / workflow')],[T('Step','Bước')],[T('First attempts','Lần chạy đầu'),'r'],[T('Failed first','Fail lần đầu'),'r'],[T('Ran again','Chạy lại'),'r'],[T('Passed next','Pass lần sau'),'r'],[T('Failed again','Fail tiếp'),'r'],[T('Lost','Mất'),'r'],[T('Evidence','Bằng chứng')]],
+    s.append(el('h3',{style:'margin-top:14px'},T('By pipeline and step','Theo pipeline và bước')),table([[T('System · pipeline / workflow','Hệ thống · pipeline / workflow')],[T('Step','Bước')],[T('First attempts','Lần chạy đầu'),'r'],[T('Failed first','Lỗi lần đầu'),'r'],[T('Ran again','Chạy lại'),'r'],[T('Passed next','Pass lần sau'),'r'],[T('Failed again','Lỗi tiếp'),'r'],[T('Lost','Mất'),'r'],[T('Evidence','Bằng chứng')]],
       R.steps.map(x=>el('tr',{},el('td',{class:'r11-wf'},`${x.system} · ${x.pipeline}`),el('td',{},x.step),el('td',{class:'r'},fmt(x.first)),el('td',{class:'r'},x.fail_pct==null?'—':`${x.first_fail} (${x.fail_pct}%)`),el('td',{class:'r'},x.n),el('td',{class:'r'},x.ok),el('td',{class:'r'},x.again),el('td',{class:'r'},`${fmt(x.lost_h)} ${x.unit}`),
         el('td',{},Object.entries(x.cls).sort((a,b)=>b[1]-a[1]).map(([k,v])=>el('span',{class:'r11-cls'},el('span',{class:'r11-dot',style:`background:${CLSC[k]}`}),`${k} ${v}`)))))));
     s.append(src(`Evidence = the failure region of the Buildkite log (the 120 lines before the agent's error line, last 400 KB, read by __P1__/sample_fail_logs.py; only the matched line is kept). "Performance threshold missed" and "test reported failed" that then pass on the same commit point to a timing-sensitive or flaky test, but a busy shared GPU can cause the same, so treat them as test-side evidence, not proof. GitHub Actions logs are not read: every GitHub re-run stays unknown. Kinds: ${Object.entries(R.kinds).map(([k,v])=>k+' '+v).join(', ')}.`,
-      `Bằng chứng = vùng lỗi của log Buildkite (120 dòng trước dòng lỗi của agent, trong 400 KB cuối, đọc bằng P1/sample_fail_logs.py; chỉ giữ dòng khớp). "Trượt ngưỡng hiệu năng" và "test báo fail" mà chạy lại trên cùng commit thì pass cho thấy test nhạy thời gian hoặc flaky, nhưng GPU dùng chung bị bận cũng gây ra như vậy, nên coi là bằng chứng phía test, chưa phải kết luận. Log GitHub Actions không được đọc: mọi lần chạy lại trên GitHub để "chưa rõ". Loại: ${Object.entries(R.kinds).map(([k,v])=>k+' '+v).join(', ')}.`));}
+      `Bằng chứng = vùng lỗi của log Buildkite (120 dòng trước dòng lỗi của agent, trong 400 KB cuối, đọc bằng P1/sample_fail_logs.py; chỉ giữ dòng khớp). "Trượt ngưỡng hiệu năng" và "test báo lỗi" mà chạy lại trên cùng commit thì pass cho thấy test nhạy thời gian hoặc flaky, nhưng GPU dùng chung bị bận cũng gây ra như vậy, nên coi là bằng chứng phía test, chưa phải kết luận. Log GitHub Actions không được đọc: mọi lần chạy lại trên GitHub để "chưa rõ". Loại: ${Object.entries(R.kinds).map(([k,v])=>k+' '+v).join(', ')}.`));}
 
   // ================= 5 · Per PR × commit
   let PRS={q:'',sort:9,all:false,open:new Set()};
@@ -1252,7 +1252,7 @@ JS = r"""
     s.replaceChildren(head('6','Track against the baseline','Theo dõi so với baseline',`The last 24 h of the same sources next to the ${D.days}-day baseline, in the same units (GPU-min uses the same GPU-per-workload map as the baseline).`,`24 giờ gần nhất của cùng nguồn đặt cạnh baseline ${D.days} ngày, cùng đơn vị (GPU-phút dùng cùng bảng số GPU mỗi workload như baseline).`));
     if(!K){s.append(el('div',{class:'ops-empty'},T('No 24 h data yet: run observe_ops_collect.py.','Chưa có dữ liệu 24 giờ: chạy observe_ops_collect.py.')));return;}
     if(K.n_retried===0&&K.n_failed)s.append(el('div',{class:'ops-verdict',style:'border-left-color:var(--warning)'},T(`No job was marked "retried" by Buildkite in the last ${K.span_h} h, while ${K.n_failed} GPU jobs failed. If automatic retries were turned off, retry waste now shows up as failed jobs: read "Failed GPU-min per day".`,
-      `Không có job nào được Buildkite đánh dấu "retried" trong ${K.span_h} giờ qua, trong khi có ${K.n_failed} job GPU fail. Nếu retry tự động đã bị tắt, lãng phí do retry giờ nằm ở job fail: đọc dòng "GPU-phút fail mỗi ngày".`)));
+      `Không có job nào được Buildkite đánh dấu "retried" trong ${K.span_h} giờ qua, trong khi có ${K.n_failed} job GPU lỗi. Nếu retry tự động đã bị tắt, lãng phí do retry giờ nằm ở job fail: đọc dòng "GPU-phút lỗi mỗi ngày".`)));
     const t1=new Date(K.at),t0=new Date(t1-K.span_h*36e5),DN=[['Sun','CN'],['Mon','T2'],['Tue','T3'],['Wed','T4'],['Thu','T5'],['Fri','T6'],['Sat','T7']];
     const wk=d=>T(...DN[d.getUTCDay()]),hm=d=>d.toISOString().slice(11,16),wend=[t0,t1].some(d=>d.getUTCDay()%6===0);
     s.append(el('div',{class:'ops-verdict',style:'border-left-color:var(--warning)'},T(`One sample: ${wk(t0)} ${t0.toISOString().slice(0,10)} ${hm(t0)} → ${wk(t1)} ${hm(t1)} UTC${wend?' (weekend: fewer PRs than an average day)':''}. Changes below are shown without better / worse colour: compare a 7-day average with the baseline before calling a change.`,
@@ -1288,7 +1288,7 @@ JS = r"""
       ['GPU-min',T('Execution minutes × GPUs the job asks for (pod limit nvidia.com/gpu in pipeline.yml). Jobs with no known GPU count are left out and listed in Data quality.','Số phút chạy × số GPU job yêu cầu (pod limit nvidia.com/gpu trong pipeline.yml). Job không rõ số GPU bị bỏ và liệt kê ở Data quality.')],
       ['job-min',T('Execution minutes of one job on one runner / agent (CPU side).','Số phút chạy của một job trên một runner / agent (phía CPU).')],
       [T('Trigger','Lần trigger'),T('Per PR: pushes with CI (distinct commits that got a check suite or build), GitHub workflow runs, Buildkite builds per pipeline.','Mỗi PR: số lần push có CI (commit khác nhau có check suite hoặc build), số workflow run GitHub, số build Buildkite theo pipeline.')],
-      [T('Ran again','Chạy lại'),T('A first attempt that failed and then ran again: Buildkite retried job (automatic or manual), a new build of the same commit after a failed one, or a GitHub Actions re-run attempt.','Lần chạy đầu fail rồi được chạy lại: job Buildkite bị retry (tự động hoặc tay), build mới cho cùng commit sau build fail, hoặc lần re-run trên GitHub Actions.')],
+      [T('Ran again','Chạy lại'),T('A first attempt that failed and then ran again: Buildkite retried job (automatic or manual), a new build of the same commit after a failed one, or a GitHub Actions re-run attempt.','Lần chạy đầu lỗi rồi được chạy lại: job Buildkite bị retry (tự động hoặc tay), build mới cho cùng commit sau build lỗi, hoặc lần re-run trên GitHub Actions.')],
       [T('Evidence class','Loại bằng chứng'),T('infrastructure / test / code-config only when a known line is in the failure region of the log; unknown otherwise (incl. all GitHub re-runs).','hạ tầng / test / code-cấu hình chỉ khi có dòng nhận diện trong vùng lỗi của log; ngược lại là chưa rõ (gồm mọi lần chạy lại trên GitHub).')],
       [T('Time to green','Thời gian tới xanh'),T('Last push (first check suite / build on the PR\'s last commit) → the latest of the four required checks\' first success on that commit.','Lần push cuối (check suite / build đầu tiên trên commit cuối của PR) → thời điểm muộn nhất trong bốn lần thành công đầu tiên của các check bắt buộc trên commit đó.')],
       [T('Merge latency','Độ trễ merge'),T('PR created → merged, hours.','PR tạo → merge, giờ.')]].map(([a,b])=>el('tr',{},el('td',{},el('b',{},a)),el('td',{},b)))));
@@ -1314,8 +1314,8 @@ JS = r"""
       li('gap','Push time: GitHub does not record every push. The last push = the first check suite or build created on the commit (usually seconds after the push).','Thời điểm push: GitHub không ghi mọi lần push. Lần push cuối = check suite hoặc build đầu tiên tạo trên commit (thường vài giây sau push).'),
       li('note',`GPU count per job comes from a static map of pod specs (unchanged in the window). Jobs with no known count are left out of GPU-min: ${fmt(Q.bk_jobs_without_gpu_count)} jobs, ${fmt(Q.bk_job_min_without_gpu_count)} job-min${Q.bk_unknown_gpu_workloads?` (${Q.bk_unknown_gpu_workloads})`:''}.`,`Số GPU mỗi job lấy từ bảng tĩnh theo pod spec (không đổi trong khung). Job không rõ số GPU bị bỏ khỏi GPU-phút: ${fmt(Q.bk_jobs_without_gpu_count)} job, ${fmt(Q.bk_job_min_without_gpu_count)} phút job${Q.bk_unknown_gpu_workloads?` (${Q.bk_unknown_gpu_workloads})`:''}.`),
       li('note','k3-unit-tests waits for a free GPU inside the job (pick-free-gpu.sh, up to 60 min). That wait is counted as execution, because Buildkite cannot see it.','k3-unit-tests chờ GPU trống bên trong job (pick-free-gpu.sh, tối đa 60 phút). Thời gian chờ này bị tính là chạy, vì Buildkite không thấy được.'),
-      li('note',`Retry evidence: ${fmt(Q.fail_logs_read)} failed-attempt logs read, ${fmt(Q.fail_logs_unreadable)} could not be read (counted as unknown). GitHub Actions logs are not read.`,`Bằng chứng retry: đọc được ${fmt(Q.fail_logs_read)} log của lần fail, ${fmt(Q.fail_logs_unreadable)} log không đọc được (tính là chưa rõ). Log GitHub Actions không được đọc.`),
-      li('note',`Time to green: ${fmt(Q.ttg_not_green)} merged PRs never had all four checks green on the merged commit (listed on the Time to green tab); ${fmt(Q.ttg_bk_green_from_status_context||0)} Buildkite green times come from the status context because the passing build was before the window.`,`Thời gian tới xanh: ${fmt(Q.ttg_not_green)} PR đã merge chưa từng xanh đủ bốn check trên commit được merge (liệt kê ở tab Time to green); ${fmt(Q.ttg_bk_green_from_status_context||0)} mốc xanh Buildkite lấy từ status context vì build pass nằm trước khung.`)));
+      li('note',`Retry evidence: ${fmt(Q.fail_logs_read)} failed-attempt logs read, ${fmt(Q.fail_logs_unreadable)} could not be read (counted as unknown). GitHub Actions logs are not read.`,`Bằng chứng retry: đọc được ${fmt(Q.fail_logs_read)} log của lần lỗi, ${fmt(Q.fail_logs_unreadable)} log không đọc được (tính là chưa rõ). Log GitHub Actions không được đọc.`),
+      li('note',`Time to green: ${fmt(Q.ttg_not_green)} merged PRs never had all four checks green on the merged commit (listed on the Time to green tab); ${fmt(Q.ttg_bk_green_from_status_context||0)} Buildkite green times come from the status context because the passing build was before the window.`,`Thời gian tới xanh: ${fmt(Q.ttg_not_green)} PR đã merge chưa từng xanh đủ bốn check trên commit được merge (liệt kê ở tab Time to green); ${fmt(Q.ttg_bk_green_from_status_context||0)} mốc xanh Buildkite lấy từ status context vì build đạt nằm trước khung.`)));
     s.append(el('h3',{},T('GPU count per workload (from pipeline.yml)','Số GPU mỗi workload (từ pipeline.yml)')),el('p',{class:'meta'},Object.entries(Q.gpu_map).map(([k,v])=>`${k} ${v}`).join(' · ')));
     const miss=Q.raw_missing||[],code=(Q.code||[])[0];
     s.append(src((Q.gh_made?`GitHub data read ${Q.gh_made.replace('T',' ').slice(0,16)} UTC. `:'GitHub raw payload not on this host. ')+`Report built ${D.made.replace('T',' ').slice(0,16)} UTC`+(code?` with ${code.path} sha256 ${code.sha}`:'')+'. '+
@@ -1341,7 +1341,7 @@ CSS = r"""
 .r11-ax{font-size:12px;fill:var(--text-3);font-variant-numeric:tabular-nums}
 .r11-rl{fill:var(--text-secondary);font-weight:600}
 .r11-lab{font-size:12px;fill:var(--text-primary)}
-.r11-val{font-size:11.5px;fill:var(--text-secondary);font-variant-numeric:tabular-nums}
+.r11-val{font-size:12px;fill:var(--text-secondary);font-variant-numeric:tabular-nums}
 .r11-col.on path,.r11-col.on circle{filter:brightness(1.12)}
 .r11-col rect:focus{outline:none}.r11-col rect:focus-visible{stroke:var(--text-muted);stroke-width:1}
 .r11-leg{display:flex;flex-wrap:wrap;gap:14px;font-size:var(--fs-label);color:var(--text-2);margin:4px 0 6px}
@@ -1352,25 +1352,25 @@ CSS = r"""
 .r11-tip i{width:10px;height:2px;border-radius:1px;display:inline-block}
 .r11-dot{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:6px;vertical-align:middle}
 .r11-cls{display:inline-flex;align-items:center;margin-right:10px;font-size:12px;white-space:nowrap}
-.r11-line{font-size:11.5px;white-space:pre-wrap;word-break:break-word;color:var(--text-secondary)}
+.r11-line{font-size:12px;white-space:pre-wrap;word-break:break-word;color:var(--text-secondary)}
 .r11-ctl{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:6px 0 10px;font-size:13px}
 .r11-ctl input[type=search]{min-width:220px;padding:5px 8px;border:1px solid var(--border);border-radius:6px;background:var(--surface-1);color:var(--text-primary)}
 .r11-ctl select{padding:4px 6px;border:1px solid var(--border);border-radius:6px;background:var(--surface-1);color:var(--text-primary)}
 .r11-prs tr.r11-pr{cursor:pointer}.r11-prs tr.r11-pr.on td{background:var(--surface-2,transparent)}
 .r11-x{border:1px solid var(--border);background:transparent;color:var(--text-secondary);border-radius:4px;width:20px;height:20px;line-height:16px;padding:0;cursor:pointer}
-.r11-sub>td{padding:4px 0 10px 28px}.r11-head{color:var(--text-secondary);font-size:11.5px;margin-left:6px}
+.r11-sub>td{padding:4px 0 10px 28px}.r11-head{color:var(--text-secondary);font-size:12px;margin-left:6px}
 .r11-ql{margin:4px 0 12px;padding-left:18px;font-size:13px}.r11-ql li{margin-bottom:6px}
-.r11-q{display:inline-block;min-width:38px;text-align:center;font-size:11px;font-weight:600;border-radius:4px;padding:0 5px;border:1px solid var(--border);color:var(--text-secondary)}
+.r11-q{display:inline-block;min-width:38px;text-align:center;font-size:12px;font-weight:600;border-radius:4px;padding:0 5px;border:1px solid var(--border);color:var(--text-secondary)}
 .r11-q.gap{border-left:3px solid var(--warning);color:var(--text-primary)}.r11-q.ok{border-left:3px solid var(--good)}
 .r11-stat{background:var(--surface-1);border:1px solid var(--border);border-radius:10px;padding:12px 14px;min-width:0;display:flex;flex-direction:column;gap:4px}
 .r11-stat.warn{border-color:var(--warning)}
 .r11-stat .l{font-size:12.5px;color:var(--text-secondary);line-height:1.3}
-.r11-stat .v{font-size:26px;font-weight:600;color:var(--text-primary);line-height:1.15;font-variant-numeric:tabular-nums;display:flex;align-items:baseline;gap:5px;flex-wrap:wrap}
+.r11-stat .v{font-size:28px;font-weight:600;color:var(--text-primary);line-height:1.15;font-variant-numeric:tabular-nums;display:flex;align-items:baseline;gap:5px;flex-wrap:wrap}
 .r11-stat .v .u{font-size:13px;font-weight:500;color:var(--text-muted)}
-.r11-stat .v .tag{font-size:11px;font-weight:500;color:var(--text-secondary);border:1px solid var(--border);border-radius:999px;padding:0 7px;line-height:17px}
+.r11-stat .v .tag{font-size:12px;font-weight:500;color:var(--text-secondary);border:1px solid var(--border);border-radius:999px;padding:0 7px;line-height:17px}
 .r11-stat .s{font-size:12px;color:var(--text-muted);line-height:1.35}
 .r11-stat .p9{display:flex;align-items:baseline;gap:6px;flex-wrap:wrap;font-size:12px;color:var(--text-muted)}
-.r11-stat .p9 b{font-size:13.5px;font-weight:600;color:var(--text-primary);font-variant-numeric:tabular-nums}
+.r11-stat .p9 b{font-size:13px;font-weight:600;color:var(--text-primary);font-variant-numeric:tabular-nums}
 .r11-meter{height:4px;border-radius:2px;background:color-mix(in srgb, var(--series-1) 25%, var(--surface-1));margin:3px 0 1px;overflow:hidden}
 .r11-meter i{display:block;height:100%;border-radius:2px;background:var(--series-1)}
 .r11-sws{display:flex;flex-wrap:wrap;gap:8px 12px;margin:4px 0 8px}
@@ -1379,7 +1379,7 @@ CSS = r"""
 .r11-qnote.on{border-left-color:var(--warning);background:color-mix(in oklab,var(--warning) 12%,transparent)}
 .r11-p90{stroke:var(--text-primary);stroke-dasharray:none;stroke-width:1.5}
 .r11-p90t{fill:var(--text-primary);font-weight:700}
-.r11-nr{display:inline-block;margin-left:6px;font-size:11px;font-weight:650;padding:0 6px;border-radius:5px;border:1px solid var(--critical);color:var(--crit-text)}
+.r11-nr{display:inline-block;margin-left:6px;font-size:12px;font-weight:650;padding:0 6px;border-radius:5px;border:1px solid var(--critical);color:var(--crit-text)}
 .r11-ext{float:right;margin:2px 0 0 12px}
 .r11-dates{display:inline-flex;flex-wrap:wrap;align-items:center;gap:6px;color:var(--text-secondary)}
 .r11-date{padding:3px 6px;border:1px solid var(--border);border-radius:6px;background:var(--surface-1);color:var(--text-primary);font:inherit;min-width:0;max-width:150px}

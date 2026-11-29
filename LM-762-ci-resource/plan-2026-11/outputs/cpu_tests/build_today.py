@@ -171,7 +171,7 @@ def build():
             if (k, sha) in seen:
                 continue
             seen.add((k, sha))
-            add("quarantine", k, w or slug, f"{slug} · {(sha or '')[:8]}", ["Failed, then passed on same commit", "Fail rồi pass trên cùng commit"],
+            add("quarantine", k, w or slug, f"{slug} · {(sha or '')[:8]}", ["Failed, then passed on same commit", "Lỗi rồi đạt trên cùng commit"],
                 fb.get("web_url"), ["Failed build", "Build fail"], when=fb.get("created_at"))
     for b in ci24.get("bk") or []:   # job retried inside one build and the build passed
         if b.get("state") != "passed":
@@ -182,7 +182,7 @@ def build():
                 k = f"test:gpu/{w}"
                 if DEC.quarantine({"failed", "passed"}, w in known) and (k, b.get("commit")) not in seen:
                     seen.add((k, b.get("commit")))
-                    add("quarantine", k, w, f"{(b.get('pipeline') or {}).get('slug')} #{b['number']}", ["Job retried, then passed", "Job chạy lại rồi pass"],
+                    add("quarantine", k, w, f"{(b.get('pipeline') or {}).get('slug')} #{b['number']}", ["Job retried, then passed", "Job chạy lại rồi đạt"],
                         b.get("web_url"), ["Build", "Build"], when=b.get("created_at"))
 
     # ---------------------------------------------------------- release blockers (BLOCK by Trace Agent, FIX by rule)
@@ -202,8 +202,9 @@ def build():
     pubs = (snap.get("gh") or {}).get("publish_tags") or {}
     # the latest tag (an RC counts: v0.5.8rc1, not only 'v0.5.8') and the stable tag users have
     pub_tags = [t for t in dict.fromkeys([desk.get("latest"), desk.get("stable")] if desk else [current, nxt]) if t]
+    known_pub = []
     for tag in pub_tags:
-        drun = sorted((desk.get("releases") or {}).get(tag, {}).get("runs") or [], key=lambda r: r.get("created_at") or "", reverse=True)
+        drun =sorted((desk.get("releases") or {}).get(tag, {}).get("runs") or [], key=lambda r: r.get("created_at") or "", reverse=True)
         runs = drun or sorted(pubs.get(tag) or [], key=lambda r: (r.get("created_at") or "", r.get("run_attempt") or 0), reverse=True)
         fin = next((r for r in runs if r.get("status") == "completed"), None)
         if DEC.fix_publish(fin):
@@ -212,9 +213,15 @@ def build():
                 for j in r.get("failed_jobs") or []:
                     jobs.setdefault((j["name"], j.get("error_line")), []).append(r.get("event"))
             c = fin.get("conclusion")
-            title = "; ".join(f"{n.split(' / ')[-1]} ({'+'.join(e)})" for (n, _), e in jobs.items()) or f"publish.yml {tag}"
+            # round 2 (decision #7): a tag whose only failed jobs are platform jobs (gating policy: known issue, not gating) is
+            # not an action; it goes to one "known" line under the inbox
+            plat = ((desk.get("overview") or {}).get("policy") or {}).get("platform")
+            if plat and jobs and all(re.search(plat, n) for n, _ in jobs):
+                known_pub.append(dict(tag=tag, jobs=sorted({n.split(" / ")[-1] for n, _ in jobs}), url=fin.get("url") or fin.get("html_url")))
+                continue
+            title ="; ".join(f"{n.split(' / ')[-1]} ({'+'.join(e)})" for (n, _), e in jobs.items()) or f"publish.yml {tag}"
             note = "\n".join(f"{n} [{'+'.join(e)}]: {err or '—'}" for (n, err), e in jobs.items())
-            add("fix", f"release:{tag}", tag, title, [f"publish.yml {c} for {tag}", f"publish.yml {c} cho {tag}"],
+            add("fix", f"release:{tag}", tag, title, [f"publish.yml {c} for {tag}", f"publish.yml của {tag}: " + {"failure": "lỗi", "cancelled": "bị huỷ", "timed_out": "quá giờ"}.get(c, str(c))],
                 fin.get("url") or fin.get("html_url"), ["publish run", "run publish"], when=fin.get("created_at"),
                 note=note or None, errors=[dict(job=n, events=e, line=err) for (n, err), e in jobs.items()],
                 src=src_at.get("registries") if drun else snap.get("at"))
@@ -225,7 +232,7 @@ def build():
         ids = [r["id"] for r in carry]
         add("fix", None, ids[0] + ("–" + ids[-1] if len(ids) > 1 else ""), carry[0]["cols"][0] + (f" (+{len(carry) - 1})" if len(carry) > 1 else ""),
             [f"{len(carry)} carry-over blockers from last release open", f"{len(carry)} blocker mang từ bản trước còn mở"],
-            "#obs/coming", ["Release cockpit", "Release cockpit"], note="\n".join(f"{r['id']} · {r['cols'][0]} — {(r['cols'] + ['', ''])[2]}" for r in carry),
+            "#obs/coming", ["Release plan", "Kế hoạch release"], note="\n".join(f"{r['id']} · {r['cols'][0]} — {(r['cols'] + ['', ''])[2]}" for r in carry),
             src=src_at.get("release_prep"))   # age of the prep doc: shown as a stale chip when > 48 h
     decide_open = [r["id"] for r in prep if r.get("id", "").startswith("D")
                    and not re.match(r"^(decided|done|xong|đã)", (r.get("cols") + ["", "", "", ""])[3] or "", re.I)]
@@ -276,7 +283,7 @@ def build():
                                                       en="release gate not computed (re-run export_page_data.py)",
                                                       vi="chưa tính release gate (chạy lại export_page_data.py)")],
                       known=[], unknown=[], dev=[], counts=dict(hard=0, soft=0, known=0, unknown=0), stale_days=None,
-                      summary=[dict(en="CANNOT TELL: the release gate was not computed", vi="CHƯA BIẾT: chưa tính release gate", href=None)] * 3)
+                      summary=[dict(en="CANNOT TELL: the release gate was not computed", vi="CHƯA RÕ: chưa tính release gate", href=None)] * 3)
         lt = (desk.get("releases") or {}).get(desk.get("latest")) or {}
         st = (desk.get("releases") or {}).get(desk.get("stable")) or {}
         gate = dict(next_rc=og.get("next_rc") or desk.get("next_rc") or nxt, latest=desk.get("latest"), stable=desk.get("stable"),
@@ -292,7 +299,8 @@ def build():
     for x in rv.get("queue") or []:
         g = x.get("gates") or {}
         # green on DCO + quality + GPU unit and the MP suite never ran; approved PRs too (they may also need a rebase)
-        if x["verb"] in ("review", "full", "rebase", "merge") and all(g.get(k) == "ok" for k in ("dco", "quality", "unit"))                 and g.get("mp") in ("label", "missing"):
+        # every decisions.py 'full' PR is in, so the "add 'full'" count here is the inbox count (review round 2, finding 2)
+        if x["verb"] == "full" or x["verb"] in ("review", "rebase", "merge") and all(g.get(k) == "ok" for k in ("dco", "quality", "unit"))                 and g.get("mp") in ("label", "missing"):
             p = gql.get(x["num"]) or {}
             ready.append(dict(num=x["num"], key=f"pr:{x['num']}" if f"pr:{x['num']}" in nodes else None, title=x["title"], author=x.get("author"),
                               age_d=x.get("age_d"), review=x.get("review"), mergeable=p.get("mergeable"), verb=x["verb"],
@@ -314,7 +322,9 @@ def build():
                             review_queue=sum(1 for x in rv.get("queue") or [] if x["verb"] == "review"),
                             author=sum(1 for x in rv.get("queue") or [] if x["verb"] in ("red", "dco", "author")),
                             release_decisions=decide_open),
-                known_red=known_red, releases=releases, next_release=nxt_row, gate=gate, ready=ready,
+                known_red=known_red, known_pub=known_pub, releases=releases, next_release=nxt_row, gate=gate, ready=ready,
+                # review 3 (finding 5): the PR snapshot holds the N most recently updated of `total` open PRs; every PR count says so
+                pr_sample=dict(n=len(gql), total=((snap.get("gh") or {}).get("prs_gql") or {}).get("totalCount") or len(gql)) if gql else None,
                 desk=dict(releases=desk.get("releases") or {}, matrix=desk.get("matrix") or {}, focus=desk.get("focus") or [],
                           good=desk.get("good"), core=desk.get("core")) if desk else None,
                 verbs={k: list(v) for k, v in DEC.VERBS.items()}, rules=DEC.RULE, order=DEC.TODAY)
@@ -342,8 +352,8 @@ CSS = r"""
 .tdy-kpi{margin:2px 0 12px;font-size:14px}
 .tdy-tiles{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin:4px 0 16px}
 .tdy-tile{border:1px solid var(--border);border-radius:10px;padding:10px 12px;background:var(--surface-1)}
-.tdy-tile .l{font-size:11px;font-weight:700;letter-spacing:.05em;text-transform:uppercase;color:var(--text-muted)}
-.tdy-tile .v{font-size:26px;font-weight:700;line-height:1.15;margin:2px 0;color:var(--text-primary);font-variant-numeric:tabular-nums}
+.tdy-tile .l{font-size:12px;font-weight:700;letter-spacing:.05em;text-transform:uppercase;color:var(--text-muted)}
+.tdy-tile .v{font-size:28px;font-weight:700;line-height:1.15;margin:2px 0;color:var(--text-primary);font-variant-numeric:tabular-nums}
 .tdy-tile .s{font-size:12px;color:var(--text-secondary);line-height:1.35;overflow-wrap:anywhere}
 .tdy-tile.warn{border-color:var(--warning)}
 .tdy-st{display:inline-flex;align-items:center;gap:5px;font-size:12px;font-weight:650;color:var(--text-primary)}
@@ -351,14 +361,14 @@ CSS = r"""
 .tdy-tile.warn .tdy-st i{background:var(--warning)}
 .tdy-list{border-top:1px solid var(--border)}
 .tdy-row{display:grid;grid-template-columns:170px minmax(0,1.6fr) minmax(0,1.3fr) max-content;gap:4px 14px;align-items:baseline;padding:8px 4px;border-bottom:1px solid var(--border)}
-.tdy-row.hd{font-size:10.5px;font-weight:700;letter-spacing:.05em;text-transform:uppercase;color:var(--text-muted);padding-top:6px;padding-bottom:6px}
+.tdy-row.hd{font-size:12px;font-weight:700;letter-spacing:.05em;text-transform:uppercase;color:var(--text-muted);padding-top:6px;padding-bottom:6px}
 .tdy-obj{min-width:0;display:flex;gap:8px;align-items:baseline}
 #todaySec .tdy-row.hd{display:none}
 .tdy-obj .t{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--text-secondary)}
 .tdy-obj .id{font-weight:650;white-space:nowrap}
 .tdy-why{color:var(--text-primary)}
 .tdy-ev{font-weight:600;color:var(--accent-text);white-space:nowrap}
-.tdy-v{display:inline-flex;align-items:center;gap:6px;font-size:11px;font-weight:750;letter-spacing:.03em;padding:2px 8px;border-radius:6px;border:1.5px solid var(--border);color:var(--text-primary);white-space:nowrap;cursor:help;margin:0 4px 2px 0;background:var(--surface-1)}
+.tdy-v{display:inline-flex;align-items:center;gap:6px;font-size:12px;font-weight:750;letter-spacing:.03em;padding:2px 8px;border-radius:6px;border:1.5px solid var(--border);color:var(--text-primary);white-space:nowrap;cursor:help;margin:0 4px 2px 0;background:var(--surface-1)}
 .tdy-v::before{content:"";width:7px;height:7px;border-radius:50%;background:var(--text-muted);flex:none}
 .tdy-v.t-act{border-color:var(--critical)}.tdy-v.t-act::before{background:var(--critical)}
 .tdy-v.t-do{border-color:var(--warning)}.tdy-v.t-do::before{background:var(--warning)}
@@ -387,31 +397,32 @@ CSS = r"""
 .viz-root .rel-t .tdy-v::before,.viz-root #relVerdict .mx .tdy-v::before{display:none!important}
 #relVerdict .rel-feat a,#relVerdict .rel-t td.rel-tag a,#relVerdict .rel-t td a[data-ent]{color:var(--text-1)!important;text-decoration:none!important}
 #relVerdict .rel-feat a:hover,#relVerdict .rel-t td a[data-ent]:hover{color:var(--accent-text)!important;text-decoration:underline!important}
+#relVerdict .rel-reg{display:flex;align-items:center;gap:6px;min-width:0;max-width:280px;white-space:nowrap}#relVerdict .rel-miss{overflow:hidden;text-overflow:ellipsis;min-width:0}
 .rel-feat{display:inline-flex;align-items:center;gap:4px;margin:0 10px 2px 0;white-space:nowrap}
 .rel-feat i{width:7px;height:7px;border-radius:50%;background:var(--text-muted)}.rel-feat i.green{background:var(--good)}.rel-feat i.red{background:var(--critical)}
-.rel-feat small,.rel-meta{color:var(--text-muted);font-size:11.5px}
+.rel-feat small,.rel-meta{color:var(--text-muted);font-size:12px}
 .gng{display:grid;grid-template-columns:minmax(0,2fr) repeat(3,minmax(0,1fr));gap:10px;margin:4px 0 12px;border:1px solid var(--border);border-radius:10px;padding:10px 12px;background:var(--surface-1)}
-.gng .l{font-size:11px;font-weight:700;letter-spacing:.05em;text-transform:uppercase;color:var(--text-muted);margin-bottom:4px}
-.gng .v{font-size:17px;font-weight:700;color:var(--text-primary)}
+.gng .l{font-size:12px;font-weight:700;letter-spacing:.05em;text-transform:uppercase;color:var(--text-muted);margin-bottom:4px}
+.gng .v{font-size:16px;font-weight:700;color:var(--text-primary)}
 .gng .s{font-size:12px;color:var(--text-secondary);line-height:1.4}
 .gng ul{margin:6px 0 0;padding-left:18px;font-size:12.5px;line-height:1.55;color:var(--text-primary)}
 .gng-cell{border-left:1px solid var(--border);padding-left:10px;min-width:0}
-.gng-foot{grid-column:1/-1;font-size:11.5px;color:var(--text-muted)}
+.gng-foot{grid-column:1/-1;font-size:12px;color:var(--text-muted)}
 .gng-go{all:unset;cursor:pointer;color:var(--accent-text);font-weight:700;padding:0 4px}
 .gng-go:focus-visible,.tdy-copy:focus-visible{outline:2px solid var(--focus)}
-.tdy-hint{font-size:11.5px;color:var(--warning);font-weight:600}
-.tdy-stale{display:inline-block;font-size:10.5px;font-weight:700;padding:0 6px;border-radius:5px;border:1px dashed var(--warning);color:var(--warning);white-space:nowrap;margin-left:4px}
-.tdy-err{display:block;margin-top:3px;font-family:ui-monospace,Consolas,monospace;font-size:11.5px;color:var(--critical);overflow-wrap:anywhere}
+.tdy-hint{font-size:12px;color:var(--warning);font-weight:600}
+.tdy-stale{display:inline-block;font-size:12px;font-weight:700;padding:0 6px;border-radius:5px;border:1px dashed var(--warning);color:var(--warning);white-space:nowrap;margin-left:4px}
+.tdy-err{display:block;margin-top:3px;font-family:ui-monospace,Consolas,monospace;font-size:12px;color:var(--critical);overflow-wrap:anywhere}
 .tdy-old{color:var(--warning);font-weight:600}
-.tdy-src{margin-top:4px;font-size:11.5px}.tdy-src>summary{cursor:pointer;color:var(--accent-text)}
+.tdy-src{margin-top:4px;font-size:12px}.tdy-src>summary{cursor:pointer;color:var(--accent-text)}
 .tdy-ready{margin-top:12px;border:1px solid var(--border);border-radius:8px;padding:0 12px}
 .tdy-ready>summary{cursor:pointer;padding:8px 0;font-size:12.5px;color:var(--text-primary)}
-.tdy-rtab{width:100%;border-collapse:collapse;font-size:12.5px}
-.tdy-rtab th{text-align:left;font-size:10.5px;letter-spacing:.05em;text-transform:uppercase;color:var(--text-muted);padding:4px 6px;border-bottom:1px solid var(--border)}
+.tdy-rtab{width:100%;border-collapse:collapse;font-size:var(--fs-body-sm)}
+.tdy-rtab th{text-align:left;font-size:12px;letter-spacing:.05em;text-transform:uppercase;color:var(--text-muted);padding:4px 6px;border-bottom:1px solid var(--border)}
 .tdy-rtab td{padding:5px 6px;border-bottom:1px solid var(--border);vertical-align:top}
 .tdy-rt{max-width:420px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .tdy-rtab.mx td:not(:first-child),.tdy-rtab.mx th:not(:first-child){text-align:center}
-.tdy-copy{all:unset;cursor:pointer;font-size:11.5px;font-weight:600;color:var(--accent-text);white-space:nowrap}
+.tdy-rtab td.cp{width:1%;text-align:right}
 .mx-h{margin:18px 0 2px;font-size:14px}
 .tdy-scroll{overflow-x:auto;max-width:100%;-webkit-overflow-scrolling:touch}
 @media (max-width:900px){.gng{grid-template-columns:repeat(2,minmax(0,1fr))}.gng-main{grid-column:1/-1}.gng-cell{border-left:0;padding-left:0;border-top:1px solid var(--border);padding-top:6px}}
@@ -428,7 +439,18 @@ CSS = r"""
   .tdy-table .tdy-obj .t{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--text-2);margin-top:2px}}
 .tdy-table .tdy-err{display:block;margin-top:2px;font:var(--fs-code)/var(--lh-code) var(--mono);color:var(--text-2)!important}
 .tdy-list{border-top:0}
-@media (max-width:767px){.tdy-table .tdy-obj,.tdy-table .tdy-obj .id,.tdy-table .tdy-obj .t{min-width:0;white-space:normal;overflow-wrap:anywhere}}
+@media (max-width:767px){.tdy-table .tdy-obj,.tdy-table .tdy-obj .id,.tdy-table .tdy-obj .t{min-width:0;white-space:normal;overflow-wrap:anywhere}
+  .tdy-table .tdy-obj .id{display:block;font-weight:600}.tdy-table .tdy-obj .t{display:block;margin-top:2px;color:var(--text-2)}}   /* round 5: the id never runs into the title */
+/* round 5: the ready-for-'full' queue becomes stacked rows below 600 px (id + title + copy, then owner / age / mergeable) */
+@media (max-width:600px){.tdy-rtab:not(.mx),.tdy-rtab:not(.mx) tbody{display:block}.tdy-rtab:not(.mx) thead{display:none}
+  .tdy-rtab:not(.mx) tr{display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 8px;padding:8px 0;border-bottom:1px solid var(--divider)}
+  .tdy-rtab:not(.mx) tr[hidden]{display:none}
+  .tdy-rtab:not(.mx) td{display:block;padding:0;border:0;max-width:none}
+  .tdy-rtab:not(.mx) td:first-child{order:0;white-space:nowrap}
+  .tdy-rtab:not(.mx) td.tdy-rt{order:1;flex:1 1 0;min-width:0;white-space:normal;overflow:visible;overflow-wrap:anywhere}
+  .tdy-rtab:not(.mx) td.cp{order:2;width:auto;align-self:center}
+  .tdy-rtab:not(.mx) tr::after{content:"";order:3;flex-basis:100%;height:0}
+  .tdy-rtab:not(.mx) td.rel-meta{order:4}.tdy-rtab:not(.mx) td.rel-meta:empty{display:none}}
 /* TODAY:CSS:END */
 """
 
@@ -461,18 +483,18 @@ JS = r"""
   const taChip=t=>t?`<span class="tdy-v agent" tabindex="0" data-rule="${esc('✦ Trace Agent · '+(t.tag||'')+' · '+(t.impact||''))}">✦ ${esc(t.cls||'')}</span>`:'';
   const ent=(k,lab)=>k&&window.ENT?ENT.a(k,lab):`<b>${esc(lab)}</b>`;
   const ageH=()=>D.snap_at?(Date.now()-Date.parse(D.snap_at))/36e5:null;
-  const fmtAge=h=>h==null?'–':h<1?'< 1 h':h<48?Math.round(h)+' h':Math.round(h/24)+' d';
+  const fmtAge=h=>h==null?'–':h<1?T('< 1 h','< 1 giờ'):h<48?Math.round(h)+T(' h',' giờ'):Math.round(h/24)+T(' d',' ngày');
   const ut=s=>s?String(s).replace('T',' ').slice(0,16)+' UTC':'–';
   const hOf=s=>s?(Date.now()-Date.parse(/[zZ]|[+-]\d\d:\d\d$/.test(s)?s:String(s).replace(' ','T')+'Z'))/36e5:null;
   const staleChip=s=>{const h=hOf(s);return h!=null&&h>48?`<span class="tdy-stale" title="${esc(T('Source data is older than 48 h','Dữ liệu nguồn cũ hơn 48 giờ'))}">${T('data','dữ liệu')} ${fmtAge(h)}</span>`:'';};
   // Go / No-Go for the next RC + rollback target: facts from the registries (ops-app/ops.db), read from today.json
   function strip(){const g=D.gate;if(!g)return '';
-    const V={no_go:['t-act',T('NO-GO for '+g.next_rc,'CHƯA ĐƯỢC cắt '+g.next_rc)],unknown:['t-do',T('CANNOT TELL for '+g.next_rc,'CHƯA BIẾT cho '+g.next_rc)],go_with_items:['t-do',T('GO with open items','ĐƯỢC, còn việc mở')],go:['t-ok','GO']}[g.verdict]||['t-do',esc(g.verdict)];
+    const V={no_go:['t-act',T('NO-GO for '+g.next_rc,'KHÔNG CẮT RC '+g.next_rc)],unknown:['t-do',T('CANNOT TELL for '+g.next_rc,'CHƯA RÕ cho '+g.next_rc)],go_with_items:['t-do',T('GO with open items','CẮT RC ĐƯỢC, còn việc mở')],go:['t-ok','GO']}[g.verdict]||['t-do',esc(g.verdict)];
     const rs=g.reasons.filter(r=>r.n).map(r=>`<li><b>${r.n}</b> ${esc(T(r.en,r.vi))}${r.items&&r.items.length?` <span class="rel-meta obsraw">· ${esc(r.items.slice(0,4).join(', '))}${r.items.length>4?' …':''}</span>`:''}`+
-      `${r.hinted&&r.hinted.length?` <span class="tdy-hint">⚑ ${esc(T(r.hinted.join(', ')+' look decided in practice',r.hinted.join(', ')+' có vẻ đã quyết trên thực tế'))}</span>`:''} <button type="button" class="gng-go" data-goto="${esc(r.goto)}">→</button></li>`).join('');
+      `${r.hinted&&r.hinted.length?` <span class="tdy-hint">⚑ ${esc(T(r.hinted.join(', ')+' look already decided',r.hinted.join(', ')+' có vẻ đã được quyết'))}</span>`:''} <button type="button" class="gng-go" data-goto="${esc(r.goto)}">→</button></li>`).join('');
     const art=a=>a&&a[1]?`${a[0]}/${a[1]}`:'–';
     const gd=g.good;
-    return `<div class="gng"><div class="gng-main"><div class="l">${T('Next RC','RC tiếp theo')} <span class="tdy-hint" title="${esc(T('One verdict from release_gate.py: rules over measured data, no AI','Một verdict từ release_gate.py: luật trên dữ liệu đo được, không có AI'))}">${T('rule verdict','verdict theo luật')}</span></div><span class="tdy-v ${V[0]}" style="font-size:13px">${esc(V[1])}</span><ul>${rs||'<li>'+T('Nothing blocks.','Không có gì chặn.')+'</li>'}</ul>`+
+    return `<div class="gng"><div class="gng-main"><div class="l">${T('Next RC','RC tiếp theo')} <span class="tdy-hint" title="${esc(T('One verdict from release_gate.py: fixed rules over measured data, no AI','Một kết luận từ release_gate.py: quy tắc cố định trên dữ liệu đo được, không dùng AI'))}">${T('rule verdict','kết luận theo quy tắc')}</span></div><span class="tdy-v ${V[0]}" style="font-size:13px">${esc(V[1])}</span><ul>${rs||'<li>'+T('Nothing blocks.','Không có gì chặn.')+'</li>'}</ul>`+
       (g.known&&g.known.length?`<div class="rel-meta" data-gate="known" title="${esc(g.known.map(k=>k.title||k.code).join('\n'))}">${T(g.known.length+' known issue'+(g.known.length>1?'s':'')+', not blocking: ',g.known.length+' vấn đề đã biết, không chặn: ')}<span class="obsraw">${esc(g.known.slice(0,3).map(k=>k.code).join(', '))}${g.known.length>3?' …':''}</span></div>`:'')+`</div>`+
       `<div class="gng-cell"><div class="l">${T('Latest tag','Tag mới nhất')}</div><div class="v">${ent('release:'+g.latest,g.latest)}</div><div class="s">${T('artifacts OK','artifact đạt')} <b>${art(g.latest_art)}</b></div></div>`+
       `<div class="gng-cell"><div class="l">${T('Stable (users have)','Stable (người dùng đang dùng)')}</div><div class="v">${ent('release:'+g.stable,g.stable)}</div><div class="s">${T('artifacts OK','artifact đạt')} <b>${art(g.stable_art)}</b>${g.stable_missing.length?'<br>'+T('missing','thiếu')+': <span class="obsraw">'+esc(g.stable_missing.join(', '))+'</span>':''}</div></div>`+
@@ -487,7 +509,7 @@ JS = r"""
     const t=(l,v,s,cls)=>`<div class="tdy-tile${cls?' '+cls:''}"><div class="l">${l}</div><div class="v">${v}</div><div class="s">${s}</div></div>`;
     // round 3 (A_visual 4.5): one line of counts instead of 4 cards; the data-age card moved to the header "Data" item
     return `<p class="tdy-kpi">`+[`<span title="${esc(kinds)}"><b>${c.decide}</b> ${T('to decide','cần quyết')}</span>`,
-      `<span title="${esc(T(`CI running ${c.watch_parts.ci_running} · post-merge CI ${c.watch_parts.post_merge} · dev known red ${c.watch_parts.known_red}`,`CI đang chạy ${c.watch_parts.ci_running} · CI sau merge ${c.watch_parts.post_merge} · dev đỏ đã biết ${c.watch_parts.known_red}`))}"><b>${c.watch}</b> ${T('to watch','theo dõi')}</span>`,
+      `<span title="${esc(T(`CI running ${c.watch_parts.ci_running} · post-merge CI ${c.watch_parts.post_merge} · known issues on dev ${c.watch_parts.known_red}`,`CI đang chạy ${c.watch_parts.ci_running} · CI sau merge ${c.watch_parts.post_merge} · vấn đề đã biết trên dev ${c.watch_parts.known_red}`))}"><b>${c.watch}</b> ${T('to watch','theo dõi')}</span>`,
       `<span title="${esc(T(`of ${c.merged_24h} merged in 24 h: post-merge CI green`,`trên ${c.merged_24h} PR merge trong 24 giờ: CI sau merge xanh`))}"><b>${c.done}</b> ${T('done today','xong hôm nay')}</span>`].join(' · ')+`</p>`;}
   function row(r){
     const obj=r.key?ent(r.key,r.label):`<b>${esc(r.label)}</b>`;
@@ -495,19 +517,26 @@ JS = r"""
     const pr=/^pr:/.test(r.key||'');
     return `<tr class="tdy-row${pr?' pr':''}" data-verb="${esc(r.verb)}"><td class="act">${act(r.verb,r.by)}${r.by!=='agent'&&r.ta?' '+taChip(r.ta):''}</td>`+
       `<td class="tdy-obj"${pr?` title="${esc(r.title||'')}"`:''}><span class="id">${obj}</span><span class="t${r.raw?' obsraw':''}" title="${esc(r.note||r.title||'')}">${esc(r.title||'')}</span></td>`+
-      `<td class="tdy-why wide">${esc(L(r.short))} ${staleChip(r.src)}${(r.errors||[]).filter(e=>e.line).map(e=>`<span class="tdy-err sub code obsraw" title="${esc(e.job)}">${esc(e.line)}</span>`).join('')}</td><td class="ev">${ev}</td></tr>`;}
-  function copyCmd(b){const c=b.dataset.cmd,done=()=>{b.textContent=T('copied','đã copy');setTimeout(()=>{b.textContent=T('copy cmd','copy lệnh');},1500);};
+      `<td class="tdy-why wide">${esc(L(r.short))} ${staleChip(r.src)}${(r.errors||[]).filter(e=>e.line&&!/^\(no error line/.test(e.line)).map(e=>`<span class="tdy-err sub code obsraw" title="${esc(e.job)}">${esc(e.line)}</span>`).join('')}</td><td class="ev">${ev}</td></tr>`;}
+  const CPI='<svg class="g" viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h8"/></svg>',OKI='<svg class="g" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>';
+  const cpBtn=c=>`<button type="button" class="rd-btn sm ghost icon tdy-copy" data-cmd="${esc(c)}" title="${esc(c)}" aria-label="${esc(T('Copy command','Chép lệnh'))}">${CPI}</button>`;   // per-row copy = a small icon button
+  function copyCmd(b){const c=b.dataset.cmd,done=()=>{b.innerHTML=OKI;b.setAttribute('aria-label',T('Copied','Đã chép'));setTimeout(()=>{b.innerHTML=CPI;b.setAttribute('aria-label',T('Copy command','Chép lệnh'));},1500);};
     if(navigator.clipboard)navigator.clipboard.writeText(c).then(done,()=>prompt('',c));else prompt('',c);}
   // PRs green on CPU + GPU unit whose MP suite has not run: a maintainer reviews, then adds 'full'. Not a rule verb (they are not approved).
+  // review 3 (finding 5): one classifier (decisions.py verb of each PR) for every PR count, and the PR sample size beside it
+  const verbSplit=R=>{const c={};R.forEach(p=>{c[p.verb]=(c[p.verb]||0)+1;});return D.order.concat(['review']).filter((v,i,a)=>c[v]&&a.indexOf(v)===i).map(v=>`${c[v]} ${esc(vlab(v).toLowerCase())}`).join(' · ');};
+  const sample=()=>{const S=D.pr_sample;return S&&S.total>S.n?` <span class="rel-meta" data-ux="pr-sample" title="${esc(T('The PR snapshot holds the most recently updated open PRs only (pr_pages).','Snapshot PR chỉ giữ các PR mở cập nhật gần nhất (pr_pages).'))}">· ${T(`sample: ${S.n} of ${S.total} open PRs`,`mẫu: ${S.n} / ${S.total} PR đang mở`)}</span>`:'';};
   function readyBox(){const R=D.ready||[];if(!R.length)return '';
     const cmd=n=>`gh pr edit ${n} --repo LMCache/LMCache --add-label full`;
-    const rowsH=R.map(p=>`<tr><td>${p.key?ent(p.key,'#'+p.num):'<b>#'+p.num+'</b>'}</td><td class="tdy-rt obsraw">${esc(p.title)}</td><td class="rel-meta">${p.assignees&&p.assignees.length?'<b>'+esc(p.assignees.join(', '))+'</b>':esc(p.author||'')+' <small>('+T('author','tác giả')+')</small>'}${p.review==='APPROVED'?' <span class="tdy-v t-ok">APPROVED</span>':''}${p.verb==='rebase'?' <span class="tdy-v t-do">'+T('rebase first','rebase trước')+'</span>':''}</td>`+
-      `<td class="rel-meta">${p.age_d!=null?Math.round(p.age_d)+' d':''}</td><td class="rel-meta">${esc(p.mergeable||'')}</td>`+
-      `<td><button type="button" class="tdy-copy" data-cmd="${esc(cmd(p.num))}" title="${esc(cmd(p.num))}">${T('copy cmd','copy lệnh')}</button></td></tr>`).join('');
-    return `<details class="tdy-ready"><summary><b>${R.length}</b> ${T("PRs are green on CPU + GPU unit and wait for a maintainer: review, then add 'full' so k3-multiprocess-test (required) runs","PR đã xanh CPU + GPU unit, chờ maintainer: review rồi gắn 'full' để k3-multiprocess-test (bắt buộc) chạy")}</summary>`+
-      `<div class="tdy-scroll"><table class="tdy-rtab"><thead><tr><th>PR</th><th>${T('Title','Tiêu đề')}</th><th>Owner</th><th>${T('Age','Tuổi')}</th><th>Mergeable</th><th></th></tr></thead><tbody>${rowsH}</tbody></table></div>`+
-      `<div class="rel-meta">${T('Approved first, then oldest. Owner = GitHub assignee; most PRs have none, then the author is shown.','PR đã duyệt lên trước, rồi cũ nhất. Owner = người được giao trên GitHub; đa số PR không có, khi đó hiện tác giả.')}</div></details>`;}
-  const redLine=x=>`${ent(x.key,x.slug+' #'+x.number)} <span class="rel-meta">(${x.green_at?T('last green','xanh cuối')+' '+(x.green_url?`<a href="${esc(x.green_url)}" target="_blank" rel="noopener">#${x.green_num}</a>`:'#'+x.green_num)+' '+esc(x.green_at.slice(0,10)):T('no green build since','không có build xanh từ')+' '+esc((x.history_from||'').slice(0,10))}${x.red_builds?' · '+x.red_builds+' '+T('red builds since','build đỏ từ đó'):''})</span>`;
+    // GitHub leaves 'mergeable' UNKNOWN until it computes it: say so once in the header, a dash in the row; no column when no row has a value
+    const hasM=R.some(p=>p.mergeable&&p.mergeable!=='UNKNOWN'),mCell=p=>hasM?`<td class="rel-meta">${p.mergeable&&p.mergeable!=='UNKNOWN'?esc(p.mergeable):'–'}</td>`:'';
+    const rowsH=R.map(p=>`<tr><td>${p.key?ent(p.key,'#'+p.num):'<b>#'+p.num+'</b>'}</td><td class="tdy-rt obsraw">${esc(p.title)}</td><td class="rel-meta">${p.assignees&&p.assignees.length?'<b>'+esc(p.assignees.join(', '))+'</b>':esc(p.author||'')+' <small>('+T('author','tác giả')+')</small>'}${p.review==='APPROVED'?' <span class="rd-chip pass">'+T('Approved','Đã duyệt')+'</span>':''}${p.verb==='rebase'?' <span class="rd-chip attn">'+T('Rebase first','Rebase trước')+'</span>':''}</td>`+
+      `<td class="rel-meta">${p.age_d!=null?Math.round(p.age_d)+T(' d',' ngày'):''}</td>${mCell(p)}`+
+      `<td class="cp">${cpBtn(cmd(p.num))}</td></tr>`).join('');
+    return `<details class="tdy-ready"><summary><b>${R.length}</b> ${T("PRs have not run the required k3-multiprocess-test yet","PR chưa chạy k3-multiprocess-test (bắt buộc)")}: ${verbSplit(R)}${sample()}</summary>`+
+      `<div class="tdy-scroll"><table class="tdy-rtab"><thead><tr><th>PR</th><th>${T('Title','Tiêu đề')}</th><th>Owner</th><th>${T('Age','Tuổi')}</th>${hasM?`<th>Mergeable</th>`:''}<th></th></tr></thead><tbody>${rowsH}</tbody></table></div>`+
+      `<div class="rel-meta">${T('Approved first, then oldest. Owner = GitHub assignee; most PRs have none, then the author is shown.','PR đã duyệt lên trước, rồi cũ nhất. Owner = người được giao trên GitHub; đa số PR không có, khi đó hiện tác giả.')}${hasM?' '+T('Mergeable – = not computed by GitHub yet.','Mergeable – = GitHub chưa tính.'):''}</div></details>`;}
+  const redLine=x=>`${ent(x.key,x.slug+' #'+x.number)} <span class="rel-meta">(${x.green_at?T('last green','xanh cuối')+' '+(x.green_url?`<a href="${esc(x.green_url)}" target="_blank" rel="noopener">#${x.green_num}</a>`:'#'+x.green_num)+' '+esc(x.green_at.slice(0,10)):T('no green build since','không có build xanh từ')+' '+esc((x.history_from||'').slice(0,10))}${x.red_builds?' · '+x.red_builds+' '+T(x.red_builds===1?'red build after it':'red builds after it','build đỏ sau đó'):''})</span>`;
   function render(){
     const c=D.counts;
     H.textContent=T('Action inbox','Hộp việc hôm nay');   // v2: no section numbers in visible headings
@@ -519,19 +548,20 @@ JS = r"""
     const seg=used.length>1?`<div class="rd-seg tdy-seg" role="group" aria-label="${esc(T('Filter by action','Lọc theo hành động'))}"><button type="button" data-f="" aria-pressed="${!filt}">${T('All','Tất cả')} <span class="n">${D.rows.length}</span></button>`+
       used.map(v=>`<button type="button" data-f="${esc(v)}" aria-pressed="${filt===v}">${esc(vlab(v))} <span class="n">${cnt[v]}</span></button>`).join('')+`</div>`:'';
     // round 2 B4: built from the PR / CI snapshot; when it is old the rows may contradict the verdict banner above
-    const sH=hOf(D.snap_at),stl=sH>48?`<div class="ux-stalebox" style="margin:0 0 8px"><b>${T(`Built from the snapshot of ${ut(D.snap_at)} (${fmtAge(sH)} old).`,`Dựng từ snapshot ${ut(D.snap_at)} (đã ${fmtAge(sH)}).`)}</b> ${T('Rows may be out of date: the verdict banner and the top blocker above use the current release data and win when they disagree.','Các dòng có thể đã cũ: banner verdict và top blocker phía trên dùng dữ liệu release hiện tại và được ưu tiên khi hai bên khác nhau.')}</div>`:'';
+    const sH=hOf(D.snap_at),stl=sH>48?`<div class="ux-stalebox" style="margin:0 0 8px"><b>${T(`Built from the snapshot of ${ut(D.snap_at)} (${fmtAge(sH)} old).`,`Dựng từ snapshot ${ut(D.snap_at)} (đã ${fmtAge(sH)}).`)}</b> ${T('Rows may be out of date: the verdict banner and the top blocker above use the current release data and win when they disagree.','Các dòng có thể đã cũ: banner kết luận và top blocker phía trên dùng dữ liệu release hiện tại và được ưu tiên khi hai bên khác nhau.')}</div>`:'';
     const list=D.rows.length?`${stl}${seg}<div class="tdy-list tdy-scroll${sH>48?' tdy-old':''}"><table class="rd-table rd-list tdy-table">${hd}<tbody>${vis.map(row).join('')}</tbody></table></div>`+(rest>0?`<button type="button" class="tdy-more" id="tdyMore">${T(`Show ${rest} more`,`Hiện thêm ${rest}`)}</button>`:''):
       `<div class="tdy-empty">${T('Nothing needs a decision now.','Hiện không có gì cần quyết.')}</div>`;
     const foot=`<div class="tdy-foot">`+
-      (c.release_decisions.length?`<div>${T(`Release Lead decisions still open: ${c.release_decisions.join(', ')}`,`Quyết định của Release Lead còn mở: ${c.release_decisions.join(', ')}`)} · <button type="button" data-goto="obs/coming">${T('Release cockpit','Release cockpit')} →</button></div>`:'')+
-      `<div>${T(`${c.review_queue} PRs wait for a review; ${c.author} wait for their author`,`${c.review_queue} PR chờ review; ${c.author} PR chờ tác giả`)} · <button type="button" data-goto="obs/overlap">${T('Rebase risk','Rủi ro rebase')} →</button></div>`+
-      (D.known_red.length?`<div>${T('Dev known red','Dev đỏ đã biết')}: ${D.known_red.map(redLine).join(' · ')}</div>`:'')+
+      (c.release_decisions.length?`<div>${T(`Release owner decisions still open: ${c.release_decisions.join(', ')}`,`Quyết định của Người phụ trách release còn mở: ${c.release_decisions.join(', ')}`)} · <button type="button" data-goto="obs/coming">${T('Release plan','Kế hoạch release')} →</button></div>`:'')+
+      `<div>${T(`${c.review_queue} PRs wait for a review; ${c.author} wait for their author`,`${c.review_queue} PR chờ review; ${c.author} PR chờ tác giả`)}${sample()} · <button type="button" data-goto="obs/overlap">${T('Rebase risk','Rủi ro rebase')} →</button></div>`+
+      (D.known_red.length?`<div>${T('Known issue on dev','Vấn đề đã biết trên dev')}: ${D.known_red.map(redLine).join(' · ')}</div>`:'')+
+      ((D.known_pub||[]).length?`<div>${T('Known issue, not gating','Vấn đề đã biết, không chặn')}: ${D.known_pub.map(k=>`${ent('release:'+k.tag,k.tag)} <span class="rel-meta">${esc(k.jobs.join(', '))}${k.url?` <a href="${esc(k.url)}" target="_blank" rel="noopener">${T('run','run')} ↗</a>`:''}</span>`).join(' · ')}</div>`:'')+
       `</div>`;
-    const rules=`<details class="tdy-rules"><summary>${T('How each verb is decided (decisions.py)','Mỗi động từ được quyết thế nào (decisions.py)')}</summary><dl>`+
-      Object.keys(D.rules).map(v=>`<dt>${chip(v,v==='block'?'agent':'rule')}</dt><dd>${esc(L(D.rules[v]))}</dd>`).join('')+`</dl></details>`;
+    const rules=`<details class="tdy-rules"><summary>${T('How each action label is chosen','Cách chọn từng nhãn hành động')}</summary><dl>`+
+      Object.keys(D.rules).map(v=>`<dt>${chip(v,v==='block'?'agent':'rule')}</dt><dd>${esc(L(D.rules[v]))}</dd>`).join('')+`</dl><p class="rel-meta">${T('Source: decisions.py','Nguồn: decisions.py')}</p></details>`;
     // the Release Desk sections (build_desk.py) above already show verdict, $GOOD and blockers: no second Go/No-Go strip then
     // ready-for-'full' queue: one copy only, on Rebase risk (#ovReady, merged 2026-11-24); here a count + link
-    const readyLine=()=>{const n=(D.ready||[]).length;return n?`<div class="tdy-foot"><div><b>${n}</b> ${T("PRs are green on CPU + GPU unit and wait for a maintainer to add 'full'","PR đã xanh CPU + GPU unit, chờ maintainer gắn 'full'")} · <button type="button" data-goto="obs/overlap">${T('Rebase risk','Rủi ro rebase')} →</button></div></div>`:'';};
+    const readyLine=()=>{const n=(D.ready||[]).length;return n?`<div class="tdy-foot"><div><b>${n}</b> ${T("PRs have not run the required k3-multiprocess-test yet","PR chưa chạy k3-multiprocess-test (bắt buộc)")}: ${verbSplit(D.ready)} · <button type="button" data-goto="obs/overlap">${T('Rebase risk','Rủi ro rebase')} →</button></div></div>`:'';};
     body.innerHTML=(document.getElementById('dkWhere')?'':strip())+tiles()+list+(document.getElementById('ovReady')?readyLine():readyBox())+foot+rules;
     const m=document.getElementById('tdyMore'); if(m) m.addEventListener('click',()=>{more=true;render();});
     body.querySelectorAll('.tdy-seg [data-f]').forEach(b=>b.addEventListener('click',()=>{filt=b.dataset.f||null;more=false;render();
@@ -567,13 +597,13 @@ JS = r"""
   function regLine(tag){const x=D.desk&&D.desk.releases[tag];if(!x||x.verdict==='no_data')return '';
     const cls=x.n_ok===x.n_expected?'t-ok':x.n_ok?'t-do':'t-act';
     return `<div class="rel-meta rel-reg"><span class="tdy-v ${cls}" data-rule="${esc(T('Checked in PyPI, GitHub Releases and Docker Hub (ops-app).','Kiểm tra trực tiếp PyPI, GitHub Releases, Docker Hub (ops-app).'))}" tabindex="0">${T('Registry','Registry')} ${x.n_ok}/${x.n_expected}</span>`+
-      `${x.missing.length?`<span class="obsraw">`+esc(T('missing: ','thiếu: ')+x.missing.map(m=>m.label+(m.detail&&!/^(no tag|not on PyPI)$/.test(m.detail)?' ('+m.detail+')':'')).join(', '))+'</span>':''}</div>`;}
+      `${x.missing.length?`<span class="obsraw rel-miss" title="${esc(x.missing.map(m=>m.label+(m.detail&&!/^(no tag|not on PyPI)$/.test(m.detail)?' ('+m.detail+')':'')).join('\n'))}">`+esc(T('missing ','thiếu ')+x.missing[0].label)+(x.missing.length>1?' '+esc(T(`+${x.missing.length-1} more`,`+${x.missing.length-1} mục`)):'')+'</span>':''}</div>`;}   // round 4: one line, the full list in the tooltip
   function matrixBox(){const M=D.desk;if(!M||!M.focus.length)return '';
     const tags=M.focus.filter(t=>M.matrix[t]);const codes=M.matrix[tags[0]].map(r=>r.code);const by={};
     tags.forEach(t=>M.matrix[t].forEach(r=>{(by[r.code]=by[r.code]||{})[t]=r;}));
     const cell=r=>{if(!r||!r.expected)return '<span class="rel-meta">—</span>';if(r.present==null)return '?';
       const k=r.ok?['t-ok','✓']:r.present?['t-do','!']:['t-act','✗'];
-      return `<a class="tdy-v ${k[0]}" href="${esc(r.url||'#')}" target="_blank" rel="noopener" title="${esc([r.ref,r.detail].filter(Boolean).join(' · '))}">${k[1]}</a>${!r.ok&&r.detail?`<div class="rel-meta obsraw">${esc(r.detail)}</div>`:''}`;};
+      return `<a class="tdy-v ${k[0]}" href="${esc(r.url||'#')}" target="_blank" rel="noopener" title="${esc([r.ref,r.detail].filter(Boolean).join(' · '))}">${k[1]}</a>${!r.ok&&r.detail?`<div class="rel-meta">${esc(r.detail)}</div>`:''}`;};
     const gd=M.good;
     return `<h3 class="mx-h">${T('What users actually got (registries)','Người dùng thực sự nhận được gì (registry)')}</h3>`+
       `<p class="sub">${T('✓ present and correct · ! present but wrong (e.g. per-arch tags only, wrong version) · ✗ missing · — not expected for this kind of tag.','✓ có và đúng · ! có nhưng sai (vd. chỉ tag per-arch, sai version) · ✗ thiếu · — không yêu cầu cho loại tag này.')}`+
@@ -587,8 +617,8 @@ JS = r"""
     document.getElementById('ovReadySub').textContent=T('Green on DCO, code quality and GPU unit; the required MP suite has not run. "Rebase now" is above; the overlap pairs follow below.','Đã xanh DCO, code quality và GPU unit; bộ MP bắt buộc chưa chạy. "Rebase ngay" ở phía trên; các cặp PR chồng lấn ở bên dưới.');
     const b=document.getElementById('ovReadyBody');b.innerHTML=readyBox().replace('<details class="tdy-ready">','<details class="tdy-ready" open>');
     {const rows=[...b.querySelectorAll('tbody tr')],sc=b.querySelector('.tdy-scroll');if(rows.length>5&&sc){rows.slice(5).forEach(r=>r.hidden=true);   // round 3 (C_ia P4): top 5 + more
-      const m=document.createElement('button');m.type='button';m.className='tdy-copy';m.textContent=T(`Show ${rows.length-5} more`,`Hiện thêm ${rows.length-5}`);m.addEventListener('click',()=>{rows.forEach(r=>r.hidden=false);m.remove();});sc.after(m);}}
-    b.querySelectorAll('.tdy-copy').forEach(x=>x.addEventListener('click',()=>copyCmd(x)));}
+      const m=document.createElement('button');m.type='button';m.className='rd-btn sm';m.textContent=T(`Show ${rows.length-5} more`,`Hiện thêm ${rows.length-5}`);m.addEventListener('click',()=>{rows.forEach(r=>r.hidden=false);m.remove();});sc.after(m);}}
+    b.querySelectorAll('.tdy-copy[data-cmd]').forEach(x=>x.addEventListener('click',()=>copyCmd(x)));}
   const start=()=>{render();renderRel();renderOv();addEventListener('langchange',()=>{render();renderRel();renderOv();});};
   if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',start);else start();
 })();

@@ -35,6 +35,9 @@ LOADER = r"""<script id="rdLoader">
 var D=document,W=window,C=W.RD_DATA=__CFG__;
 function lang(){try{var h=D.documentElement.lang;if(h==='vi'||h==='en')return h;if(W.I18N&&I18N.lang)return I18N.lang;return localStorage.getItem('ciMapLang')||localStorage.getItem('opsLang')||D.documentElement.lang||'en';}catch(e){return 'en';}}
 function T(en,vi){return lang()==='vi'?vi:en;}
+/* plain names for the data blocks in the error pill; the technical id and the browser error stay in its tooltip */
+var NM={cpuData:['CPU tests','test CPU'],deskData:['release desk','bàn release'],entData:['links between items','liên kết giữa các mục'],gatesData:['gates and test tiers','gate và tầng test'],i18nData:['Vietnamese text','chữ tiếng Việt'],impactData:['CI impact','tác động CI'],k3MonitorData:['k3 monitor','theo dõi k3'],kbData:['knowledge base','kho kiến thức'],obsCfg:['watch settings','cài đặt theo dõi'],obsHist:['history','lịch sử'],obsSnap:['GitHub / Buildkite snapshot','bản chụp GitHub / Buildkite'],opsData:['CI and PR tabs','các tab CI và PR'],piData:['PR inspector','PR inspector'],r11Data:['CI cost report','báo cáo chi phí CI'],researchData:['research reports','báo cáo nghiên cứu'],todayData:['today','hôm nay'],uxData:['page settings','cài đặt trang'],weeklyData:['weekly full build','weekly full build']};
+function nm(id){var n=NM[id];return n?T(n[0],n[1]):id;}
 function pill(id,html,bad){var p=D.getElementById(id);if(!p){p=D.createElement('div');p.id=id;p.setAttribute('role','status');
  p.style.cssText='position:fixed;right:16px;bottom:16px;z-index:2147483000;max-width:calc(100vw - 32px);padding:8px 12px;border-radius:8px;font:13px/1.4 system-ui,sans-serif;box-shadow:0 2px 8px rgba(0,0,0,.25)';
  (D.body||D.documentElement).appendChild(p);}
@@ -47,7 +50,7 @@ var ready=new Promise(function(ok){if(D.readyState==='loading')D.addEventListene
 ready.then(function(){pill('rdLoad',T('Loading data…','Đang tải dữ liệu…'));});
 Promise.all([ready].concat(got)).then(function(res){
  /* one failed block must not blank every view (review 6.3): fill what arrived, run every script, name what is missing */
- var bad=[];ids.forEach(function(id,i){var x=res[i+1],el=D.getElementById(id);if(!el)return;if(x.ok)el.textContent=x.t;else bad.push(id+' ('+x.e+')');});
+ var bad=[],tech=[];ids.forEach(function(id,i){var x=res[i+1],el=D.getElementById(id);if(!el)return;if(x.ok)el.textContent=x.t;else{bad.push(nm(id));tech.push(id+' ('+x.e+')');}});
  Object.defineProperty(D,'readyState',{configurable:true,get:function(){return 'loading';}});
  try{[].slice.call(D.querySelectorAll('script[type="__DEFER__"]')).forEach(function(old){
    var s=D.createElement('script');for(var a=0;a<old.attributes.length;a++){var n=old.attributes[a].name;if(n!=='type')s.setAttribute(n,old.attributes[a].value);}
@@ -55,11 +58,11 @@ Promise.all([ready].concat(got)).then(function(res){
  finally{delete D.readyState;}
  D.dispatchEvent(new Event('DOMContentLoaded',{bubbles:true}));
  var p=D.getElementById('rdLoad');
- if(bad.length){pill('rdLoad',T('Some data did not load, the views that need it are empty: ','Một phần dữ liệu không tải được, các view cần nó đang trống: ')+bad.join(', ').replace(/[<>&]/g,'')+' · <a href="" style="color:#fff;text-decoration:underline">'+T('Retry','Thử lại')+'</a>',true);if(W.console)console.warn('release-desk data missing:',bad.join(', '));}
+ if(bad.length){pill('rdLoad',T('Some data did not load (','Một phần dữ liệu không tải được (')+bad.join(', ').replace(/[<>&]/g,'')+'). <a href="" style="color:#fff;text-decoration:underline">'+T('Reload the page','Tải lại trang')+'</a>',true).title=tech.join('\n');if(W.console)console.warn('release-desk data missing:',tech.join(', '));}
  else if(p)p.remove();
  chip();watch();
 }).catch(function(e){
- pill('rdLoad',T('Data did not load: ','Không tải được dữ liệu: ')+String(e&&e.message||e).replace(/[<>&]/g,'')+' · <a href="" style="color:#fff;text-decoration:underline">'+T('Retry','Thử lại')+'</a>',true);
+ pill('rdLoad',T('Data did not load. ','Không tải được dữ liệu. ')+'<a href="" style="color:#fff;text-decoration:underline">'+T('Reload the page','Tải lại trang')+'</a>',true).title=String(e&&e.message||e);
  if(W.console)console.warn('release-desk data:',e);
 });
 function chip(){

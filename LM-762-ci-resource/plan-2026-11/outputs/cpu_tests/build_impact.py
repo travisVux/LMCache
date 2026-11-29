@@ -64,7 +64,7 @@ CSS = r"""
 .im-verdict{border:1px solid var(--border);border-left:4px solid var(--text-3);border-radius:var(--r-box);padding:12px 14px;background:var(--surface-1)}
 .im-verdict[data-state="early"]{border-left-color:var(--warn)}.im-verdict[data-state="better"]{border-left-color:var(--ok)}.im-verdict[data-state="worse"]{border-left-color:var(--bad)}
 .im-verdict .top{display:flex;flex-wrap:wrap;gap:6px 16px;align-items:center}
-.im-verdict .vt{font-size:22px;font-weight:700;color:var(--text-1);line-height:1.2}
+.im-verdict .vt{font-size:20px;font-weight:700;color:var(--text-1);line-height:1.2}
 .im-verdict .vt .ic{margin-right:8px}
 .im-verdict[data-state="early"] .vt .ic{color:var(--warn)}.im-verdict[data-state="better"] .vt .ic{color:var(--ok)}.im-verdict[data-state="worse"] .vt .ic{color:var(--bad)}
 .im-prog{display:inline-flex;align-items:center;gap:8px;font-size:13px;color:var(--text-2);font-weight:600}
@@ -74,7 +74,7 @@ CSS = r"""
 .im-sofar-h{font-size:12px;color:var(--text-3);margin:0 0 6px}
 .im-chips{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
 .im-chip{border:1px solid var(--border);border-radius:var(--r-box);padding:8px 10px;background:var(--surface-2);min-width:0}
-.im-chip .h{font-size:15px;font-weight:700;color:var(--text-1);display:flex;flex-wrap:wrap;gap:2px 6px;align-items:baseline}
+.im-chip .h{font-size:14px;font-weight:700;color:var(--text-1);display:flex;flex-wrap:wrap;gap:2px 6px;align-items:baseline}
 .im-chip .h .st{font-size:13px;font-weight:650;color:var(--text-2)}
 .im-chip.good{background:var(--ok-bg);border-color:color-mix(in oklab,var(--ok) 35%,transparent)}.im-chip.good .h .st{color:var(--ok)}
 .im-chip.bad{background:var(--bad-bg);border-color:color-mix(in oklab,var(--bad) 35%,transparent)}.im-chip.bad .h .st{color:var(--bad)}
@@ -85,13 +85,13 @@ CSS = r"""
 .im-row{display:grid;grid-template-columns:minmax(170px,28%) minmax(0,1fr) minmax(150px,24%);column-gap:16px;align-items:start;padding:8px 0;border-bottom:1px solid var(--border)}
 .im-row:last-child{border-bottom:0}
 .im-lab{font-size:13px;color:var(--text-1);line-height:1.35;min-width:0;overflow-wrap:anywhere}
-.im-lab .u{display:block;font-size:11.5px;color:var(--text-3);margin-top:2px}
+.im-lab .u{display:block;font-size:12px;color:var(--text-3);margin-top:2px}
 .im-def{text-decoration:underline dotted var(--text-3);text-underline-offset:3px;cursor:help}
 .im-def:focus-visible,.im-dot:focus-visible,.im-bar:focus-visible,.im-chip:focus-visible{outline:2px solid var(--focus);outline-offset:2px}
 .im-db{position:relative;height:50px;min-width:0}
 .im-db .ax{position:absolute;left:4%;right:4%;top:27px;height:1px;background:var(--border-strong)}
 .im-db .ln{position:absolute;top:26px;height:3px;border-radius:2px;background:var(--border-strong)}
-.im-db .tk{position:absolute;top:36px;font-size:10px;color:var(--text-3);transform:translateX(-50%);white-space:nowrap;font-variant-numeric:tabular-nums}
+.im-db .tk{position:absolute;top:36px;font-size:12px;color:var(--text-3);transform:translateX(-50%);white-space:nowrap;font-variant-numeric:tabular-nums}
 .im-vl{position:absolute;top:2px;font-size:12px;line-height:1.2;color:var(--text-2);white-space:nowrap;transform:translateX(-50%);pointer-events:none;font-variant-numeric:tabular-nums}
 .im-vl.a{color:var(--text-1);font-weight:700}
 .im-vl.l{transform:translateX(calc(-100% + 4px))}.im-vl.r{transform:translateX(-4px)}
@@ -99,18 +99,18 @@ CSS = r"""
 .im-dot::after{content:"";position:absolute;inset:-6px}
 .im-dot.b{background:var(--im-before)}.im-dot.a{background:var(--im-after)}
 .im-dot.a.hollow{background:var(--surface-1);border:2.5px solid var(--im-after)}
-.im-n{display:flex;align-items:center;gap:8px;font-size:11.5px;color:var(--text-3);margin-top:2px;flex-wrap:wrap}
+.im-n{display:flex;align-items:center;gap:8px;font-size:12px;color:var(--text-3);margin-top:2px;flex-wrap:wrap}
 .im-n .bar{display:block;width:72px;height:4px;border-radius:2px;background:var(--im-track);overflow:hidden;flex:0 0 auto}
 .im-n .bar i{display:block;height:100%;background:var(--im-after)}
 .im-chg{font-size:12.5px;color:var(--text-2);line-height:1.45;min-width:0}
-.im-chg b{font-size:15px;color:var(--text-1);font-weight:700;margin-right:4px;font-variant-numeric:tabular-nums}
-.im-chg small{font-size:11.5px;color:var(--text-3)}
+.im-chg b{font-size:14px;color:var(--text-1);font-weight:700;margin-right:4px;font-variant-numeric:tabular-nums}
+.im-chg small{font-size:12px;color:var(--text-3)}
 .im-chg .mute{color:var(--text-3)}
-.im-pill{display:inline-block;font-size:11.5px;font-weight:650;padding:0 7px;border-radius:var(--r-pill);border:1px solid var(--border-strong);color:var(--text-2);white-space:nowrap;margin-top:2px}
+.im-pill{display:inline-block;font-size:12px;font-weight:650;padding:0 7px;border-radius:var(--r-pill);border:1px solid var(--border-strong);color:var(--text-2);white-space:nowrap;margin-top:2px}
 .im-pill.good{color:var(--ok);background:var(--ok-bg);border-color:color-mix(in oklab,var(--ok) 40%,transparent)}
 .im-pill.bad{color:var(--bad);background:var(--bad-bg);border-color:color-mix(in oklab,var(--bad) 40%,transparent)}
-.im-sofar{font-size:11px;color:var(--text-3);margin-left:4px}
-.im-hint{font-size:11px;color:var(--text-3);display:block;margin-top:2px}
+.im-sofar{font-size:12px;color:var(--text-3);margin-left:4px}
+.im-hint{font-size:12px;color:var(--text-3);display:block;margin-top:2px}
 .im-go .im-row{grid-template-columns:minmax(170px,28%) minmax(0,1fr) minmax(120px,18%)}
 .im-bars{position:relative;min-width:0;padding:2px 0}
 .im-bars .r{position:relative;height:15px;margin:0 0 2px}
@@ -122,19 +122,19 @@ CSS = r"""
 .im-bar.gap{border-radius:0 4px 4px 0;box-sizing:border-box}
 .im-key.x{border-radius:2px;width:14px}
 .im-bridge .gapt{color:var(--text-2)}
-.im-bars .v{position:absolute;top:-1px;font-size:11.5px;line-height:14px;color:var(--text-2);white-space:nowrap;margin-left:6px;font-variant-numeric:tabular-nums}
+.im-bars .v{position:absolute;top:-1px;font-size:12px;line-height:14px;color:var(--text-2);white-space:nowrap;margin-left:6px;font-variant-numeric:tabular-nums}
 .im-bars .v.a{color:var(--text-1);font-weight:650}
-.im-bars .na{font-size:11.5px;color:var(--text-3);line-height:15px;white-space:nowrap}
+.im-bars .na{font-size:12px;color:var(--text-3);line-height:15px;white-space:nowrap}
 .im-row.tot .im-lab{font-weight:700}
 .im-up,.im-chg b.im-up{color:var(--bad)}.im-down,.im-chg b.im-down{color:var(--ok)}
 .im-bridge{margin:12px 0 0;padding:8px 10px;border-radius:var(--r-box);background:var(--surface-2);font-size:13px;color:var(--text-1);line-height:1.6;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
-.im-why{margin:10px 0 0;font-size:13.5px;color:var(--text-1);line-height:1.55}
+.im-why{margin:10px 0 0;font-size:13px;color:var(--text-1);line-height:1.55}
 .im-notes{margin:8px 0 0 18px;padding:0;font-size:12px;color:var(--text-2);line-height:1.5}
 .im-watch{list-style:none;margin:0;padding:0}
 .im-watch li{display:grid;grid-template-columns:22px minmax(0,1fr);gap:8px;padding:9px 0;border-bottom:1px solid var(--border)}
 .im-watch li:last-child{border-bottom:0}
-.im-watch .ic{color:var(--bad);font-weight:700;font-size:15px;line-height:1.3}
-.im-watch .t{font-size:13.5px;color:var(--text-1);overflow-wrap:anywhere}.im-watch .t b{font-weight:650}
+.im-watch .ic{color:var(--bad);font-weight:700;font-size:14px;line-height:1.3}
+.im-watch .t{font-size:13px;color:var(--text-1);overflow-wrap:anywhere}.im-watch .t b{font-weight:650}
 .im-watch .nx{margin:3px 0 0;font-size:12.5px;color:var(--text-2);line-height:1.5}
 details.im-tbl,details.im-how{margin-top:10px}
 details.im-tbl summary,details.im-how summary{cursor:pointer;font-size:13px;color:var(--accent-text);font-weight:600}
@@ -146,9 +146,9 @@ details.im-how p{margin:6px 0 0;font-size:12.5px;color:var(--text-2);line-height
 .im-t th[aria-sort="ascending"] button::after{content:" ▲"}.im-t th[aria-sort="descending"] button::after{content:" ▼"}
 #imTip{position:fixed;z-index:60;pointer-events:none;background:var(--surface-1);color:var(--text-1);border:1px solid var(--border-strong);border-radius:8px;
   padding:7px 10px;font-size:12px;line-height:1.45;box-shadow:var(--shadow-overlay);max-width:320px}
-#imTip b{font-size:13.5px}#imTip .s{color:var(--text-2)}
+#imTip b{font-size:13px}#imTip .s{color:var(--text-2)}
 @media (max-width:900px){.im-chips{grid-template-columns:1fr}}
-@media (max-width:700px){.im-row,.im-go .im-row{grid-template-columns:minmax(0,1fr);row-gap:4px}.im-verdict .vt{font-size:19px}
+@media (max-width:700px){.im-row,.im-go .im-row{grid-template-columns:minmax(0,1fr);row-gap:4px}.im-verdict .vt{font-size:20px}
   .im-prog .bar{width:90px}.im-wins .sep{margin:0 3px}}
 /* IMPACT:CSS:END */
 """
@@ -179,7 +179,7 @@ JS = r"""
   const pctTxt=p=>p==null?'':(p>0?'+':p<0?'−':'±')+pct(Math.abs(p))+'%';
   const MON=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
   const dfmt=(iso,time)=>{const d=new Date(iso);if(isNaN(d))return '–';const p=n=>String(n).padStart(2,'0'),t=time?' '+p(d.getUTCHours())+':'+p(d.getUTCMinutes()):'';
-    return T(`${d.getUTCDate()} ${MON[d.getUTCMonth()]}`,`${p(d.getUTCDate())}/${p(d.getUTCMonth()+1)}`)+t;};
+    return T(`${d.getUTCDate()} ${MON[d.getUTCMonth()]} ${d.getUTCFullYear()}`,`${p(d.getUTCDate())}/${p(d.getUTCMonth()+1)}/${d.getUTCFullYear()}`)+(t?t+' UTC':'');};
   const WD=()=>T('Mon Tue Wed Thu Fri Sat Sun','T2 T3 T4 T5 T6 T7 CN').split(' ');
   const dayTxt=d=>`${fmt(Math.round(d*10)/10)} ${d===1?T('day','ngày'):T('days','ngày')}`;
   const winTxt=v=>v===AV?`${dfmt(v.since,1)} → ${T('now','nay')} (${dayTxt(v.days||0)})`:`${dfmt(v.since,1)} → ${dfmt(v.until,1)} (${dayTxt(v.days||0)})`;
@@ -195,14 +195,14 @@ JS = r"""
 
   // plain names + hover definitions (spec: no p50 / p90 / N / MP / v0 / v1 jargon)
   const PLAIN={
-    gpu_h_day:[['GPU hours per day','Giờ GPU mỗi ngày'],['All GPU time of PR builds and post-merge test builds (k3-unit-tests, k3-multiprocess), without the weekly full build. GPU hours = run minutes × GPUs ÷ 60, divided by the days of the window.','Toàn bộ thời gian GPU của build PR và build test sau merge (k3-unit-tests, k3-multiprocess), không tính weekly full build. Giờ GPU = số phút chạy × số GPU ÷ 60, chia cho số ngày của cửa sổ.']],
+    gpu_h_day:[['GPU hours per day, PR + post-merge builds','Giờ GPU mỗi ngày, build PR + sau merge'],['All GPU time of PR builds and post-merge test builds (k3-unit-tests, k3-multiprocess), without the weekly full build. GPU hours = run minutes × GPUs ÷ 60, divided by the days of the window.','Toàn bộ thời gian GPU của build PR và build test sau merge (k3-unit-tests, k3-multiprocess), không tính weekly full build. Giờ GPU = số phút chạy × số GPU ÷ 60, chia cho số ngày của cửa sổ.']],
     gpu_h_day_wd:[['GPU hours per day, same weekdays','Giờ GPU mỗi ngày, cùng ngày trong tuần'],['Before is re-weighted to the weekdays the after window covers, so busy weekdays are compared with busy weekdays.','Số trước được tính lại theo đúng các ngày trong tuần mà cửa sổ sau có, để ngày bận so với ngày bận.']],
     gpu_h_per_push:[['GPU hours per PR push','Giờ GPU mỗi lần push PR'],['PR GPU time divided by the pushed commits that started a GPU build.','Thời gian GPU của PR chia cho số commit được push có chạy build GPU.']],
     retry_waste_gpu:[['GPU hours per day on retries that failed again','Giờ GPU mỗi ngày cho lần chạy lại vẫn lỗi'],['A failed PR GPU job is retried; when the retry fails too, its GPU time is counted here.','Job GPU của PR bị lỗi được chạy lại; nếu lần chạy lại cũng lỗi, thời gian GPU của nó được tính ở đây.']],
     gpu_queue_p50:[['Typical wait for a GPU','Thời gian chờ GPU thường gặp'],['Typical wait: half of PR GPU jobs wait less than this.','Thời gian chờ thường gặp: một nửa số job GPU của PR chờ ít hơn mức này.']],
     l12_done_p50:[['Typical time from push to all checks green','Thời gian thường gặp từ lúc push đến khi mọi check xanh'],['From a PR push until the lint gate and the tests (GitHub Actions) are all green; half of pushes are faster than this.','Từ lúc push PR đến khi lint gate và test (GitHub Actions) đều xanh; một nửa số lần push nhanh hơn mức này.']],
-    repeat_rate:[['Retries that failed again','Lần chạy lại vẫn lỗi'],['Share of PR GPU job attempts whose retry failed too: a real failure or a broken runner, not a flaky test.','Tỉ lệ lượt job GPU của PR mà lần chạy lại cũng lỗi: lỗi thật hoặc máy chạy hỏng, không phải test chập chờn.']],
-    weekly_pass:[['Weekly full build runs that passed','Lượt weekly full build đạt'],['The weekly full build (#6854) runs every heavy test with a strict pass gate; it is now the only GPU check after merge. Under 80% passing counts as a risk.','Weekly full build (#6854) chạy mọi test nặng với cổng đạt nghiêm ngặt; giờ đây nó là kiểm tra GPU duy nhất sau merge. Dưới 80% lượt đạt được tính là rủi ro.']],
+    repeat_rate:[['Retries that failed again','Lần chạy lại vẫn lỗi'],['Share of PR GPU job attempts whose retry failed too: a real failure or a broken runner, not a flaky test.','Tỉ lệ lượt job GPU của PR mà lần chạy lại cũng lỗi: lỗi thật hoặc máy chạy hỏng, không phải test flaky.']],
+    weekly_pass:[['Weekly full build runs that passed','Lượt weekly full build đạt'],['The weekly full build (#6854) runs every heavy test with a strict pass gate; it is now the only GPU check after merge. Under 80% passing counts as a risk.','Weekly full build (#6854) chạy mọi test nặng với gate đạt nghiêm ngặt; giờ đây nó là kiểm tra GPU duy nhất sau merge. Dưới 80% lượt đạt được tính là rủi ro.']],
     weekly_mp_fail:[['Heavy multiprocess workloads failing in the weekly build','Workload multiprocess nặng bị lỗi trong weekly build'],['Most PRs no longer run the heavy workloads (#6731); the weekly full build is where a break shows up.','Phần lớn PR không còn chạy workload nặng (#6731); weekly full build là nơi lỗi lộ ra.']]};
   const P50=()=>T('typical (half are faster)','thường gặp (một nửa nhanh hơn)'),P90=()=>T('slow case (9 in 10 are faster)','trường hợp chậm (9/10 nhanh hơn)');
   // collector labels -> plain words (same words in EN and VI); a term that has to stay gets a hover definition (TERMDEF)
@@ -299,7 +299,7 @@ JS = r"""
       `<p class="why">${esc(why)}</p>${pv?'':`<p class="im-sofar-h">${T('So far (not proven yet):','Tạm tính (chưa chắc chắn):')}</p>`}<div class="im-chips">${['cost','speed','safety'].map(chip).join('')}</div></div>`;}
   const PRN={6730:['tiered pre-review CI','CI theo tầng trước review'],6731:['multiprocess tests split into a quick and a heavy tier','tách test multiprocess thành tầng nhanh và tầng nặng'],6854:['weekly full build','weekly full build']};
   function windows(){const burn=(D.burn_in_hours||{})[AV.id],S='<span class="sep" aria-hidden="true">·</span>';
-    const gap=BV.until&&AV.since&&BV.until<AV.since?`${S}<span class="im-sw" data-im="switch">${T('not counted','không tính')} ${dfmt(BV.until,1)} → ${dfmt(AV.since,1)} (${T('merges','merge')}${burn?` + ${burn} ${T('h settling','giờ chờ ổn định')}`:''})</span>`:'';
+    const gap=BV.until&&AV.since&&BV.until<AV.since?`${S}<span class="im-sw" data-im="switch">${T('not counted','không tính')} ${dfmt(BV.until,1)} → ${dfmt(AV.since,1)} (${T('merges','merge')}${burn?` + ${burn} ${T('h wait for CI to calm down','giờ chờ CI ổn định')}`:''})</span>`:'';
     const prs=(AV.prs||[]).map(n=>`<a href="https://github.com/LMCache/LMCache/pull/${esc(n)}" target="_blank" rel="noopener">#${esc(n)}</a> ${esc(T(...(PRN[n]||['',''])))}`).join(' · ');
     // the three windows on ONE line: before · not counted · after (+ when the data was collected)
     let h=`<p class="im-wins" data-im="windows"><span data-win="before"><span class="im-key b" aria-hidden="true"></span><b>${T('Before','Trước')}</b> ${dfmt(BV.since)} → ${dfmt(BV.until,1)} (${dayTxt(BV.days||0)})</span>${gap}${S}`+
@@ -389,7 +389,7 @@ JS = r"""
       if(gapK.includes(k))return `<div class="im-chg" data-j="nodata"><span class="mute">${T('not in the sum','không tính vào tổng')}</span></div>`;
       if(bv==null||av==null)return `<div class="im-chg"><span class="mute">–</span></div>`;
       if(!n_ok)return `<div class="im-chg" data-j="few"><span class="mute">${T('too few runs to judge','quá ít lượt chạy để đánh giá')}</span></div>`;
-      if(k==='total'&&gapV>0){const d=av-bc;return `<div class="im-chg" data-like="1">${delta(d,bc?100*d/bc:null,T(`like for like: ${fmt(bc)} → ${fmt(av)}`,`cùng phạm vi: ${fmt(bc)} → ${fmt(av)}`),split)}</div>`;}
+      if(k==='total'&&gapV>0){const d=av-bc;return `<div class="im-chg" data-like="1">${delta(d,bc?100*d/bc:null,T(`same scope: ${fmt(bc)} → ${fmt(av)}`,`cùng phạm vi: ${fmt(bc)} → ${fmt(av)}`),split)}</div>`;}
       const d=av-bv;return `<div class="im-chg">${delta(d,bv>=1?100*d/bv:null,null,k==='total'&&split)}</div>`;};
     let h=`<p class="im-legend"><span><span class="im-key b" aria-hidden="true"></span>${T('Before','Trước')}</span><span><span class="im-key a" aria-hidden="true"></span>${T('After','Sau')}</span>`+
       (gapK.length?`<span><span class="im-key x im-hatch" aria-hidden="true"></span>${T('no data after: cannot be compared yet, left out of the sum','chưa có dữ liệu ở cửa sổ sau: chưa so sánh được, không tính vào tổng')}</span>`:'')+
@@ -418,7 +418,7 @@ JS = r"""
       const dC=a.total-bc,dD=a.draft-b.draft,dR=a.ready-b.ready,dRt=a.retry-b.retry,share=bc?100*b.draft/bc:0;
       const sm=M('smoke_day'),sg=M('gpu_per_smoke'),smA=sm&&sg&&enough(sm,aOf(sm))&&enough(sg,aOf(sg))?aOf(sm).value*aOf(sg).value:null;
       const wend=Object.keys(((D.gpu_by_weekday||{})[AV.id])||{}).some(k=>k==='5'||k==='6');
-      const gapS=gapV>0?T(`${gapNames.charAt(0).toUpperCase()+gapNames.slice(1)} were ${fmt(gapV)} of the ${fmt(b.total)} GPU hours a day before (${pct(100*gapV/b.total)}%) but have no data after the change yet, so they are left out: like for like the total went from ${fmt(bc)} to ${fmt(a.total)} (${sgn(dC)}, ${pctTxt(bc?100*dC/bc:null)}). `,
+      const gapS=gapV>0?T(`${gapNames.charAt(0).toUpperCase()+gapNames.slice(1)} were ${fmt(gapV)} of the ${fmt(b.total)} GPU hours a day before (${pct(100*gapV/b.total)}%) but have no data after the change yet, so they are left out. With the same scope, the total went from ${fmt(bc)} to ${fmt(a.total)} (${sgn(dC)}, ${pctTxt(bc?100*dC/bc:null)}). `,
           `${gapNames.charAt(0).toUpperCase()+gapNames.slice(1)} chiếm ${fmt(gapV)} trên ${fmt(b.total)} giờ GPU mỗi ngày trước đây (${pct(100*gapV/b.total)}%) nhưng chưa có dữ liệu sau thay đổi, nên không tính: cùng phạm vi, tổng: ${fmt(bc)} → ${fmt(a.total)} (${sgn(dC)}, ${pctTxt(bc?100*dC/bc:null)}). `):'';
       const smS=smA!=null?T(`; the new quick multiprocess tier alone adds about ${fmt(smA)} (${fmt(aOf(sm).value)} builds a day × ${fmt(aOf(sg).value)} GPU hours)`,`; riêng tầng multiprocess nhanh mới đã thêm khoảng ${fmt(smA)} (${fmt(aOf(sm).value)} build mỗi ngày × ${fmt(aOf(sg).value)} giờ GPU)`):'';
       const wdS=ADAYS<MATCH_DAYS&&!wend?T(', and the after window has no weekend yet (see the note at the top)',', và cửa sổ sau chưa có ngày cuối tuần (xem ghi chú ở đầu trang)'):'';
@@ -478,7 +478,7 @@ JS = r"""
         `<td class="r" data-c="1">${r.cs?esc(sgnU(m,r.cs.d))+(r.cs.p!=null?' ('+esc(pctTxt(r.cs.p))+')':''):'–'}</td><td class="r">${fmt(r.n)} / ${fmt(m.min_n)}</td><td>${esc(r.s)}</td></tr>`;}).join('')+`</tbody></table></div></details>`;}
   function how(){const c=D.coverage||{},burn=(D.burn_in_hours||{})[AV.id];
     return `<details class="im-how" data-im="how"><summary>ⓘ ${T('How it is measured','Cách đo')}</summary><p>`+
-      T(`Before = the ${fmt(BV.days)} days just before the first change was merged. After = from the last merge${burn?` plus ${burn} hours of settling`:''} until now. Both windows go through the same code. Per day = total ÷ days of the window; nothing is extrapolated. GPU hours = run minutes × GPUs ÷ 60. Typical = half of the runs are faster; slow case = 9 in 10 are faster.`,
+      T(`Before = the ${fmt(BV.days)} days just before the first change was merged. After = from the last merge${burn?`, plus ${burn} hours for CI to calm down,`:''} until now. Both windows go through the same code. Per day = total ÷ days of the window; nothing is extrapolated. GPU hours = run minutes × GPUs ÷ 60. Typical = half of the runs are faster; slow case = 9 in 10 are faster.`,
         `Trước = ${fmt(BV.days)} ngày ngay trước khi thay đổi đầu tiên được merge. Sau = từ lần merge cuối${burn?` cộng ${burn} giờ chờ ổn định`:''} đến nay. Cả hai cửa sổ được tính bằng cùng một đoạn code. Mỗi ngày = tổng ÷ số ngày của cửa sổ; không ngoại suy. Giờ GPU = số phút chạy × số GPU ÷ 60. Thường gặp = một nửa số lượt chạy nhanh hơn; trường hợp chậm = 9/10 nhanh hơn.`)+' '+
       T(`Every number needs a minimum of runs (shown as "runs after / needed"). Below it the page shows the value as a hollow dot, with no change, no % and no better / worse. "Proven" needs ${MIN} days after the change and enough runs for every key number. Changes under ${pct(FLAT)}% count as about the same. The weekly full build is at risk under ${pct(WEEKLY_OK)}% of runs passing. The watchlist shows numbers that got worse by ${pct(WATCH)}% or more.`,
         `Mỗi con số cần một số lượt chạy tối thiểu (cột "lượt chạy sau / cần"). Chưa đủ thì trang chỉ hiện giá trị bằng chấm rỗng, không có mức thay đổi, không có % và không có tốt / tệ. "Đủ cơ sở" cần ${MIN} ngày sau thay đổi và đủ lượt chạy cho mọi con số chính. Thay đổi dưới ${pct(FLAT)}% được coi là gần như không đổi. Weekly full build có rủi ro khi dưới ${pct(WEEKLY_OK)}% lượt đạt. Danh sách theo dõi gồm các con số tệ hơn từ ${pct(WATCH)}% trở lên.`)+
