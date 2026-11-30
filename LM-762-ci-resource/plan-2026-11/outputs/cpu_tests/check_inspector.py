@@ -39,7 +39,7 @@ const vis=id=>{const p=dr.querySelector('#piP-'+id);return !!p&&!p.hidden;};
 const tabClick=async id=>{const b=dr.querySelector('.pi-tabs [data-pi-tab="'+id+'"]');if(b){b.click();await wait(20);}return vis(id);};
 for(const n of %s){const o={};piOpen('pr:'+n);await wait(50);o.open=dr.classList.contains('on');o.focusIn=dr.contains(document.activeElement);o.hash=location.hash;o.flow=dr.querySelectorAll('#piFlow .pi-col').length;
   o.tabs=dr.querySelectorAll('.pi-tabs [role="tab"]').length;o.lensBtns=dr.querySelectorAll('[data-pi-v]').length;o.oldRows=dr.querySelectorAll('[data-pi-dir],.pi-seg.pi-tabs').length;o.T={};
-  o.T.impact={shown:await tabClick('impact'),map:!!dr.querySelector('#piP-impact #piFlow'),changed:dr.querySelectorAll('#piP-impact .pi-items>li').length,classic:!!dr.querySelector('#piP-impact [data-pi-map]')||!window.openPrMap};
+  o.T.impact={shown:await tabClick('impact'),map:!!dr.querySelector('#piP-impact #piFlow'),changed:dr.querySelectorAll('#piP-impact .pi-items>li').length,classic:!dr.querySelector('#piP-impact [data-pi-map]')};   // WP-B: the "Classic PR map" link was removed
   o.T.validation={shown:await tabClick('validation'),gates:dr.querySelectorAll('#piP-validation .pi-checks tbody tr').length,verdict:!!dr.querySelector('#piP-validation [data-ux="merge-verdict"]'),
     tests:dr.querySelectorAll('#piP-validation [data-pi-sec="tests"] .pi-items>li').length,fail:dr.querySelectorAll('#piP-validation [data-pi-sec="failures"] .pi-items>li').length,
     reqOnce:dr.querySelectorAll('#piP-impact .pi-flow [data-st]').length};
@@ -54,15 +54,16 @@ for(const n of %s){const o={};piOpen('pr:'+n);await wait(50);o.open=dr.classList
   I18N.setLang('en');await wait(30);
   {const x=dr.querySelector('[data-pi-close]');x.focus();o.focusX=document.activeElement===x;}document.activeElement.dispatchEvent(new KeyboardEvent('keydown',{key:'Escape',bubbles:true,cancelable:true}));await wait(30);o.esc=!dr.classList.contains('on');piClose();
   // old deep links -> tab (+ lens)
-  o.alias={};const A={'':null,'/v1':'risk:1','/v3':'risk:3','/v5':'risk:5','/back':'validation','/docs':'spec','/impact':'impact','/validation':'validation','/risk':'risk:1','/spec':'spec'};
+  o.alias={};const A={'':null,'/v1':'risk:1','/v3':'risk:3','/v5':'risk:5','/back':'validation','/docs':'spec','/impact':'impact','/validation':'validation','/risk':'risk:*','/spec':'spec'};   // round 3: /risk opens the lens that caused the flag (any lens)
   for(const [sfx,want] of Object.entries(A)){location.hash='#e/pr/'+n+sfx;await wait(60);const st=PI.state();const got=dr.classList.contains('on')?(st.tab==='risk'?'risk:'+st.view:st.tab):'closed';
-    o.alias[sfx||'(none)']={got,ok:want?got===want:/^(impact|validation)$/.test(got),panel:vis(st.tab)};piClose();await wait(20);}
+    o.alias[sfx||'(none)']={got,ok:want?(want.endsWith('*')?got.startsWith(want.slice(0,-1)):got===want):/^(impact|validation)$/.test(got),panel:vis(st.tab)};piClose();await wait(20);}
   piOpen('pr:'+n,{view:5});await wait(30);o.alias['{view:5}']={got:PI.state().tab+':'+PI.state().view,ok:PI.state().tab==='risk'&&PI.state().view===5&&(dr.querySelector('.pi-view')||{dataset:{}}).dataset.piView==='5'};piClose();
   R.prs[n]=o;}
 {const b=Object.keys(PI.data.bugs).find(s=>(PI.data.bugs[s].b||[]).some(k=>(PI.data.builds[k]||{}).pr&&PI.data.builds[k].pr.length));
  R.bug={sig:b,opened:piOpen('bug:'+b),items:dr.querySelectorAll('.pi-items>li').length,suspects:dr.querySelectorAll('.pi-items>li .pi-pr').length};piClose();}
 R.reg={n:PI.data.reg.length,opened:PI.data.reg.length?piOpen('reg:0'):false,items:dr.querySelectorAll('.pi-items>li').length};piClose();
-vizNav.show('obs','today',false);await wait(50);{const a=document.querySelector('section[data-view="obs"][data-tab="today"] [data-ent^="pr:"]');
+vizNav.show('obs','today',false);await wait(50);{let a=document.querySelector('section[data-view="obs"][data-tab="today"] [data-ent^="pr:"]');
+ if(!a){vizNav.show('obs','overlap',false);await wait(50);a=document.querySelector('#uxRebase [data-pi^="pr:"]');}   // WP-B: PR rows left the Triage inbox for Changes
  if(a){a.click();await wait(30);R.entry.todayPr={ent:document.getElementById('entDrawer').classList.contains('on'),ok:dr.classList.contains('on'),title:(dr.querySelector('#piTitle')||{}).textContent||''};piClose();}else R.entry.todayPr={ok:null};}
 vizNav.show('obs','overlap',false);await wait(50);{const b=document.querySelector('section[data-ops="overlap"] [data-pi][data-pi-view="5"]');
  if(b){b.click();await wait(30);R.entry.sixA={ent:document.getElementById('entDrawer').classList.contains('on'),ok:dr.classList.contains('on'),view:(dr.querySelector('.pi-view')||{dataset:{}}).dataset.piView};piClose();}else R.entry.sixA={ok:null};}

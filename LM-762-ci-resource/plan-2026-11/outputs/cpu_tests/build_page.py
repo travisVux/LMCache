@@ -301,7 +301,7 @@ JS = r"""
     ['≈76 min','runner time per push','4 Python versions (drafts: 3.12)','cpu/cost'],
     [`${T.notrun} files`,'excluded from CPU',`${T.cand} CPU-portable (≈${(T.candloc/1000).toFixed(1)}k lines)`,'cpu/tiers'],
   ];
-  const tw=$('#cpuTiles'); tiles.forEach(([v,l,s,g],i)=>{const t=el('div',{class:'tile'+(i===0?' hl':'')});if(g){t.dataset.goto=g;t.tabIndex=0;t.setAttribute('role','link');}t.append(el('div',{class:'v'},v),el('div',{class:'l'},l),el('div',{class:'s'},s));tw.appendChild(t);});
+  const tw=$('#cpuTiles'); if(tw)tiles.forEach(([v,l,s,g],i)=>{const t=el('div',{class:'tile'+(i===0?' hl':'')});if(g){t.dataset.goto=g;t.tabIndex=0;t.setAttribute('role','link');}t.append(el('div',{class:'v'},v),el('div',{class:'l'},l),el('div',{class:'s'},s));tw.appendChild(t);});
 
   // feature matrix
   const maxP=Math.max(...D.areas.map(a=>a.passed)), maxS=Math.max(...D.areas.map(a=>a.secs));
@@ -341,7 +341,7 @@ JS = r"""
   // explorer
   const sel=$('#exA');D.areas.forEach(a=>sel.appendChild(el('option',{value:a.id},`${AC[a.id]} · ${a.name}`)));
   const order=Object.fromEntries(D.areas.map((a,i)=>[a.id,i]));
-  let shown=60,cur=[];
+  let shown=15,cur=[];   // search first: a short list, then the feature matrix (content plan 4.10)
   // "LMCache meaning": area role + up to 3 glossary concepts found in test name / docstring
   const GL=D.gloss, GC=GL.concepts.map(([re,en,vi])=>[new RegExp(re),en,vi]);
   const CUR={};D.curated.rows.forEach(r=>{const m=r[1].match(/^(tests\/\S+?\.py)::.*?(test_\w+)$/);if(m)CUR[m[1]+'|'+m[2]]=r;});
@@ -371,7 +371,7 @@ JS = r"""
     const L=$('#exList');L.replaceChildren();cur.slice(0,shown).forEach(f=>L.appendChild(fileNode(f)));
     if(!cur.length&&q){const nr=D.notrun.find(n=>n[0].toLowerCase()===q||n[0].toLowerCase().endsWith('/'+q));
       const box=el('div',{class:'ex-empty'});
-      if(nr){const a=el('a',{href:'#cpu/tiers'},'see section 5 · CPU-excluded suites');box.append(el('span',{},'Not run on CPU: '),el('code',{},nr[0]),el('code',{},' · '+nr[2]+' · '),a);}
+      if(nr){const a=el('a',{href:'#cpu/tiers'},'see CPU-excluded suites');box.append(el('span',{},'Not run on CPU: '),el('code',{},nr[0]),el('code',{},' · '+nr[2]+' · '),a);}
       else box.textContent='No file matches. This explorer only lists the files that ran in one CPU job (commit 05d8eb84, 2026-11-06). GPU-only tests and files added later are not here.';
       L.appendChild(box);}
     const nt=cur.reduce((s,f)=>s+f[2],0);$('#exN').textContent=`${cur.length} files · ${fmt(nt)} tests passed${cur.length>shown?` · showing ${shown}`:''}`;
@@ -382,6 +382,7 @@ JS = r"""
   window.cpuOpenFile=p=>openFile(p);
   function openFile(p){if(window.vizNav)vizNav.show('cpu','explore',false);$('#exQ').value=p;sel.value='';$('#exSk').checked=false;$('#exCur').checked=false;shown=60;render();const d=document.querySelector(`details.tf[data-path="${CSS.escape(p)}"]`);if(d){d.open=true;d.scrollIntoView({behavior:'smooth',block:'center'});}}
   render();
+  {const xs=$('#exSrc');if(xs)xs.textContent=`${T.files} test files in ${D.areas.length} feature areas. Search a path, a test name or a word from a docstring.`;}
 
 __JSADD__
   // not run
@@ -394,7 +395,7 @@ __JSADD__
 
   // slowest files
   const sl=$('#slow'),top=[...D.files].sort((x,y)=>y[4]-x[4]).slice(0,15),mx=top[0][4];
-  top.forEach(f=>{const l=el('div',{class:'l',title:f[0]},f[0].replace(/^tests\//,'')),t=el('div'),b=el('div',{class:'b',style:`width:${Math.max(2,100*f[4]/mx)}%`});t.appendChild(b);
+  if(sl)top.forEach(f=>{const l=el('div',{class:'l',title:f[0]},f[0].replace(/^tests\//,'')),t=el('div'),b=el('div',{class:'b',style:`width:${Math.max(2,100*f[4]/mx)}%`});t.appendChild(b);
     tipOn(b,f[4].toFixed(1)+' s',f[0],`${AN[f[1]]} · ${f[2]} tests`);sl.append(l,t,el('div',{class:'v'},f[4].toFixed(0)+' s'));});
 })();
 </script>

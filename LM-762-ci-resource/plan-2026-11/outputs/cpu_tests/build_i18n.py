@@ -43,15 +43,15 @@ JS = r"""
   }
   // whitespace inside a text node is collapsed before the lookup: a formatter that wraps the HTML must not break the translation
   const NUMRX=/(?<![\w.,:\/#@§]|[\w.]-)(?<!(?:Python|python|torch|CUDA|cuda|vLLM|vllm|py|cu|rc|v|Python |torch |CUDA |vLLM ))(\d{1,3}(?:,\d{3})+(?:\.\d+)?|\d+\.\d+)(?![\d.,]\d|[\w])/g;
-  // E11: one set of unit words in VI (GPU-giờ, GPU-phút, giờ job, phút job)
-  const UNITVI=[[/\bGPU-h\b/g,'GPU-giờ'],[/\bGPU-min\b/g,'GPU-phút'],[/\bjob-h\b/g,'giờ job'],[/\bjob-min\b/g,'phút job'],[/(\d) min\b/g,'$1 phút']];
+  // E11 / round 3: one set of unit words in VI (giờ GPU, phút GPU, giờ CPU, phút job)
+  const UNITVI=[[/\bGPU-h\b/g,'giờ GPU'],[/\bGPU-min\b/g,'phút GPU'],[/\b(?:job|CPU)-h\b/g,'giờ CPU'],[/\bjob-min\b/g,'phút job'],[/(\d) min\b/g,'$1 phút'],[/GPU-phút/g,'phút GPU'],[/giờ job CPU|giờ job\b/g,'giờ CPU']];
   // a Python version (3.8–3.19) in a string that talks about Python / py / test jobs stays "3.12", never "3,12"
   const PYV=/^3\.(?:[89]|1\d)$/, PYCTX=/python|\bpy|test:|phiên bản|version|nháp|draft|ubuntu/i;
-  // VI style: "." groups thousands, "," marks decimals (3.133 GPU-giờ, 136,9). "1.234" is already VI (EN never shows
+  // VI style: "." groups thousands, "," marks decimals (3.133 giờ GPU, 136,9). "1.234" is already VI (EN never shows
   // three decimals on a 1–3 digit number here), so a second pass over translated text leaves it alone (idempotent).
   const VITHOU=/^[1-9]\d{0,2}\.\d{3}$/;
   const numVi=x=>UNITVI.reduce((a,[r,w])=>a.replace(r,w),x.replace(NUMRX,m=>((PYV.test(m)&&PYCTX.test(x))||VITHOU.test(m))?m:m.replace(/,/g,'\u0001').replace(/\./g,',').replace(/\u0001/g,'.')));
-  function t(s){ if(lang!=='vi'||typeof s!=='string') return s; const k=s.trim(); if(!k) return s; let v=tr(k); if(v===undefined&&/\s{2,}|\n/.test(k)) v=tr(k.replace(/\s+/g,' ')); if(v===undefined) return /\d[.,]\d|GPU-h|GPU-min|job-h|job-min|\d min\b/.test(s)?numVi(s):s; return numVi(s.match(/^\s*/)[0]+v+s.match(/\s*$/)[0]); }
+  function t(s){ if(lang!=='vi'||typeof s!=='string') return s; const k=s.trim(); if(!k) return s; let v=tr(k); if(v===undefined&&/\s{2,}|\n/.test(k)) v=tr(k.replace(/\s+/g,' ')); if(v===undefined) return /\d[.,]\d|GPU-h|GPU-min|job-h|CPU-h|job-min|\d min\b|GPU-phút|giờ job/.test(s)?numVi(s):s; return numVi(s.match(/^\s*/)[0]+v+s.match(/\s*$/)[0]); }
   const orig=new WeakMap();
   function applyNode(n){
     const p=n.parentElement; if(!p||p.closest(SKIP)) return;

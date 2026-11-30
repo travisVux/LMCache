@@ -1,11 +1,16 @@
-"""Check every view of the Release Desk: JS console errors at 1280 px and horizontal overflow at a real 390 px width.
+"""Check every view of the Release Desk: JS console errors at 1280 px, horizontal overflow at a real 390 px width, and
+where each link lands.
 
-Serves ops-app/dist/ (run backend/export_static.py first) on a free local port, then for each hash:
-  desktop: headless Chrome at 1280 px with console logging -> any error / uncaught exception (shell and embedded page)
-  mobile : a same-origin harness page holds the app in a 390 px iframe (headless Chrome cannot make a window narrower
-           than ~518 px) and measures scrollWidth of the shell and of the embedded page.
+Serves ops-app/dist/ (run backend/export_static.py first) on a free local port, then for each case:
+  desktop: headless Chrome at 1280 px with console logging -> any error / uncaught exception
+  mobile : a same-origin harness page holds the page in a 390 px iframe (headless Chrome cannot make a window narrower
+           than ~518 px), measures scrollWidth and reads where the link landed (file, #view/tab, Usage GPU / CPU side).
+Cases (content plan 2026-11-29):
+  PAGES  the 11 destinations of the nav, opened on index.html
+  SHELL  every link of the retired second nav (shell.html#...): shell.html redirects to index.html with the hash kept,
+         and the page maps the old hash to its new home. A 404 or a wrong landing fails.
 Run:  python -X utf8 tests/check_app.py [hash ...] [--lang vi|en] [--shot DIR]
-Exit 1 when any view has a console error or overflows.
+Exit 1 when any view has a console error, overflows or lands on the wrong tab.
 """
 import argparse
 import functools
@@ -19,22 +24,30 @@ from pathlib import Path
 
 CHROME = r"C:\Program Files\Google\Chrome\Application\chrome.exe"
 DIST = Path(__file__).resolve().parents[1] / "dist"
-HASHES = ["now", "history", "today", "weekly", "impact", "releases", "trace", "coming", "ci-cost/cpu", "ci-cost/gpu", "rebase-risk",
-          "gates/guide", "gates/tiers", "tests/cpu-overview", "tests/cpu-explorer", "tests/gpu-overview", "tests/gpu-mindmap",
-          "r1130/baseline", "r1130/prs", "r1130/quality"]
+# index.html hash -> where it must land
+PAGES = {h: h for h in ("obs/today", "obs/coming", "obs/weekly", "obs/release", "obs/overlap", "r1130/baseline", "r1130/flow", "obs/impact",
+                        "gates/tiers", "cpu/tiers", "r1130/method")}
+# old shell.html hash -> (page tab it must land on, Usage hardware side or None). The same 20 links the shell had, and no hash.
+SHELL = {"": ("obs/today", None), "now": ("obs/today", None), "history": ("obs/release", None), "today": ("obs/today", None),
+         "weekly": ("obs/weekly", None), "impact": ("obs/impact", None), "releases": ("obs/release", None), "trace": ("obs/release", None),
+         "coming": ("obs/coming", None), "ci-cost/cpu": ("r1130/baseline", "cpu"), "ci-cost/gpu": ("r1130/baseline", "gpu"),
+         "rebase-risk": ("obs/overlap", None), "gates/guide": ("gates/tiers", None), "gates/tiers": ("gates/tiers", None),
+         "tests/cpu-overview": ("gates/tiers", None), "tests/cpu-explorer": ("cpu/tiers", None), "tests/gpu-overview": ("obs/impact", None),
+         "tests/gpu-mindmap": ("gates/tiers", None), "r1130/baseline": ("r1130/baseline", None), "r1130/prs": ("r1130/baseline", None),
+         "r1130/quality": ("r1130/method", None)}
+HASHES = list(SHELL)
 HARNESS = "check-harness.html"   # no leading "__": the server refuses those names
 MISSING = set()
 HARNESS_HTML = """<!doctype html><html><body style="margin:0"><iframe id="f" style="width:390px;height:1400px;border:0"></iframe><pre id="R"></pre>
 <script>
 const q=new URLSearchParams(location.search),f=document.getElementById('f');
 try{localStorage.setItem('opsLang',q.get('lang'));localStorage.setItem('ciMapLang',q.get('lang'));}catch(e){}
-f.src='shell.html#'+q.get('h');
+f.src=(q.get('p')||'shell.html')+'#'+q.get('h');
 const measure=d=>{const W=d.documentElement.clientWidth,o=[];d.querySelectorAll('body *').forEach(e=>{const b=e.getBoundingClientRect(),cs=d.defaultView.getComputedStyle(e);
  if(b.width&&b.right>W+1&&cs.position!=='fixed'&&cs.visibility!=='hidden'&&e.offsetParent!==null){const p=e.parentElement.getBoundingClientRect();if(p.right<=W+1)o.push(e.tagName.toLowerCase()+'.'+String(e.className).trim().split(/\\s+/)[0]+' +'+Math.round(b.right-W))}});
  return {W,S:d.documentElement.scrollWidth,o:o.slice(0,5)};};
-f.onload=()=>setTimeout(()=>{const a=f.contentDocument,res={shell:measure(a)};const g=a.getElementById('legacy');
- if(g&&!a.getElementById('legacyWrap').hidden&&g.contentDocument)res.page=measure(g.contentDocument);
- document.getElementById('R').textContent=JSON.stringify(res);},7000);
+let tm=0;f.onload=()=>{clearTimeout(tm);tm=setTimeout(()=>{const w=f.contentWindow,s=w.vizNav&&w.vizNav.state;   // shell.html redirects: the last load is the page
+ document.getElementById('R').textContent=JSON.stringify({page:measure(f.contentDocument),file:w.location.pathname.split('/').pop()||'index.html',hash:w.location.hash.slice(1),hw:s?s.hw:null});},7000);};
 </script></body></html>"""
 
 
@@ -72,10 +85,6 @@ def chrome(args, timeout=120):
 CONSOLE = re.compile(r'CONSOLE[:(]\d+\)?\] "(.*?)", source: (\S+)')
 
 
-# review 6.6: the page people open (index.html: data loader + every tab), not only the shell around it
-INDEX_HASHES = ["obs/today", "obs/release", "obs/desk", "r1130/baseline", "gates/tiers"]
-
-
 def desktop(base, h, lang, shot, page="shell.html"):
     args = ["--enable-logging=stderr", "--v=0", "--window-size=1280,1400", "--dump-dom", f"{base}/{page}?lang={lang}#{h}"]
     out = chrome(args)
@@ -83,16 +92,16 @@ def desktop(base, h, lang, shot, page="shell.html"):
     errs = [f"{m.group(1)[:160]} @ {m.group(2).split('/')[-1].split('?')[0]}" for m in CONSOLE.finditer(out.stderr)]
     if shot:
         chrome(["--hide-scrollbars", "--window-size=1280,1400", f"--screenshot={Path(shot) / ('d_' + h.replace('/', '_') + '.png')}",
-                f"{base}/shell.html#{h}"])
+                f"{base}/{page}#{h}"])
     return errs
 
 
-def mobile(base, h, lang, shot):
-    out = chrome(["--window-size=900,1500", "--dump-dom", f"{base}/{HARNESS}?h={h}&lang={lang}"])
+def mobile(base, h, lang, shot, page="shell.html"):
+    out = chrome(["--window-size=900,1500", "--dump-dom", f"{base}/{HARNESS}?h={h}&lang={lang}&p={page}"])
     m = re.search(r'<pre id="R">(.*?)</pre>', out.stdout, re.S)
     if shot:
         chrome(["--hide-scrollbars", "--window-size=900,1500", f"--screenshot={Path(shot) / ('m_' + h.replace('/', '_') + '.png')}",
-                f"{base}/{HARNESS}?h={h}&lang={lang}"])
+                f"{base}/{HARNESS}?h={h}&lang={lang}&p={page}"])
     import json
     return json.loads(m.group(1).replace("&quot;", '"')) if m else None
 
@@ -125,26 +134,30 @@ def main():
         srv, base = serve()
     bad = 0
     try:
-        for h in a.hashes:
-            errs = desktop(base, h, a.lang, a.shot)
-            mob = mobile(base, h, a.lang, a.shot)
-            over = []
-            for k in ("shell", "page"):
-                x = (mob or {}).get(k)
-                if x and x["S"] > x["W"]:
-                    over.append(f"{k} {x['S']}>{x['W']} {x['o']}")
-            ok = not errs and mob is not None and not over
+        # a hash given on the command line: an old shell link, else a hash of the page itself
+        cases = [("shell.html", h, *SHELL[h]) if h in SHELL else ("index.html", h, PAGES.get(h), None) for h in a.hashes]
+        if a.hashes == HASHES:   # the full run also opens every destination on the page itself
+            cases += [("index.html", h, t, None) for h, t in PAGES.items()]
+        for page, h, want, hw in cases:
+            errs = desktop(base, h, a.lang, a.shot, page)
+            mob = mobile(base, h, a.lang, a.shot, page)
+            over, land = [], []
+            x = (mob or {}).get("page")
+            if x and x["S"] > x["W"]:
+                over.append(f"page {x['S']}>{x['W']} {x['o']}")
+            if mob and mob["file"] != "index.html":
+                land.append(f"stayed on {mob['file']}")
+            if mob and want and mob["hash"] != want:
+                land.append(f"landed #{mob['hash']}, want #{want}")
+            if mob and hw and mob["hw"] != hw:
+                land.append(f"Usage side {mob['hw']}, want {hw}")
+            ok = not errs and mob is not None and not over and not land
             bad += not ok
-            print(f"{h:22s} {'OK ' if ok else 'BAD'} console={len(errs)} mobile={'no result' if mob is None else ('overflow ' + '; '.join(over) if over else 'ok')}")
+            name = ("shell#" if page == "shell.html" else "index#") + h
+            print(f"{name:26s} {'OK ' if ok else 'BAD'} console={len(errs)} mobile={'no result' if mob is None else ('overflow ' + '; '.join(over) if over else 'ok')}"
+                  f" lands={'?' if mob is None else '#' + mob['hash']}{' ' + '; '.join(land) if land else ''}")
             for e in errs[:4]:
                 print("    ", e)
-        if not a.hashes or a.hashes == HASHES:   # the full run also opens the main page directly
-            for h in INDEX_HASHES:
-                errs = desktop(base, h, a.lang, None, page="index.html")
-                bad += bool(errs)
-                print(f"{'index#' + h:22s} {'OK ' if not errs else 'BAD'} console={len(errs)}")
-                for e in errs[:4]:
-                    print("    ", e)
     finally:
         srv.shutdown()
         miss = sorted(m for m in MISSING if not m.endswith("favicon.ico"))

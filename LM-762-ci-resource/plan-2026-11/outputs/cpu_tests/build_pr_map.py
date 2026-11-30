@@ -372,7 +372,7 @@ JS = r"""<!-- PRMAP:JS:START -->
       SMALL()?null:el('div',{class:'pm-leg'},['p1','p2','p3','p4','feat'].map(x=>el('span',{style:`color:${LCOL[x]}`},el('i',{style:`border-top:${LW[x]+0.5}px ${LDASH[x]==='none'?'solid':'dashed'} currentColor`}),L(LV[x])))),
       SMALL()?null:network(M),
       el('div',{class:'pm-note'},T(`Sources: code clashes = tab 6A diff rules on the snapshot ${ops().overlap&&ops().overlap.snap_at||''} (merges of the last 24 h × open PRs); features = entity index (changed files × code areas); F-ids and journeys = ${M.CP.src||'feature matrix xlsx'}. The area → F and step → F mappings are DRAFT (next_release.py NODE_F / AREA_F).`,
-        `Nguồn: đụng code = luật diff của tab 6A trên snapshot ${ops().overlap&&ops().overlap.snap_at||''} (merge 24 giờ × PR đang mở); feature = bảng thực thể (file bị sửa × vùng code); F-id và hành trình = ${M.CP.src||'xlsx feature matrix'}. Ánh xạ vùng → F và bước → F là BẢN NHÁP (next_release.py NODE_F / AREA_F).`)));
+        `Nguồn: đụng code = quy tắc diff của tab 6A trên snapshot ${ops().overlap&&ops().overlap.snap_at||''} (merge 24 giờ × PR đang mở); feature = bảng thực thể (file bị sửa × vùng code); F-id và hành trình = ${M.CP.src||'xlsx feature matrix'}. Ánh xạ vùng → F và bước → F là BẢN NHÁP (next_release.py NODE_F / AREA_F).`)));
     back.hidden=!stack.length; back.setAttribute('aria-label',T('Back','Quay lại'));
     document.getElementById('pmClose').setAttribute('aria-label',T('Close','Đóng'));
     pause.title=T('Animate the flows (off by default)','Chạy hiệu ứng dòng chảy (mặc định tắt)');pLab();

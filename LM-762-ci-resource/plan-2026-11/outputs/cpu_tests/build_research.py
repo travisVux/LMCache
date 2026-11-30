@@ -143,7 +143,10 @@ def main():
     if "PI:JS:END" not in page:
         raise SystemExit("build_research: run build_pr_inspector.py first")
     blob = json.dumps(data, ensure_ascii=False, separators=(",", ":"), allow_nan=False).replace("</", "<\\/")
-    page = put(page, "<!-- RESEARCH:HTML:START -->", "<!-- RESEARCH:HTML:END -->", HTML, ANCHOR, before=False)
+    # content plan (2026-11-29): while the inbox holds only shipped samples the Research view is not shown at all
+    real = [r for r in reports if not r.get("sample") and not str(r.get("_file", "")).startswith("samples/")]
+    html = HTML if real else "<!-- RESEARCH:HTML:START -->\n<!-- RESEARCH:HTML:END -->"
+    page = put(page, "<!-- RESEARCH:HTML:START -->", "<!-- RESEARCH:HTML:END -->", html, ANCHOR, before=False)
     page = put(page, "/* RESEARCH:CSS:START */", "/* RESEARCH:CSS:END */", CSS, "</style>")
     page = put(page, "<!-- RESEARCH:JS:START -->", "<!-- RESEARCH:JS:END -->",
                f'<!-- RESEARCH:JS:START -->\n<script id="researchData" type="application/json">{blob}</script>\n' + JS.strip().split("\n", 1)[1],

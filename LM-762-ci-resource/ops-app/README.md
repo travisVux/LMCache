@@ -1,5 +1,7 @@
 # ops-app — LMCache Release Desk
 
+> **2026-11-29: one navigation.** The page `plan-2026-11/06_PR_TO_CI_VISUAL.html` (served at `/`, `dist/index.html`) is the only UI: Triage · Release (Next rc, Weekly full build, Shipped) · Changes · CI cost (Usage, Speed, CI optimization) · Reference (Gates & tests, Test explorer, Method & data). The single-bar shell was retired: `shell.html` (source: `frontend/index.html`) is now a redirect that opens the page with the hash kept (`shell.html#history` → `index.html#obs/hist` → Shipped), never a 404. Old page hashes are mapped by `build_nav.py` (`ALIAS`, `XALIAS`); `plan-2026-11/outputs/cpu_tests/check_redirects.py` and `tests/check_app.py` test every old link. `frontend/app.js`, `frontend/style.css` and the exported `legacy.html` are gone. The shell text and route table below are history.
+
 > **2026-11-15 (latest): the main UI is the page `plan-2026-11/06_PR_TO_CI_VISUAL.html`** with its 3 views. Its Release Management view now has the tabs *Now · Release Desk* (`#obs/today`) and *History* (`#obs/hist`), drawn by `build_desk.py` from this backend's `release_desk.json`. `server.py` serves that page at `/` (and `dist/index.html` is that page). The single-bar shell below is optional, at `/shell.html`. Checked 2026-11-15 against the live GitHub Pages copy: Release Exploration (23 sections + data) and Report 1130 (8 sections; data differs only in build time) are identical; only Release Management changed.
 
 The unified Release Desk: one navigation for **every** view. Native views (`#now`, `#history`) come from the SQLite history store; every view of the existing page `plan-2026-11/06_PR_TO_CI_VISUAL.html` runs unchanged inside it (embed mode: only its own title and tab bar are hidden; language, theme, "Descriptions" and "Show all sections" are driven from the shell). Nothing is removed: the page also still works on its own.
@@ -33,9 +35,9 @@ cd LM-762-ci-resource/ops-app/backend
 python -X utf8 ingest_files.py      # backfill from the page's JSON files (offline)
 python -X utf8 collect_release.py   # GitHub + PyPI + Docker Hub (network)
 python -X utf8 collect_weekly.py    # Buildkite: weekly full-suite builds (WEEKLY_FULL=true) + reference #6196 → weekly_run
-python -X utf8 server.py            # http://127.0.0.1:8765/  (also serves /legacy.html and the page's outputs/ links)
-python -X utf8 export_static.py     # dist/: shell + api/*.json + legacy.html + linked outputs/ files (serve over http)
-cd .. && python -X utf8 tests/check_app.py [--lang en]   # every hash: console errors at 1280 px, overflow at a real 390 px
+python -X utf8 server.py            # http://127.0.0.1:8765/  (also serves the page's outputs/ links)
+python -X utf8 export_static.py     # dist/: the page (index.html), shell.html (redirect), api/*.json, linked outputs/ files (serve over http)
+cd .. && python -X utf8 tests/check_app.py [--lang en]   # every old shell link and every nav destination: console errors at 1280 px, overflow at a real 390 px, landing tab
 ```
 
 Production on a host (TLS, auth, scheduled refresh, atomic publish, rollback, backup): see [`deploy/README.md`](deploy/README.md).
@@ -54,8 +56,8 @@ Rebuild the page first when its data changed (`plan-2026-11/outputs/cpu_tests/bu
 | `backend/model.py` | Verdicts, decision hints, blockers, history. All page logic is here, not in the JS |
 | `backend/server.py` | `GET /api/overview`, `/api/history`, `/api/release/<tag>`, `/api/sql?view=v_…` |
 | `backend/legacy.py` | The existing page in embed mode + its relative `outputs/` files |
-| `frontend/` | `index.html`, `app.js`, `style.css`: shell, nav, native views, page sync. EN / VI, light / dark |
-| `tests/check_app.py` | Console + phone-width check of every view |
+| `frontend/` | `index.html`: the redirect published as `shell.html`; `fonts/` |
+| `tests/check_app.py` | Console + phone-width + landing check of every nav destination and every old shell link |
 | `data/ops.db` | The database (created on first run) |
 
 ## Page: what is on it, top to bottom

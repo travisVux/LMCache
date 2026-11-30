@@ -13,7 +13,7 @@ JOBS = [
          runs=("GitHub app", "GitHub app"), what=("Signed-off-by on every commit", "Mọi commit có Signed-off-by"), time=("seconds", "vài giây")),
     dict(id="cq", name="Check code quality", where="GHA code_quality_checks.yml", gate=["merge"], tier="L0",
          runs=("CPU", "CPU"), what=("pre-commit (ruff, mypy, codespell, LMCache bans); on pass it starts GHA Test + CPU device (#6730)",
-                                    "pre-commit (ruff, mypy, codespell, luật cấm LMCache); đạt thì mới chạy GHA Test + CPU device (#6730)"),
+                                    "pre-commit (ruff, mypy, codespell, quy tắc cấm riêng của LMCache); đạt thì mới chạy GHA Test + CPU device (#6730)"),
          time=("< 1 min", "< 1 phút"), gates_next=["ght", "cpud"]),
     dict(id="k3u", name="k3-unit-tests", where="Buildkite", gate=["merge"], tier="L1G", ready_only=True,   # #6730: builds ready (non-draft) commits only
          runs=("1 GPU pod", "1 GPU pod"), what=("All tests/ incl. cuda-marked, no vLLM, --maxfail=1 · ready PRs only", "Toàn bộ tests/ gồm test cuda, không vLLM, --maxfail=1 · chỉ PR ready"),
@@ -76,7 +76,7 @@ TIERS = [
          example="lm_eval · client_wheel · restart_recovery · cache_stats · lazy_offload · http_api",
          exists=("yes", "yes · every ready PR (#6731), not required yet", "có · mọi PR ready (#6731), chưa bắt buộc")),
     dict(id="L3", status="planned", short="L3 smoke", name="L3 engine smoke", color="gpu", h=44, job="",
-         hw=("1 GPU", "1 GPU"), cost=("~10 min, ~21 GPU-min", "~10 phút, ~21 GPU-phút"),
+         hw=("1 GPU", "1 GPU"), cost=("~10 min, ~21 GPU-min", "~10 phút, ~21 phút GPU"),
          plain=("Real engine on 1 GPU, short accuracy check, only for the engine the PR touches", "Engine thật trên 1 GPU, check độ chính xác ngắn, chỉ cho engine mà PR đụng tới"),
          catches=("GPU transfer corrupting KV silently, engine API changes", "truyền GPU làm hỏng KV âm thầm, engine đổi API"),
          example="lm_eval: gsm8k twice → same answers",
@@ -87,12 +87,12 @@ TIERS = [
          catches=("KV shape / layout bugs without loading 160 GB models", "bug shape / layout KV mà không phải load model 160 GB"),
          example="DSV4 dummy 4 layers + hma_bit_correctness.py", exists=("no", "XPU only, not CUDA (CPU MLA dummy in GHA cpu_device, advisory)", "chỉ XPU, chưa có CUDA (MLA dummy trên CPU trong GHA cpu_device, tham khảo)")),
     dict(id="AO", status="planned", short="Add-ons", name="Path add-ons", color="gpu", h=60, job="",
-         hw=("1–2 GPU", "1–2 GPU"), cost=("7–20 GPU-min each", "7–20 GPU-phút mỗi cái"),
+         hw=("1–2 GPU", "1–2 GPU"), cost=("7–20 GPU-min each", "7–20 phút GPU mỗi cái"),
          plain=("One extra GPU test that runs only when its code area changes", "Một test GPU thêm, chỉ chạy khi vùng code của nó thay đổi"),
          catches=("restart, P2P, GDS, preemption bugs (only these tests catch them)", "bug restart, P2P, GDS, preemption (chỉ các test này bắt được)"),
          example="edit heartbeat.py → add restart_recovery", exists=("part", "tests exist, not path-triggered", "test đã có, chưa chạy theo path")),
     dict(id="FULL", status="applied", short="Full", name="Full · weekly (#6854)", color="full", h=100, job="weekly full build (ci-weekly-full, advisory)",
-         hw=("1–4 GPU", "1–4 GPU"), cost=("~535 GPU-min", "~535 GPU-phút"),
+         hw=("1–4 GPU", "1–4 GPU"), cost=("~535 GPU-min", "~535 phút GPU"),
          plain=("Everything: big models, multi-GPU, perf vs baseline", "Mọi thứ: model lớn, nhiều GPU, hiệu năng so với baseline"),
          catches=("TP=4 fp8, perf regressions, engine × transport matrix", "TP=4 fp8, tụt hiệu năng, ma trận engine × transport"),
          example="dsv4_flash_tp TP=4, long_doc_qa TTFT", exists=("yes", "weekly on the ci-weekly-full branch (#6854); on a PR only with the label full, force-ci or mp. Advisory, not the required k3-multiprocess-test",
@@ -172,7 +172,7 @@ WORKLOADS = [
          checks=("vLLM: two greedy gsm8k runs give identical samples; SGLang: score drift ≤ 0.01, ≥ 0.80, L1 reads grew", "vLLM: 2 lần gsm8k greedy cho mẫu giống hệt; SGLang: điểm lệch ≤ 0.01, ≥ 0.80, số đọc L1 tăng"),
          only=("silent KV corruption on a real model (GPU paths)", "hỏng KV âm thầm trên model thật (đường GPU)"), covered=("", "")),
     dict(name="long_doc_qa_l2", gpus="2", group="gpu", home="perf: stored baseline · data flow → L2 scenario",
-         checks=("Relaunch with mock L2: round ≥ 1.3×, TTFT ≥ 1.5× faster; L2 store / prefetch counters > 0 with labels", "Chạy lại với L2 giả: lượt nhanh ≥ 1.3×, TTFT ≥ 1.5×; counter store / prefetch L2 > 0 kèm label"),
+         checks=("Relaunch with mock L2: round ≥ 1.3×, TTFT ≥ 1.5× faster; L2 store / prefetch counters > 0 with labels", "Chạy lại với L2 giả: lượt nhanh ≥ 1.3×, TTFT ≥ 1.5×; counter store / prefetch L2 > 0 kèm nhãn"),
          only=("L2 performance", "hiệu năng L2"), covered=("data-flow half → L2 server scenario", "nửa luồng dữ liệu → L2 server scenario")),
     dict(name="vllm_bench", gpus="2", group="gpu", home="stored baseline keyed per GPU UUID",
          checks=("LMCache throughput ≥ baseline − 5%; warm cached tokens > cold", "Throughput LMCache ≥ baseline − 5%; token cache khi ấm > khi lạnh"),
@@ -226,12 +226,12 @@ WL_COST = dict(since=P1_SINCE, last=P1_LAST, shown=_WL_SHOWN, n_shown=len(WORKLO
 _WIN = f"{P1_SINCE} → {P1_LAST}"
 _RECON_EN = (f"P1 cost_by_workload.csv, {_WIN} (UTC): the {len(WORKLOADS)} workloads shown = {_WL_SHOWN:,} GPU-min; all {len(P1_WL_GPUMIN)} workloads = {_WL_ALL:,}; "
              f"MP PR total = {round(P1_PR_GPU_MIN):,} GPU-min = {P1_PR_GPU_MIN / 60:,.1f} GPU-h (CI cost home, row 'PR GPU time, MP pipeline only'; the gap is jobs not attributed to a workload)")
-_RECON_VI = (f"P1 cost_by_workload.csv, {_WIN} (UTC): {len(WORKLOADS)} workload hiển thị = {_WL_SHOWN:,} GPU-phút; cả {len(P1_WL_GPUMIN)} workload = {_WL_ALL:,}; "
-             f"tổng PR của MP = {round(P1_PR_GPU_MIN):,} GPU-phút = {P1_PR_GPU_MIN / 60:,.1f} GPU-giờ (bảng chi phí CI, dòng 'Thời gian GPU của PR, chỉ pipeline MP'; phần chênh là job không gán được workload)")
+_RECON_VI = (f"P1 cost_by_workload.csv, {_WIN} (UTC): {len(WORKLOADS)} workload hiển thị = {_WL_SHOWN:,} phút GPU; cả {len(P1_WL_GPUMIN)} workload = {_WL_ALL:,}; "
+             f"tổng PR của MP = {round(P1_PR_GPU_MIN):,} phút GPU = {P1_PR_GPU_MIN / 60:,.1f} giờ GPU (bảng chi phí CI, dòng 'Thời gian GPU của PR, chỉ pipeline MP'; phần chênh là job không gán được workload)")
 _P8_EN = (f"Today = P8 shadow snapshot made {P8_TODAY.get('date', '?')} on {P8_TODAY.get('prs', '?')} PRs, {_WIN}: {P8_TODAY.get('gpu_min', 0):,} GPU-min. "
           f"The current P1 export gives {round(P1_PR_GPU_MIN):,} GPU-min for the same window (CI cost home). P5 baseline study")
-_P8_VI = (f"Hôm nay = bản chụp mô phỏng P8 lập ngày {P8_TODAY.get('date', '?')} trên {P8_TODAY.get('prs', '?')} PR, {_WIN}: {P8_TODAY.get('gpu_min', 0):,} GPU-phút. "
-          f"Bản xuất P1 hiện tại cho {round(P1_PR_GPU_MIN):,} GPU-phút cùng khung (bảng chi phí CI). Nghiên cứu baseline P5")
+_P8_VI = (f"Hôm nay = bản chụp mô phỏng P8 lập ngày {P8_TODAY.get('date', '?')} trên {P8_TODAY.get('prs', '?')} PR, {_WIN}: {P8_TODAY.get('gpu_min', 0):,} phút GPU. "
+          f"Bản xuất P1 hiện tại cho {round(P1_PR_GPU_MIN):,} phút GPU cùng khung (bảng chi phí CI). Nghiên cứu baseline P5")
 
 # ---------------------------------------------------------------- section descriptions (Help text)
 # view -> {number: (key takeaway EN, key takeaway VI, data source EN, data source VI)}
@@ -249,11 +249,11 @@ DESC = {
             "PR chỉ leo tới mức loại thay đổi của nó cần và dừng ở bậc lỗi đầu tiên. Hôm nay mọi PR code ready chạy các bậc nét liền; bậc nét đứt chưa có.",
             "P1 (p50 wall, 30 d to 2026-11-04), P4, P6, P8", "P1 (p50 thực, 30 ngày tới 2026-11-04), P4, P6, P8"),
         3: ("Rule: a test lives in the lowest tier that can still catch its bug.",
-            "Luật: test đặt ở tầng thấp nhất mà vẫn bắt được bug của nó.",
+            "Quy tắc: test đặt ở tầng thấp nhất mà vẫn bắt được bug của nó.",
             "gates.py (single source)", "gates.py (nguồn duy nhất)"),
         4: ("A PR touching several classes takes the union. Until P8 ships, every ready code PR runs the same required checks plus MP smoke, whatever its class.",
             "PR đụng nhiều loại thì lấy hợp các tầng. Tới khi P8 được áp dụng, mọi PR code ready chạy cùng các check bắt buộc cộng MP smoke, bất kể loại thay đổi.",
-            "P8 shadow rule on the last 100 merged PRs", "Luật mô phỏng P8 trên 100 PR merge gần nhất"),
+            "P8 shadow rule on the last 100 merged PRs", "Quy tắc mô phỏng P8 trên 100 PR merge gần nhất"),
         5: ("Change here → run exactly this: test impact analysis on the P8 target tiers.",
             "Đổi ở đây → chạy đúng những thứ này: test impact analysis trên các tầng test mục tiêu P8.",
             "gates.py AREA_CLASS + CLASSES + TIER_WORKLOADS; unit counts from GHA run 42189301949", "gates.py AREA_CLASS + CLASSES + TIER_WORKLOADS; số unit test từ GHA run 42189301949"),

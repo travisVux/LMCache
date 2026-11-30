@@ -38,9 +38,9 @@ CURATED = [
      ".pre-commit-config.yaml"],
     ["L0", "custom bans (torch device, cuda host register, raw TimeoutError, SPDX)", ".pre-commit-config.yaml:5-46",
      "LMCache-specific rules: device-neutral code (no raw torch.device / cuda calls outside the platform layer), SPDX header on every file.",
-     "Luật riêng của LMCache: code không phụ thuộc thiết bị (không gọi torch.device / cuda trực tiếp ngoài lớp platform), mọi file có header SPDX.",
+     "Quy tắc riêng của LMCache: code không phụ thuộc thiết bị (không gọi torch.device / cuda trực tiếp ngoài lớp platform), mọi file có header SPDX.",
      "Move the device call behind lmcache/v1/platform; do not silence the rule.",
-     "Đưa lời gọi thiết bị vào sau lmcache/v1/platform; đừng tắt luật.",
+     "Đưa lời gọi thiết bị vào sau lmcache/v1/platform; đừng tắt quy tắc.",
      "tools/check_direct_torch_device.py"],
 
     # ---------------- L1 CPU (GHA, advisory) ----------------

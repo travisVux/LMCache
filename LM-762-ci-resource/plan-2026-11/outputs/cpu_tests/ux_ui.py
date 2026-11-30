@@ -36,13 +36,16 @@ CSS = r"""
 /* U2: reflow at 320 px - wide tables and code scroll inside their box, never the page */
 @media (max-width:400px){.viz-root table{display:block;max-width:100%;overflow-x:auto}.viz-root pre,.viz-root code{white-space:pre-wrap;overflow-wrap:anywhere}
   .viz-root .obs-scroll,.viz-root .tiles,.viz-root .cards{max-width:100%;overflow-x:auto}.viz-root img,.viz-root svg{max-width:100%;height:auto}
-  .viz-root section[data-view] *{min-width:0;max-width:100%}.viz-root section[data-view] .tdy-v{white-space:normal}
-  .viz-root section[data-view] [class*=grid],.viz-root section[data-view] .ob-tiers{grid-template-columns:minmax(0,1fr)!important}
+  .viz-root section[data-view]>*,.viz-root section[data-view] :is(div,p,ul,ol,li,dl,dd,details,form,fieldset,label,.rd-panel,.card){min-width:0;max-width:100%}  .viz-root section[data-view] [class*=grid],.viz-root section[data-view] .ob-tiers{grid-template-columns:minmax(0,1fr)!important}
   .viz-root .ob-cmd-list,.viz-root .obs-jobs{grid-template-columns:minmax(0,1fr)!important}.viz-root .obs-jobs a,.viz-root .ent-t{overflow-wrap:anywhere;white-space:normal}
   .viz-root .bars,.viz-root .q{overflow-x:auto}
   .viz-root #bars{grid-template-columns:minmax(0,1fr) auto!important}.viz-root #bars>*{min-width:0}
   .viz-root{overflow-x:clip}   /* the closed (off-canvas) drawers must not widen the page */
   .viz-root section[data-view] h1,.viz-root section[data-view] h2,.viz-root section[data-view] h3,.viz-root section[data-view] h4,.viz-root section[data-view] .val,.viz-root section[data-view] .hd{overflow-wrap:anywhere}}
+/* phone: a chip may wrap to two lines; its pill grows with it instead of spilling text */
+@media (max-width:767px){.viz-root section[data-view] .rd-chip{height:auto;min-height:20px;white-space:normal;text-align:left;padding-top:1px;padding-bottom:1px}
+  .viz-root section[data-view] .rd-gates .rd-chip{display:inline-block;min-height:28px;padding-top:4px;padding-bottom:4px;line-height:20px;border-radius:var(--r-ctl)}
+  .viz-root section[data-view] .rd-gates .rd-chip>svg.g{vertical-align:-2px;margin-right:6px}.viz-root section[data-view] .rd-gates .rd-chip :is(.age,.req){margin-left:4px}}
 /* U14: targets at least 24 px */
 .viz-root .dk-copy,.viz-root .ent-i,.viz-root .copy,.viz-root button.sm{min-height:24px;min-width:24px}
 .viz-root input[type=checkbox],.viz-root input[type=radio]{width:18px;height:18px;margin:3px}
@@ -82,7 +85,7 @@ CSS = r"""
 .ux-rules .rs-h{display:flex;gap:var(--ux-s2);align-items:center;font-size:var(--ux-fs-sm);color:var(--text-secondary);margin-bottom:4px}
 .ux-rules .rs-b{border:1px solid var(--border);border-radius:999px;padding:0 8px;font-size:var(--fs-label)}
 .ux-rules ol{margin:0;padding-left:20px}.ux-rules li{margin:2px 0;line-height:1.4;overflow-wrap:anywhere}
-.ux-rules li:first-child{font-weight:650}.ux-rules a{color:inherit;text-decoration-color:var(--border)}
+.ux-rules li:first-child{font-weight:650}.ux-rules ol.one{list-style:none;padding-left:0}.ux-rules a{color:inherit;text-decoration-color:var(--border)}
 .ux-banner .hd h2{margin:0;font-size:var(--ux-fs-lg);line-height:1.3}
 .ux-banner .hd .ux-vt{font-size:var(--ux-fs-md);line-height:1.35;flex:1 1 240px;min-width:0}
 .ux-banner .row{display:grid;grid-template-columns:120px minmax(0,1fr);gap:var(--ux-s2);align-items:baseline;font-size:var(--ux-fs-md)}
@@ -195,8 +198,8 @@ section.ux-folded{padding-top:10px!important;padding-bottom:10px!important}secti
 .ux-banner .ux-detb .acts{margin-left:0}
 .ux-own{color:var(--text-secondary)}
 .ux-degr{margin:0 0 var(--sp-2);padding-left:18px;font-size:var(--fs-body-sm);color:var(--text-2)}.ux-degr li{margin:2px 0;overflow-wrap:anywhere}
-.ux-after{font-size:var(--fs-body-sm);color:var(--text-2);padding:2px 0 0 22px}
-#uxDecision .ux-after{margin:0 calc(-1 * var(--sp-6));padding:0 var(--sp-6) var(--sp-2) calc(var(--sp-6) + 22px)}
+.ux-then{margin:2px 0 0;padding-left:18px}.ux-then li{margin:2px 0;line-height:1.4;overflow-wrap:anywhere}.ux-then-v{color:var(--text-2);font-size:var(--fs-body-sm)}
+.ux-srcl{margin:var(--sp-2) 0 0;color:var(--text-3);font-size:var(--fs-label)}
 @media (max-width:600px){.ux-banner .row{grid-template-columns:minmax(0,1fr)}}
 /* UX:CSS:END */
 """
@@ -391,7 +394,7 @@ body:is([data-v="gates"],[data-v="cpu"],[data-v="gpu"]) .vnav .pills .grp{displa
 .rd-btn.icon{width:32px;padding:0}.rd-btn.sm,.viz-root .ux-btn.sm{height:28px;padding:0 10px;font-size:var(--fs-label)}
 .rd-btn:focus-visible,.viz-root .ux-btn:focus-visible{outline:2px solid var(--focus);outline-offset:1px}
 .viz-root .ux-btn.pri{height:32px}
-.viz-root .ux-btn[hidden],.rd-btn[hidden],.rd-fresh [hidden]{display:none!important}   /* a display value must never undo the hidden attribute */
+.viz-root .ux-btn[hidden],.rd-btn[hidden],.rd-fresh [hidden],.rd-degr[hidden]{display:none!important}   /* a display value must never undo the hidden attribute */
 @media (pointer:coarse){.rd-btn,.viz-root .ux-btn{min-height:44px}}
 /* ---- trust components (3.7): rules badge, provenance badge, quiet evidence link ---- */
 .rd-rules{display:inline-flex;align-items:center;gap:6px;height:24px;padding:0 10px;border-radius:var(--r-pill);border:1px solid var(--border-strong);color:var(--text-2)!important;font:var(--fw-medium) var(--fs-label)/1 var(--font);background:var(--surface-1);text-decoration:none!important;white-space:nowrap}
@@ -414,6 +417,14 @@ body:is([data-v="gates"],[data-v="cpu"],[data-v="gpu"]) .vnav .pills .grp{displa
 .rd-seg button{all:unset;box-sizing:border-box;cursor:pointer;height:28px;padding:0 10px;border-radius:4px;font-size:var(--fs-body-sm);font-weight:500;color:var(--text-2);display:inline-flex;align-items:center;gap:6px;white-space:nowrap}
 .rd-seg button:hover{color:var(--text-1)}.rd-seg button:focus-visible{outline:2px solid var(--focus)}
 .rd-seg button[aria-pressed="true"]{background:var(--surface-1);color:var(--text-1);font-weight:600;box-shadow:var(--shadow-1),0 0 0 1px var(--border)}
+/* dark has no shadow-1: the pressed segment is lifted by surface-3 + a border-strong ring instead */
+:root[data-theme="dark"] .rd-seg button[aria-pressed="true"]{background:var(--surface-3);box-shadow:0 0 0 1px var(--border-strong)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .rd-seg button[aria-pressed="true"]{background:var(--surface-3);box-shadow:0 0 0 1px var(--border-strong)}}
+/* native form controls (select, date, search): one token look; zero specificity so any component rule still wins */
+:where(.viz-root) :where(select,input[type=date],input[type=search],input[type=text],input[type=number]){box-sizing:border-box;height:32px;max-width:100%;padding:0 8px;font:var(--fw-regular) var(--fs-body-sm)/1 var(--font);color:var(--text-1);background:var(--surface-1);border:1px solid var(--border-strong);border-radius:var(--r-ctl)}
+:where(.viz-root) :where(select,input[type=date],input[type=search],input[type=text],input[type=number]):focus-visible{outline:2px solid var(--focus);outline-offset:1px}
+/* phone: a segmented control scrolls sideways instead of wrapping to a second line */
+@media (max-width:767px){section[data-view] .rd-seg{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;max-width:100%}section[data-view] .rd-seg::-webkit-scrollbar{display:none}section[data-view] .rd-seg button{flex:none}}
 .rd-seg .n{font-size:var(--fs-label);color:var(--text-3);font-variant-numeric:tabular-nums}
 /* ---- tables (3.9): real tables wherever columns must align; identity first, evidence last and quiet ---- */
 .rd-table{width:100%;border-collapse:separate;border-spacing:0;font-size:var(--fs-body-sm);line-height:var(--lh-body-sm)}
@@ -465,11 +476,11 @@ body:is([data-v="gates"],[data-v="cpu"],[data-v="gpu"]) .vnav .pills .grp{displa
 .rd-lib{position:relative;display:flex}.rd-lib>button>svg.g{width:14px;height:14px;transition:transform var(--dur-1) var(--ease-out)}.rd-lib>button[aria-expanded="true"]>svg.g{transform:rotate(180deg)}
 .rd-sp{flex:1 1 auto;min-width:0}
 .rd-tools{display:flex;align-items:center;gap:var(--sp-2);flex:none}
+.rd-sheet-hd{display:none}
 .rd-menu{position:absolute;z-index:var(--z-menu);top:calc(100% + 4px);background:var(--surface-1);border:1px solid var(--border);border-radius:var(--r-lg);box-shadow:var(--shadow-2);padding:var(--sp-2);box-sizing:border-box}
 .rd-menu[hidden]{display:none!important}
-.rd-lib .rd-menu{left:0;width:min(560px,92vw);display:grid;grid-template-columns:1fr 1fr;gap:4px 16px;padding:12px}
-.rd-menu .grp{display:flex;flex-direction:column;gap:1px;min-width:0}
-.rd-menu .gh{font-size:var(--fs-label);line-height:16px;font-weight:600;color:var(--text-3);padding:6px 8px 4px}
+.rd-lib .rd-menu{left:0;width:min(320px,92vw);display:flex;flex-direction:column;gap:1px;padding:12px}
+.rd-lib .rd-menu a>small{display:block;font-size:var(--fs-label);line-height:16px;font-weight:400;color:var(--text-2)}
 .rd-menu a{display:block;padding:6px 8px;border-radius:var(--r-ctl);color:var(--text-1)!important;text-decoration:none!important;font-size:var(--fs-body-sm);line-height:20px}
 .rd-menu a:hover,.rd-menu a:focus-visible{background:var(--surface-2);outline:none}
 .rd-menu a[aria-current="page"]{background:var(--accent-subtle);color:var(--accent-text)!important;font-weight:600}
@@ -564,8 +575,17 @@ body:is([data-v="gates"],[data-v="cpu"],[data-v="gpu"]) .vnav .pills .grp{displa
   .rd-lib{flex:1 1 0;min-width:0}.rd-lib>button{width:100%}.rd-lib>button>svg.g:last-child{display:none}
   .rd-nav .ic{display:block;width:20px;height:20px}.rd-nav .lb-long{display:none}.rd-nav .lb-short{display:inline}
   .rd-nav>a[aria-current="page"]::after,.rd-lib.on>button::after{top:0;bottom:auto;left:25%;right:25%}
-  .rd-lib .rd-menu{position:fixed;left:8px;right:8px;bottom:calc(var(--bottomnav-h) + 8px);top:auto;width:auto;grid-template-columns:minmax(0,1fr);max-height:70vh;overflow:auto}
+  .rd-lib .rd-menu{position:fixed;left:8px;right:8px;bottom:calc(var(--bottomnav-h) + 8px);top:auto;width:auto;max-height:70vh;overflow:auto}
   .rd-more .rd-menu{position:fixed;left:8px;right:8px;top:56px;width:auto}
+  /* Reference bottom sheet: scrim over the page (not the bar), a title row with close, and the bar highlight follows the open sheet */
+  .rd-lib:has(>.rd-menu:not([hidden]))::before{content:"";position:fixed;left:0;right:0;top:0;bottom:calc(var(--bottomnav-h) + env(safe-area-inset-bottom));background:var(--scrim);z-index:0}
+  .rd-lib .rd-menu{box-shadow:var(--shadow-overlay)}
+  .rd-lib .rd-menu .rd-sheet-hd{display:flex;align-items:center;justify-content:space-between;position:sticky;top:-12px;z-index:1;margin:-12px -12px 4px;padding:8px 8px 8px 20px;background:var(--surface-1);border-bottom:1px solid var(--divider)}
+  .rd-sheet-hd b{font:var(--fw-semibold) var(--fs-heading)/var(--lh-heading) var(--font);color:var(--text-1)}
+  .rd-nav:has(.rd-lib>button[aria-expanded="true"])>a[aria-current="page"]{color:var(--text-2)!important;font-weight:500}
+  .rd-nav:has(.rd-lib>button[aria-expanded="true"])>a[aria-current="page"]::after{display:none}
+  .rd-lib>button[aria-expanded="true"]{color:var(--text-1)!important;font-weight:600}
+  .rd-lib>button[aria-expanded="true"]::after{content:"";position:absolute;top:0;left:25%;right:25%;height:2px;border-radius:2px;background:var(--focus)}
   .viz-root{padding-bottom:calc(var(--bottomnav-h) + 24px)!important}
   .rd-fresh #hdrBuilt{display:none!important}
   .viz-root .vnav .pills{flex-wrap:nowrap!important;overflow-x:auto}
@@ -613,11 +633,6 @@ body:is([data-v="gates"],[data-v="cpu"],[data-v="gpu"]) .vnav .pills .grp{displa
 .viz-root a:not(.rd-btn):not(.ux-btn):not(.rd-chip):not(.rd-act):not(.rd-tag):not(.rd-brand):not(.rd-rules):hover{text-decoration:underline;text-underline-offset:2px}
 .viz-root .ent-l{color:var(--accent-text);text-decoration:none}
 .viz-root .ent-l:hover{text-decoration:underline solid;text-underline-offset:2px}
-/* Library: one row of tabs + the CPU / GPU switch at its end */
-.viz-root .vnav:has(.lib-hw){display:flex;align-items:center;gap:var(--sp-3)}
-.viz-root .vnav:has(.lib-hw) .pills{flex:1 1 auto;min-width:0}
-.vnav .lib-hw{flex:none}
-@media (max-width:767px){.viz-root .vnav:has(.lib-hw){flex-direction:column;align-items:flex-start}}
 /* empty state: one block, one sentence, one action */
 .rd-empty{display:flex;flex-direction:column;align-items:flex-start;gap:var(--sp-3);padding:var(--sp-6);border:1px solid var(--border);border-radius:var(--r-box);background:var(--surface-1);color:var(--text-2);font-size:var(--fs-body)}
 .rd-empty h3{margin:0;font:var(--fw-semibold) var(--fs-heading)/var(--lh-heading) var(--font);color:var(--text-1)}
@@ -630,6 +645,8 @@ body:is([data-v="gates"],[data-v="cpu"],[data-v="gpu"]) .vnav .pills .grp{displa
   .rd-rel{white-space:nowrap!important;flex-wrap:nowrap!important;min-width:0;overflow:hidden;text-overflow:ellipsis}
   .rd-rel>span:last-child:not(:first-child){display:none}
   .rd-ctx .rd-vchip{flex:none}
+  .rd-ctx .rd-degr{flex:none;margin-left:auto;cursor:pointer}.rd-ctx .rd-rel>span:first-child{display:none}.rd-ctx .rd-rel{flex:0 1 auto}   /* phones: the rc name without its "Next" label, so the name is never cut (VI verdict chip is long) */
+  .rd-ctx .rd-degr:focus-visible{outline:2px solid var(--focus);outline-offset:1px}
   .rd-more .rd-menu .rd-mfresh{display:flex;flex-direction:column;align-items:flex-start;gap:8px;padding:6px 8px}
   #uxDecision .ux-banner .hd .rd-rules{display:none}
 }
@@ -656,10 +673,6 @@ body:is([data-v="gates"],[data-v="cpu"],[data-v="gpu"]) .vnav .pills .grp{displa
 /* one quiet link style for "Evidence ↗" and "details →" */
 .viz-root :is(a.rd-ev,a.ux-ev,a.tdy-ev,.goto-btn,a.dk-ev){color:var(--accent-text)!important;font-size:var(--fs-body-sm);font-weight:var(--fw-regular);text-decoration:none!important;white-space:nowrap}
 .viz-root :is(a.rd-ev,a.ux-ev,a.tdy-ev,.goto-btn,a.dk-ev):hover{text-decoration:underline!important;text-underline-offset:2px}
-/* Library mega-menu: three balanced columns */
-.rd-lib .rd-menu{width:min(680px,92vw);grid-template-columns:repeat(3,minmax(0,1fr));gap:0 16px}
-.rd-lib .rd-menu>.col{display:flex;flex-direction:column;gap:8px;min-width:0}
-@media (max-width:767px){.rd-lib .rd-menu{grid-template-columns:minmax(0,1fr)}}
 /* RD:V2:END */
 </style>
 """
@@ -697,7 +710,7 @@ JS = r"""
     const stale=oldest>STALE_H;const S=tagOf(O.stable),B=(O.blockers||[]).filter(b=>!b.stale&&b.gating!==false),W=O.watch||null;
     // round 3 (B_content 2.5): one status ladder for a release line. c = the state chip, t = what it means / what to do (<= 8 words)
     const miss=(((O.releases||[]).find(r=>r.tag===S)||{}).missing||[]).length,md=s=>String(s||'').slice(5,10);
-    const SH=T('Shipped','Đã phát hành'),SHG=miss?T(`Shipped · ${miss} gaps`,`Đã phát hành · thiếu ${miss}`):SH;
+    const SH=T('Shipped','Đã phát hành'),SHG=miss?T(`Shipped · ${miss} artifact${miss>1?"s":""} missing`,`Đã phát hành · thiếu ${miss} artifact`):SH;
     if(O.shipped&&W&&W.over)return {k:W.next_prep?'warn':'unk',c:SHG,t:W.next_prep?T(`Next line ${W.next_line}: see its prep doc`,`Dòng tiếp theo ${W.next_line}: xem tài liệu chuẩn bị`):T(`${S} watch is over: start ${W.next_line}`,`Hết theo dõi ${S}: bắt đầu ${W.next_line}`)};
     if(O.shipped&&B.length)return {k:'warn',c:SHG,t:T(`${S} — decide: post1 or known issue`,`${S} — cần quyết: .post1 hay vấn đề đã biết`)};
     if(O.shipped&&st==='unverified')return {k:'warn',c:SHG,t:T(`${S} shipped · CI data too old to confirm`,`${S} đã phát hành · dữ liệu CI quá cũ để xác nhận`)};
@@ -708,7 +721,7 @@ JS = r"""
     if(st==='green')return {k:'ok',c:T('Ready to ship','Sẵn sàng phát hành'),t:T('Ready for the next rc','Sẵn sàng cho rc tiếp theo')};
     return {k:'warn',c:T('Preparing','Đang chuẩn bị'),t:T('Almost ready for the next rc','Gần sẵn sàng cho rc tiếp theo')};}
   const staleSrc=()=>(O.ages||[]).filter(a=>ageH(a.at)>STALE_H).map(a=>a.label.split(' (')[0]);
-  const KINDN={publish:['publish failed','publish lỗi'],artifact:['missing artifact','thiếu artifact'],ci:['dev red','dev đỏ'],pr:['bug not fixed','bug chưa sửa'],carryover:['carried over','chuyển tiếp']};
+  const KINDN={publish:['publish failed','publish lỗi'],artifact:['missing artifact','thiếu artifact'],ci:['red on dev','đỏ trên dev'],pr:['bug not fixed','bug chưa sửa'],carryover:['carried over','chuyển tiếp']};
   const tagOf=x=>(x&&(x.tag||x))||'?';
   const polChip=b=>!b||b.gating!==false?'':b.policy==='decision'?chip('unk',T(`waits on ${b.policy_ref}`,`chờ ${b.policy_ref}`)):b.policy==='other_line'?chip('unk',T(`belongs to ${b.policy_ref}`,`thuộc ${b.policy_ref}`)):chip('info',T('known issue','vấn đề đã biết'));
   function relState(){const st=tagOf(O.stable),la=O.latest||{},h=ageH(la.at);
@@ -727,14 +740,18 @@ JS = r"""
     const oh=ageH((OPS.overlap||{}).at);   // round 2 (A3/B1/D1/F2): no green on old data; round 3: the snapshot age lives in the header "Data" item
     const none=oh<=24?chip('ok',T('none must rebase','không PR nào phải rebase')):chip('unk',T(`rebase need unknown · overlap data ${ageTxt(oh)} old`,`chưa rõ cần rebase · dữ liệu chồng lấn cũ ${ageTxt(oh)}`));
     const rdy=items.filter(x=>x.verb==='full').length,mrg=items.filter(x=>x.verb==='merge').length;   // the decisions.py verbs, the same counts and words as the Triage inbox tabs
-    return `${must?chip('fail',T(`${must} rebase now`,`${must} cần rebase`)):none}${chk?` · <span title="${T('p2 / p3 overlap: nearby lines or same file','chồng lấn p2 / p3: gần dòng hoặc cùng file')}">${T(`${chk} check`,`${chk} cần xem`)}</span>`:''} · ${mrg} merge · <span title="${T("approved, waiting for the 'full' label","đã duyệt, chờ nhãn 'full'")}">${rdy} ${T("add 'full'","gắn 'full'")}</span> <a href="#obs/overlap" class="ux-ev" title="${T('Rebase risk','Rủi ro rebase')}">→</a>`;}
+    return `${must?chip('fail',T(`${must} rebase now`,`${must} cần rebase`)):none}${chk?` · <span title="${T('p2 / p3 overlap: nearby lines or same file','chồng lấn p2 / p3: gần dòng hoặc cùng file')}">${T(`${chk} check`,`${chk} cần xem`)}</span>`:''} · ${mrg} merge · <span title="${T("approved, waiting for the 'full' label","đã duyệt, chờ nhãn 'full'")}">${rdy} ${T("add 'full'","gắn 'full'")}</span> <a href="#obs/overlap" class="ux-ev" title="${T('Changes','Thay đổi')}">→</a>`;}
   // round 3 (A_visual 5.2, B_content 3.1, C_ia P1): 3 visible lines (verdict, top blocker + owner, next action + copy); the rest in "Details"
   const OWNR={assignee:['assignee','người được giao'],author:['PR author','tác giả PR'],codeowners:['publish CODEOWNERS','CODEOWNERS publish'],pipeline_codeowners:['pipeline CODEOWNERS (.buildkite)','CODEOWNERS pipeline (.buildkite)']};
   // 2026-11-29 (decision review 3): one first-named owner + "+N" (full list in the tooltip), never a 5-name list
   const ownerShort=o=>{if(!o||!o.who)return '';const tk=String(o.who).split(/[\s,]+/).filter(Boolean),nm=tk.filter(x=>!/^\+\d+$/.test(x));
     const n=nm.length+tk.filter(x=>/^\+\d+$/.test(x)).reduce((a,x)=>a+(+x.slice(1)),0);return (nm[0]||'')+(n>1?` +${n-1}`:'');};
   function ownerTxt(o){if(!o||!o.who)return '';const r=OWNR[o.how]||[o.how||'',o.how||''];
-    return ` <span class="ux-own" title="${esc(T(r[0],r[1])+': '+o.who)}">· ${T('owner','phụ trách')}: <span class="obsraw">${esc(ownerShort(o))}</span></span>`;}
+    // round 3 (decision 3): one named owner on screen ("· @name"); the role, the full list and "+N" are the tooltip
+    const s=ownerShort(o),p=s.split(' ')[0];
+    // 2026-11-29 owner: a CODEOWNERS rule is a GROUP, not a person assigned to this blocker; say so on screen (never a bare "@first-name")
+    const grp=/codeowners/.test(o.how||'');
+    return ` <span class="ux-own" title="${esc(T(r[0],r[1])+': '+o.who+(grp?T(' · nobody is assigned; these are the CODEOWNERS of the file',' · chưa ai được giao; đây là CODEOWNERS của file'):''))}">· ${grp?T('CODEOWNERS','CODEOWNERS')+': ':''}<span class="obsraw">@${esc(s)}</span></span>`;}
   // a publish job whose log gave no error line: never "Fix the build error" beside "(no error line found)" (release_gate.has_error_line)
   const noErr=b=>!!b&&b.kind==='publish'&&!/\S/.test(String(b.detail||'').replace(/^\(no error line.*$/,''));
   function shortTitle(b){const m=String(b.title||'').match(/PyPI (\S+) — (?:uploaded (\S+) instead|Wrong version on PyPI: (\S+?)\.(?:\s|$))/);
@@ -743,18 +760,23 @@ JS = r"""
   function nextShort(top){if(!top)return '';if(top.decide_cmd&&!top.decided&&top.kind==='artifact')return T('Choose: publish a fix release (.post1), upload the missing file, or accept as a known issue','Chọn: phát hành bản sửa (.post1), upload file còn thiếu, hoặc chấp nhận là vấn đề đã biết');
     const rn=top.kind==='publish'&&top.cmd&&noErr(top)&&(String(top.evidence||'').match(/\/actions\/runs\/(\d+)/)||[])[1];   // release_gate.same_run_error
     const sr=rn&&(O.blockers||[]).find(x=>x!==top&&x.kind==='publish'&&!noErr(x)&&(x.runs||[]).concat(x.evidence||[]).some(u=>String(u).includes('/runs/'+rn+'/')));
-    if(sr){const j=String(sr.code||'').split(' / ')[0].replace(/^Build /,'');return sr.gating===false?T(`No error line here; same run's ${j} job failed (known issue, not gating): check if publish needs it`,`Không có dòng lỗi; job ${j} cùng run lỗi (known issue, không chặn): publish có cần nó không?`)
-      :T(`No error line here; same run's ${j} job failed: fix it, then re-run publish`,`Không có dòng lỗi; job ${j} cùng run lỗi: sửa nó, rồi chạy lại publish`);}
-    if(top.kind==='publish'&&top.cmd&&noErr(top))return T('Read the failed job log, fix, then re-run the publish job','Đọc log job lỗi, sửa, rồi chạy lại job publish');
-    if(top.kind==='publish'&&top.cmd)return T('Fix the build error, then re-run the publish job','Sửa lỗi build, rồi chạy lại job publish');return top.next?L(top.next):'';}
+    // round 3 (decision 3): one imperative naming the tag and the artifact (the same words as release_gate.next_action)
+    const tg=(String(top.title||'').match(/^(v\d[\w.]*)/)||[])[1],tE=tg?` for ${tg}`:'',tV=tg?` cho ${tg}`:'';
+    if(sr){const cd=String(sr.code||'other'),w=cd.includes(' / ')?cd.split(' / ').pop().replace(/^Build /,''):cd.replace(/^Build /,'')+' job';return sr.gating===false?T(`Re-run the publish job${tE} after checking it does not need the ${w}`,`Chạy lại job publish${tV} sau khi kiểm tra nó không cần ${w}`)
+      :T(`Fix the ${w} build, then re-run the publish job${tE}`,`Sửa build ${w}, rồi chạy lại job publish${tV}`);}
+    if(top.kind==='publish'&&top.cmd&&noErr(top))return T(`Read the failed job log, fix it, then re-run the publish job${tE}`,`Đọc log job lỗi, sửa, rồi chạy lại job publish${tV}`);
+    if(top.kind==='publish'&&top.cmd)return T(`Fix the build error, then re-run the publish job${tE}`,`Sửa lỗi build, rồi chạy lại job publish${tV}`);return top.next?L(top.next):'';}
   // ONE blocking count everywhere (decision review 3, finding 1): release_gate.py counts.hard / recheck / known, never a recount of rows
   function gateCounts(){const G=O.gate||{},c=G.counts||{},rc=((G.reasons||[]).find(r=>r.kind==='recheck')||{}).n||0,B=O.blockers||[];
     return G.counts?{blocking:c.hard||0,recheck:rc,known:c.known||0}:{blocking:B.filter(b=>b.gating!==false&&!b.stale).length,recheck:B.filter(b=>b.gating!==false&&b.stale).length,known:B.filter(b=>b.gating===false).length};}
   window.RDGC=gateCounts;
   // NO-GO: one line on what comes after the blockers (release_gate.after) + the rc gates nobody records yet
-  function afterLine(){const G=O.gate||{},A=G.after;if(!A||O.shipped)return '';let t=T(A.en,A.vi);const la=O.latest||{};
-    if(la.kind==='rc'&&la.tag){const c=T('rc gates G1–G8 not recorded','gate rc G1–G8 chưa ghi');t=t.includes(': ')?`${t}; ${c}`:`${t}: ${c}`;}
-    return `<div class="ux-after" data-ux="after">${esc(t)}</div>`;}
+  // WP-B (content plan 4.1): its own row "Then, to reach GO": the verdict after the blockers + one verb-first action per open proof, each with an owner
+  function afterLine(){const G=O.gate||{},A=G.after,RV=window.RDV||null;if(!A||O.shipped||!(A.actions||[]).length)return '';
+    const w=RV&&RV.VW[A.verdict],none=` <span class="ux-own">· ${T('no owner set','chưa có người phụ trách')}</span>`;
+    return `<div class="row" data-ux="after"><b>${T('Then, to reach GO','Sau đó, để cắt rc được')}</b><span>`+
+      (w&&A.verdict!=='go'?`<span class="ux-then-v">${T('Blockers fixed','Sửa xong blocker')} → ${esc(T(w[0],w[1]))}</span>`:'')+
+      `<ol class="ux-then">${A.actions.map(a=>`<li data-then="${esc(a.kind)}">${esc(T(a.en,a.vi))}${a.owner?ownerTxt(a.owner):none}${a.goto&&a.goto!=='obs/today'?` <a class="ux-ev" href="#${esc(a.goto)}" title="${esc(T('Next rc','rc tiếp theo'))}">→</a>`:''}</li>`).join('')}</ol></span></div>`;}
   function banner(){const B=O.blockers||[],top=B[0],v=verdict();
     const by={};B.forEach(b=>{by[b.kind]=(by[b.kind]||0)+1;});
     const red=(O.dev_gates||[]).filter(g=>g.state?g.state==='red':(g.last&&g.last.state==='failed'));   // A-M1: red = fresh red only (release_gate.py); an old red build is 'unknown'
@@ -777,20 +799,22 @@ JS = r"""
       `<div class="row"><b>${T('Phase','Giai đoạn')}</b><span data-ux="phase">${phaseLine()}</span></div>`,
       `<div class="row"><b>${T('Merge queue','Hàng đợi merge')}</b><span>${queueLine()}</span></div>`,
       `<div class="row"><b>${T('Blockers','Blocker')}</b><span title="${esc(Object.entries(by).map(([k,n])=>`${n} ${T(...(KINDN[k]||[k,k]))}`).join(' · '))}">${T(`${GC.blocking} blocking · ${GC.recheck} re-check · ${GC.known} known issue${GC.known===1?'':'s'}`,`${GC.blocking} đang chặn · ${GC.recheck} cần kiểm lại · ${GC.known} vấn đề đã biết`)} <a href="#" class="ux-ev" data-ux-jump="dkBlock">${T('List','Danh sách')} ↓</a></span></div>`,
-      red.length?`<div class="row"><b>${T('Dev red','Dev đỏ')}</b><span>${red.map(g=>`<span class="ux-gate">${raw(g.slug)}${gateAge(g)>STALE_H?' '+chip('stale',T(`${ageTxt(gateAge(g))} old`,`cũ ${ageTxt(gateAge(g))}`)):''}${redIdx[g.slug]!=null?` <button type="button" class="ux-btn" data-ux="find-cause" data-pi="reg:${redIdx[g.slug]}">${T('Find cause','Tìm nguyên nhân')} →</button>`:''}</span>`).join(' ')}</span></div>`:''].filter(Boolean);
+      red.length?`<div class="row"><b>${T('Red on dev','Đỏ trên dev')}</b><span>${red.map(g=>`<span class="ux-gate">${raw(g.slug)}${gateAge(g)>STALE_H?' '+chip('stale',T(`${ageTxt(gateAge(g))} old`,`cũ ${ageTxt(gateAge(g))}`)):''}${redIdx[g.slug]!=null?` <button type="button" class="ux-btn" data-ux="find-cause" data-pi="reg:${redIdx[g.slug]}">${T('Find cause','Tìm nguyên nhân')} →</button>`:''}</span>`).join(' ')}</span></div>`:''].filter(Boolean);
     // v2 hero (REDESIGN_SPEC.md 5.1, approved: one vocabulary): the rule engine's verdict word + target rc, the rules badge beside
     // it. After a release ships the gate says nothing about the watch phase, so that state keeps the older status line.
     const G=O.gate||{},RV=window.RDV||null,vw=RV&&RV.VW[G.verdict],hero=!O.shipped&&!!vw&&RS.length===3;
     // one fact once (spec 5.1): line 1 without the verdict prefix the title already says, line 2 = the first blocker (replaces
     // the separate "Top blocker" row; full detail is in Blockers below), line 3 = the "Do next" text, next to its command
-    const why=hero?`<div class="ux-rules" data-ux="rule-summary"><div class="rs-h"><b>${T('Why · rule summary','Vì sao · tóm tắt quy tắc')}</b></div><ol>${RS.slice(0,2).map((l,i)=>{let tx=T(l.en,l.vi);if(i===0)tx=tx.replace(/^[^:]+:\s*/,'').replace(/ · \d+ (known issues? not blocking|vấn đề đã biết không chặn)$/,'').replace(/^./,c=>c.toUpperCase());   // known issues: counted in Blockers below
+    const why=hero?`<div class="ux-rules" data-ux="rule-summary"><div class="rs-h"><b>${T('Why','Vì sao')}</b></div><ol class="one">${RS.slice(0,1).map((l,i)=>{let tx=T(l.en,l.vi);if(i===0)tx=tx.replace(/^[^:]+:\s*/,'').replace(/ · \d+ (known issues? not blocking|vấn đề đã biết không chặn)$/,'').replace(/^./,c=>c.toUpperCase());   // known issues: counted in Blockers below
       return `<li>${l.href?`<a href="${esc(l.href)}"${/^#/.test(l.href)?'':' target="_blank" rel="noopener"'}>${esc(tx)}${/^#/.test(l.href)?'':' ↗'}</a>`:esc(tx)}</li>`;}).join('')}</ol></div>`:rules;
     const doNext=hero&&top?`${esc(T(RS[2].en,RS[2].vi))}${ownerTxt(top.owner)} ${top.decide_cmd&&!top.decided?decBtn:top.cmd?`<button type="button" class="ux-btn pri" data-ux-copy="${esc(top.cmd)}" title="${esc(top.cmd)}">${T('Copy command','Chép lệnh')}</button>`:''}${evA}`:nextAct;   // the same-run error sits on the blocker row below (one fact once)
     // "Rules, not AI" shows once per page: in the context bar (build_nav.py), not again in the hero (review 3, finding 7)
     const head=(!O.shipped&&vw)?`<h2 data-ux="verdict" class="ux-vh rd-vt"><span class="vw ${vw[2]}">${RV.IC[vw[3]]}<span>${esc(T(vw[0],vw[1]))}</span></span>${G.next_rc?` <span class="rc">${G.verdict==='unknown'||!window.I18N||I18N.lang!=='vi'?T('for','cho')+' ':''}<span class="obsraw">${esc(G.next_rc)}</span></span>`:''}</h2>`
       :`${chip(v.k,esc(v.c))}<h2 data-ux="verdict" class="ux-vh">${esc(v.t)}</h2>`;
-    return `<div class="ux-banner ${v.k}" data-ux="banner"><div class="hd">${head}</div>`+why+(hero?afterLine():'')+(hero?'':topRow)+
-      (doNext?`<div class="row"><b>${T('Do next','Việc cần làm')}</b><span data-ux="next-action">${doNext}</span></div>`:'')+wkRow+
+    // source line (content plan 4, shared rule): system · as-of time, once, under the evidence
+    const oa=AGES.ops_db&&AGES.ops_db.at,srcL=hero?`<p class="ux-srcl" data-ux="source">${T('Source','Nguồn')}: <span class="obsraw">release_gate.py · ops.db${oa?' · '+esc(String(oa).slice(0,16).replace('T',' '))+' UTC':''}</span></p>`:'';
+    return `<div class="ux-banner ${v.k}" data-ux="banner"><div class="hd">${head}</div>`+why+(hero?'':topRow)+
+      (doNext?`<div class="row"><b>${hero?T('Do first','Việc làm trước'):T('Do next','Việc cần làm')}</b><span data-ux="next-action">${doNext}</span></div>`:'')+(hero?afterLine():'')+wkRow+srcL+
       `<details class="ux-det" data-ux="banner-details"><summary title="${T('Release, phase, merge queue, blockers, dev red','Release, giai đoạn, hàng đợi merge, blocker, dev đỏ')}">${T('Details','Chi tiết')} (${det.length})</summary><div class="ux-detb">${det.join('')}`+
       `<div class="acts"><button type="button" class="ux-btn" data-ux-copylink="#obs/today">${T('Copy link','Chép liên kết')}</button><a class="ux-btn" href="#decision">${T('Print / share view','Bản in / chia sẻ')}</a></div></div></details></div>`;}
   function specLine(){const KB=(window.PIKB&&PIKB.docs)||{},ids=Object.keys(KB);const frs=ids.filter(i=>i.startsWith('frs:')),rfc=ids.filter(i=>i.startsWith('rfc:'));
@@ -833,19 +857,39 @@ JS = r"""
       d.addEventListener('keydown',e=>{if(e.key==='Escape'&&d.open){d.open=false;d.querySelector('summary').focus();e.stopPropagation();}});}
     const A=(O.ages||[]).map(a=>({lab:a.label.split(' (')[0],h:ageH(a.at),at:a.at})).sort((x,y)=>(isNaN(y.h)?0:y.h)-(isNaN(x.h)?0:x.h)),old=A.filter(a=>a.h>STALE_H);
     const bar=document.getElementById('obsBar');if(bar&&d.contains(bar))bar.remove();
-    // review 3 (finding 6): the badge counts every degraded source (old > 48 h, a collector error from manifest.json
-    // partial_errors, a truncated PR sample) and the popover lists them; it never says "up to date" over a known gap
-    const S=TODAY.pr_sample,issues=old.map(a=>[a.lab,T(`${ageTxt(a.h)} old`,`cũ ${ageTxt(a.h)}`)]);
-    if(S&&S.total>S.n)issues.push([T('PR list','Danh sách PR'),T(`sample: ${S.n} of ${S.total} open PRs analysed`,`mẫu: phân tích ${S.n} / ${S.total} PR đang mở`)]);
-    MANI.forEach(e=>{if(!(S&&/^obsSnap\.prs_gql/.test(e.source))&&!(e.source==='trace_agent'&&old.some(a=>/Trace Agent/.test(a.lab)))&&!issues.some(x=>x[1]===e.error))issues.push([e.source,e.error]);});
-    d.classList.toggle('old',issues.length>0);const wasOpen=d.open;
-    d.innerHTML=`<summary>${issues.length?T(`Data: ${issues.length} source${issues.length===1?'':'s'} degraded`,`Dữ liệu: ${issues.length} nguồn có vấn đề`):T('Data: up to date','Dữ liệu: mới')} ▸</summary><div class="pop" role="group" aria-label="${T('Data sources','Nguồn dữ liệu')}">`+
-      (issues.length?`<ul class="ux-degr" data-ux="degraded">${issues.map(x=>`<li><b class="obsraw">${esc(x[0])}</b>: <span class="obsraw">${esc(x[1])}</span></li>`).join('')}</ul>`:'')+`<table><tbody>`+
+    // content plan 2026-11-29 (section 6): ONE data chip. A known limit (a source run by hand, the PR sample, a capped list)
+    // is counted in the neutral style and links to the ledger in Method & data; the warning style and the word "failed" are
+    // kept for a source that failed in this sync (a collector error from manifest.json partial_errors, a synced source > 48 h old).
+    // It never says "up to date" over a known gap.
+    const S=TODAY.pr_sample,HAND=/Trace Agent|RELEASE_PREP/,lim=[],fail=[];
+    old.forEach(a=>(HAND.test(a.lab)?lim:fail).push([a.lab,T(`${ageTxt(a.h)} old`,`cũ ${ageTxt(a.h)}`)+(HAND.test(a.lab)?T(' · run by hand',' · chạy bằng tay'):'')]));
+    if(S&&S.total>S.n)lim.push([T('PR list','Danh sách PR'),S.days?T(`scope: the ${S.n} open PRs opened in the last ${S.days} days (of ${S.total} open); older open PRs are not analysed`,`phạm vi: ${S.n} PR đang mở được tạo trong ${S.days} ngày qua (trên ${S.total} PR đang mở); PR mở cũ hơn không được phân tích`):T(`sample: ${S.n} of ${S.total} open PRs analysed`,`mẫu: phân tích ${S.n} / ${S.total} PR đang mở`)]);
+    MANI.forEach(e=>{if(!(S&&/^obsSnap\.prs_gql/.test(e.source))&&!(e.source==='trace_agent'&&old.some(a=>/Trace Agent/.test(a.lab)))&&!fail.concat(lim).some(x=>x[1]===e.error))(/truncat|capped|sample/i.test(e.error)?lim:fail).push([e.source,e.error]);});
+    const nF=fail.length,nL=lim.length,li=L=>L.map(x=>`<li><b class="obsraw">${esc(x[0])}</b>: <span class="obsraw">${esc(x[1])}</span></li>`).join('');
+    d.classList.toggle('old',nF>0);d.dataset.fail=nF;d.dataset.limits=nL;const wasOpen=d.open;
+    const sum=nF?T(`Data: ${nF} source${nF===1?'':'s'} failed`,`Dữ liệu: ${nF} nguồn lỗi`)+(nL?T(` · ${nL} known limit${nL===1?'':'s'}`,` · ${nL} giới hạn đã biết`):''):nL?T(`${nL} known data limit${nL===1?'':'s'}`,`${nL} giới hạn dữ liệu đã biết`):T('Data: up to date','Dữ liệu: mới');
+    d.innerHTML=`<summary>${sum} ▸</summary><div class="pop" role="group" aria-label="${T('Data sources','Nguồn dữ liệu')}">`+
+      (nF?`<p class="label-caps">${T('Failed in this sync','Lỗi trong lần đồng bộ này')}</p><ul class="ux-degr" data-ux="degraded">${li(fail)}</ul>`:'')+
+      (nL?`<p class="label-caps">${T('Known data limits','Giới hạn dữ liệu đã biết')}</p><ul class="ux-degr" data-ux="limits">${li(lim)}</ul><p class="m" style="margin:0 0 var(--sp-2)"><a href="#r1130/limits" class="ux-ev" onclick="this.closest('details').open=false">${T('All data limits: Method & data','Mọi giới hạn dữ liệu: Phương pháp & dữ liệu')} →</a></p>`:'')+`<table><tbody>`+
       A.map(a=>`<tr><td class="obsraw">${esc(a.lab)}</td><td class="${a.h>STALE_H?'old':''}">${a.h>STALE_H?T(`${ageTxt(a.h)} old`,`cũ ${ageTxt(a.h)}`):ageTxt(a.h)}</td><td class="m">${esc(String(a.at||'').slice(0,16).replace('T',' ')+(/Z$|[+-]00:?00$/.test(String(a.at||''))?' UTC':''))}</td></tr>`).join('')+
       `</tbody></table><p class="m">${T('Data older than 48 h is marked old. The daily run at 07:00 ICT, or "Refresh data", updates it.','Dữ liệu cũ hơn 48 giờ được đánh dấu là cũ. Lần chạy hằng ngày lúc 07:00 giờ VN, hoặc nút "Làm mới dữ liệu", sẽ cập nhật.')}</p><div class="ux-agebar"></div></div>`;
     d.open=wasOpen;if(bar)d.querySelector('.ux-agebar').appendChild(bar);
     if(!MANI.asked){MANI.asked=1;try{fetch('data/manifest.json',{cache:'no-store',credentials:'same-origin'}).then(r=>r.ok?r.json():null).then(m=>{const pe=(m&&m.partial_errors)||[];if(pe.length){pe.forEach(e=>MANI.push({source:String(e.source||''),error:String(e.error||'')}));drawAge();}}).catch(()=>{});}catch(e){}}}
   const MANI=[];
+  // round 3 (decision 7): a degraded source is badged on the card that uses it, not only in the header popover
+  function cardBadges(){const put=(el,key,txt,tip)=>{if(!el)return;let b=el.querySelector(`.ux-cbadge[data-k="${key}"]`);
+      if(!txt){if(b)b.remove();return;}if(!b){b=document.createElement('span');b.className='rd-chip stale ux-cbadge';b.dataset.k=key;el.append(' ',b);}b.textContent=txt;b.title=tip;
+      if(!el.dataset.uxcb){el.dataset.uxcb=1;new MutationObserver(()=>{if(!el.querySelector('.ux-cbadge'))setTimeout(cardBadges,0);}).observe(el,{childList:true});}};
+    const S=TODAY.pr_sample,smp=S&&S.total>S.n?(S.days?T(`opened ≤ ${S.days} d: ${S.n}/${S.total}`,`tạo ≤ ${S.days} ngày: ${S.n}/${S.total}`):T(`sample ${S.n}/${S.total}`,`mẫu ${S.n}/${S.total}`)):'',
+      smpTip=S&&S.days?T(`Every open PR opened in the last ${S.days} days is analysed (${S.n}); ${S.total-S.n} older open PRs are out of scope.`,`Phân tích mọi PR đang mở được tạo trong ${S.days} ngày qua (${S.n}); ${S.total-S.n} PR mở cũ hơn nằm ngoài phạm vi.`):T(`Only ${S&&S.n} of ${S&&S.total} open PRs are analysed (the 100 most recently updated).`,`Chỉ phân tích ${S&&S.n} / ${S&&S.total} PR đang mở (100 PR cập nhật gần nhất).`);
+    put(document.getElementById('tdyH'),'smp',smp,smpTip);
+    const ov=document.querySelector('section[data-view="obs"][data-tab="overlap"] h2');put(ov,'smp',smp,smpTip);
+    ['oc-stages','og-stages'].forEach(k=>put(document.querySelector(`section[data-ops="${k}"] h2`),'smp',smp,smpTip));
+    const ta=srcAge('trace_agent'),taOld=ta>STALE_H?T(`old · ${ageTxt(ta)}`,`cũ · ${ageTxt(ta)}`):'';
+    document.querySelectorAll('section[data-view="obs"][data-tab="trace"] h2:not(.tr-foldh)').forEach(h=>put(h,'ta',taOld,T('Trace Agent data is older than 48 h: re-run the Trace Agent.','Dữ liệu Trace Agent cũ hơn 48 giờ: chạy lại Trace Agent.')));
+    let K={};try{K=JSON.parse((document.getElementById('k3MonitorData')||{}).textContent||'{}')||{};}catch(e){}
+    const km=Date.parse(String(K.made||'').replace(' UTC','Z').replace(' ','T')),kh=(Date.now()-km)/36e5;
+    put(document.querySelector('#k3MonBox h3'),'k3',kh>STALE_H?T(`old · frozen since ${String(K.made).slice(5,10)}`,`cũ · dừng từ ${String(K.made).slice(5,10)}`):'',T(`The K3 monitor data was last collected ${K.made}: re-run its collector.`,`Dữ liệu K3 monitor thu lần cuối ${K.made}: chạy lại bộ thu.`));}
   // ---------------------------------------------------------------- stale guard: green on old data is neutralised and labelled
   function staleGuard(){const g=document.getElementById('dkGates');if(!g)return;const hs=(O.dev_gates||[]).map(gateAge).filter(x=>!isNaN(x));const h=hs.length?Math.min(...hs):NaN;
     const stale=!(h<=STALE_H);g.classList.toggle('ux-stalescope',stale);let n=g.querySelector('.ux-stalebox');
@@ -858,30 +902,32 @@ JS = r"""
     if(!(ageH(at)<=24))out.push(`<li>${chip('stale',T('no data for the last 24 h','không có dữ liệu 24 giờ qua'))} <b>${T('Merges into dev','Merge vào dev')}</b> <span class="why">${T(`the overlap data ends ${esc((at||'?').replace('T',' ').slice(0,16))} UTC (${ageTxt(ageH(at))} ago); the line below is the 24 h before that, not yesterday`,`dữ liệu chồng lấn dừng ở ${esc((at||'?').replace('T',' ').slice(0,16))} UTC (${ageTxt(ageH(at))} trước); dòng bên dưới là 24 giờ trước mốc đó, không phải hôm qua`)}</span></li>`);
     out.push(`<li><b>${T(`${merged.length} PRs merged into dev`,`${merged.length} PR merge vào dev`)}</b> <span class="why">${T('in the 24 h to','trong 24 giờ tới')} ${esc((at||'?').replace('T',' ').slice(0,16))} UTC</span> ${ageChip(T('data','dữ liệu'),ageH(at),24)}<div>${merged.slice(0,10).map(m=>`<a href="#" class="ux-pr" data-pi="pr:${esc(m.num)}"><b>#${esc(m.num)}</b><span class="obsraw">${esc(m.title)}</span></a>`).join(' ')}${merged.length>10?` +${merged.length-10}`:''}</div></li>`);
     const opsAt=AGES.ops_db&&AGES.ops_db.at;const rel=(O.releases||[]).filter(r=>{const d=Date.parse(opsAt)-Date.parse(r.published_at||r.tagged_at);return d>=0&&d<=864e5;});
-    out.push(`<li><b>${rel.length?T(`New release tags: ${rel.map(r=>r.tag).join(', ')}`,`Tag release mới: ${rel.map(r=>r.tag).join(', ')}`):T('No new release tag','Không có tag release mới')}</b> <span class="why">${T('in the 24 h to','trong 24 giờ tới')} ${esc((opsAt||'?').replace('T',' ').slice(0,16))} UTC · ${T('latest','mới nhất')} ${raw((O.latest&&O.latest.tag)||O.latest||'?')}</span> ${ageChip('ops.db',ageH(opsAt))}</li>`);
+    out.push(`<li><b>${rel.length?T(`New release tags: ${rel.map(r=>r.tag).join(', ')}`,`Tag release mới: ${rel.map(r=>r.tag).join(', ')}`):T('No new release tag','Không có tag release mới')}</b> <span class="why">${T('in the 24 h to','trong 24 giờ tới')} ${esc((opsAt||'?').replace('T',' ').slice(0,16))} UTC · ${T('latest','mới nhất')} ${raw((O.latest&&O.latest.tag)||O.latest||'?')}</span> ${ageChip(T('release DB','DB release'),ageH(opsAt))}</li>`);
     const flips=(O.dev_gates||[]).filter(g=>g.recent&&g.recent.length>1&&g.recent[0]!==g.recent[1]);
     out.push(`<li><b>${flips.length?T('Dev gates that changed state','Gate dev đổi trạng thái'):T('No dev gate changed state','Không gate dev nào đổi trạng thái')}</b> ${flips.map(g=>`${chip(g.recent[0]==='failed'?'fail':'ok',raw(g.slug))} ${esc(g.recent[1])} → ${esc(g.recent[0])}`).join(' · ')} <span class="why">${T('between the last two builds','giữa hai build gần nhất')}</span> ${ageChip(T('newest dev build','build dev mới nhất'),Math.min(...(O.dev_gates||[]).map(gateAge)))}</li>`);
-    const KB=(window.PIKB&&PIKB.docs)||{};const props=Object.entries(KB).flatMap(([id,d])=>(d.proposals||[]).filter(p=>ageH(p.at)<=24).map(p=>[id,p]));
-    out.push(`<li><b>${T(`${props.length} knowledge base update proposals`,`${props.length} đề xuất cập nhật knowledge base`)}</b> <span class="why">${T('opened in the last 24 h','mở trong 24 giờ qua')}</span> ${props.slice(0,6).map(([id])=>`<a href="#" class="ux-pr" data-pi="doc:${esc(id)}"><b>${esc(id)}</b></a>`).join(' ')}</li>`);
-    const RS=((window.RESEARCH&&RESEARCH.data)||{}).reports||[];const rs=RS.filter(r=>!r.sample&&ageH(r.created_at)<=24);
-    out.push(`<li><b>${T(`${rs.length} research reports`,`${rs.length} research report`)}</b> <span class="why">${T('created in the last 24 h (shipped samples not counted)','tạo trong 24 giờ qua (không tính bản mẫu)')}</span></li>`);
-    return `<h2>${T('Since yesterday','Từ hôm qua')}</h2><p class="sub">${T('What changed in the 24 h before each source was last refreshed. Each line shows its own data age.','Những gì thay đổi trong 24 giờ trước lần làm mới gần nhất của từng nguồn. Mỗi dòng ghi tuổi dữ liệu riêng.')}</p><ul class="ux-list" data-ux="since-yesterday">${out.join('')}</ul>`;}
-  function drawSince(){const h=document.getElementById('dkHist');if(!h)return;let s=document.getElementById('uxSince');
-    if(!s){s=document.createElement('section');s.id='uxSince';s.className='card ux-sec';s.dataset.view='obs';s.dataset.tab='hist';h.before(s);}s.innerHTML=since();}
+    // WP-B: knowledge-base proposals and research reports are not release facts: dropped from this list
+    const sum=T(`${merged.length} PR${merged.length===1?'':'s'} merged · ${rel.length?'new tag '+rel.map(r=>r.tag).join(', '):'no new release tag'} · ${flips.length?flips.length+' dev gate'+(flips.length===1?'':'s')+' changed state':'no dev gate changed state'}`,
+      `${merged.length} PR đã merge · ${rel.length?'tag mới '+rel.map(r=>r.tag).join(', '):'không có tag mới'} · ${flips.length?flips.length+' gate dev đổi trạng thái':'không gate dev nào đổi trạng thái'}`);
+    return `<h2 class="ux-sr">${T('Changed since yesterday','Thay đổi từ hôm qua')}</h2><details class="rd-fold" data-ux="since-fold"><summary><b>${T('Changed since yesterday','Thay đổi từ hôm qua')}</b>: ${esc(sum)}</summary><ul class="ux-list" data-ux="since-yesterday">${out.join('')}</ul></details>`;}
+  function drawSince(){const h=document.getElementById('todaySec');if(!h)return;let s=document.getElementById('uxSince');
+    if(!s){s=document.createElement('section');s.id='uxSince';s.className='card ux-sec';s.dataset.view='obs';s.dataset.tab='today';s.classList.toggle('vhide',h.classList.contains('vhide'));}
+    if(s.previousElementSibling!==h)h.after(s);s.innerHTML=since();}
   // ---------------------------------------------------------------- rebase now (Rebase risk)
+  // round 3 wording: the overlap code keeps its meaning in front (decisions.py: p0 breaks on rebase · p1 same function · p2 nearby lines · p3 same file · p4 none)
+  const OVL=l=>({p0:T('Breaks on rebase','Vỡ khi rebase'),p1:T('Same function','Cùng hàm'),p2:T('Nearby lines','Dòng gần nhau'),p3:T('Same file','Cùng file'),p4:T('No shared code','Không chung code')})[l]||l;
   function rebaseNow(){const rv=(OPS.overlap||{}).review||{},items=[...(rv.queue||[]),...(rv.running||[])];
     const must=items.filter(x=>(x.clash||[]).some(c=>/^p[01]$/.test(c.level)));const check=items.filter(x=>!must.includes(x)&&(x.clash||[]).some(c=>/^p[23]$/.test(c.level)));   // review 3: p0/p1 = decisions.rebase_first
     const li=(x,k)=>{const c=(x.clash||[]).slice().sort((a,b)=>a.level.localeCompare(b.level))[0];
       const inReady=(TODAY.ready||[]).some(r=>String(r.num)===String(x.num));
-      return `<li>${chip(k,esc(c.level))}${inReady&&k==='fail'?' '+chip('warn',T("also in the ready-for-'full' queue: rebase first","cũng trong hàng đợi gắn 'full': rebase trước")):''} <a href="#" class="ux-pr" data-pi="pr:${esc(x.num)}" data-pi-view="5"><b>#${esc(x.num)}</b><span class="obsraw">${esc(x.title)}</span></a> <span class="why">${T('overlaps merged','chồng lấn với PR đã merge')} <a href="#" data-pi="pr:${esc(c.m)}">#${esc(c.m)}</a>: <span class="obsraw">${esc(L(c.same))}</span></span></li>`;};
+      return `<li>${chip(k,esc(OVL(c.level)))}${inReady&&k==='fail'?' '+chip('warn',T('approved: rebase before the full label','đã duyệt: rebase trước khi gắn nhãn full')):''} <a href="#" class="ux-pr" data-pi="pr:${esc(x.num)}" data-pi-view="5"><b>#${esc(x.num)}</b><span class="obsraw">${esc(x.title)}</span></a> <span class="why">${T('overlaps merged','chồng lấn với PR đã merge')} <a href="#" data-pi="pr:${esc(c.m)}">#${esc(c.m)}</a>: <span class="obsraw">${esc(L(c.same))}</span></span></li>`;};
     const at=(OPS.overlap||{}).at;
-    return `<h2>${T('Rebase now','Rebase ngay')}</h2><p class="sub" title="${T('p0 = a symbol it uses was removed, p1 = same function, p2 = nearby lines, p3 = same file (p2 and p3: check, not urgent), p4 = imports / config only','p0 = symbol nó dùng đã bị xoá, p1 = cùng hàm, p2 = dòng gần nhau, p3 = cùng file (p2 và p3: cần xem, chưa gấp), p4 = chỉ import / config')}">${T('Overlap a merge from the last 24 h (p0–p1). Rebase, then re-run required checks.','Chồng lấn merge 24 giờ qua (p0–p1). Rebase, rồi chạy lại check bắt buộc.')} ${ageChip(T('overlap data','dữ liệu chồng lấn'),ageH(at),24)}</p>`+
-      `<ul class="ux-list" data-ux="rebase-now">${must.length?must.map(x=>li(x,'fail')).join(''):!(ageH(at)<=24)?`<li class="ux-empty">${chip('unk',T('unknown','chưa biết'))} ${T(`The overlap data is ${ageTxt(ageH(at))} old, so the merges of the last 24 h are not known: re-run overlap_collect.py before trusting "nothing to rebase".`,`Dữ liệu chồng lấn đã ${ageTxt(ageH(at))}, nên chưa biết các merge 24 giờ qua: chạy lại overlap_collect.py trước khi tin "không có gì phải rebase".`)}</li>`:`<li class="ux-empty">${T('No open PR must rebase now (no p0–p1 overlap with the last 24 h of merges).','Không PR mở nào phải rebase ngay (không có chồng lấn p0–p1 với các merge 24 giờ qua).')}</li>`}</ul>`+
-      (check.length?`<details class="ux-more"><summary>${T(`${check.length} to check, not urgent (overlap p2 = nearby lines, p3 = same file): rebase once before merge`,`${check.length} cần xem, chưa gấp (chồng lấn p2 = gần dòng, p3 = cùng file): rebase một lần trước merge`)}</summary><ul class="ux-list">${check.slice(0,12).map(x=>li(x,'warn')).join('')}</ul></details>`:'')+inactiveHot();}
+    return `<h2>${T('Rebase now','Rebase ngay')}</h2><p class="sub" title="${T('Overlap with a merge: breaks on rebase (p0, a symbol it uses was removed), same function (p1), nearby lines (p2), same file (p3), no shared code (p4)','Chồng lấn với một merge: vỡ khi rebase (p0, symbol nó dùng đã bị xoá), cùng hàm (p1), dòng gần nhau (p2), cùng file (p3), không chung code (p4)')}">${T('A merge of the last 24 h changed the same function as these PRs, or removed a symbol they use. Rebase, then re-run the required checks. Owner: the PR author.','Một merge trong 24 giờ qua đã sửa cùng hàm với các PR này, hoặc xoá symbol chúng dùng. Rebase, rồi chạy lại các check bắt buộc. Phụ trách: tác giả PR.')} ${ageChip(T('overlap data','dữ liệu chồng lấn'),ageH(at),24)}</p>`+
+      `<ul class="ux-list" data-ux="rebase-now">${must.length?must.map(x=>li(x,'fail')).join(''):!(ageH(at)<=24)?`<li class="ux-empty">${chip('unk',T('unknown','chưa biết'))} ${T(`The overlap data is ${ageTxt(ageH(at))} old, so the merges of the last 24 h are not known: re-run overlap_collect.py before trusting "nothing to rebase".`,`Dữ liệu chồng lấn đã ${ageTxt(ageH(at))}, nên chưa biết các merge 24 giờ qua: chạy lại overlap_collect.py trước khi tin "không có gì phải rebase".`)}</li>`:`<li class="ux-empty">${T('No open PR must rebase now: none shares a function with a merge of the last 24 h.','Không PR mở nào phải rebase ngay: không PR nào chung hàm với merge trong 24 giờ qua.')}</li>`}</ul>`+
+      (check.length?`<details class="ux-more"><summary>${T(`${check.length} to check, not urgent: nearby lines or the same file. Rebase once before merge.`,`${check.length} cần xem, chưa gấp: dòng gần nhau hoặc cùng file. Rebase một lần trước merge.`)}</summary><ul class="ux-list">${check.slice(0,12).map(x=>li(x,'warn')).join('')}</ul></details>`:'')+inactiveHot();}
   // round 2 F7: draft / conflicting PRs that overlap a recent merge at p0-p2 (rebase before they are reopened)
   function inactiveHot(){const G=((OPS.overlap||{}).groups||[]).filter(x=>x.inactive&&/^p[0-2]$/.test(x.level||''));if(!G.length)return '';
     const sub={draft:T('draft','nháp'),conflict:T('conflicting','đang xung đột'),old:T('inactive','không hoạt động')};
-    return `<details class="ux-more"><summary>${T(`${G.length} draft / conflicting PRs also overlap at p0–p2: rebase before they are reopened`,`${G.length} PR nháp / đang xung đột cũng chồng lấn mức p0–p2: rebase trước khi mở lại`)}</summary><ul class="ux-list">${G.slice(0,12).map(x=>`<li>${chip('warn',esc(x.level))} ${chip('info',sub[x.p_sub]||esc(x.p_sub||''))} <a href="#" class="ux-pr" data-pi="pr:${esc(x.p)}" data-pi-view="5"><b>#${esc(x.p)}</b> <span class="obsraw">${esc(x.p_title||'')}</span></a></li>`).join('')}</ul></details>`;}
+    return `<details class="ux-more"><summary>${T(`${G.length} draft or conflicting PRs also overlap a merge: rebase them before they are reopened`,`${G.length} PR nháp hoặc đang xung đột cũng chồng lấn một merge: rebase trước khi mở lại`)}</summary><ul class="ux-list">${G.slice(0,12).map(x=>`<li>${chip('warn',esc(OVL(x.level)))} ${chip('info',sub[x.p_sub]||esc(x.p_sub||''))} <a href="#" class="ux-pr" data-pi="pr:${esc(x.p)}" data-pi-view="5"><b>#${esc(x.p)}</b> <span class="obsraw">${esc(x.p_title||'')}</span></a></li>`).join('')}</ul></details>`;}
   function drawRebase(){const first=document.getElementById('ovReady')||document.querySelector('section[data-ops="overlap"]');if(!first)return;let s=document.getElementById('uxRebase');
     if(!s){s=document.createElement('section');s.id='uxRebase';s.className='card ux-sec';s.dataset.view='obs';s.dataset.tab='overlap';first.before(s);}s.innerHTML=rebaseNow();
     const top=document.querySelector('section[data-view="obs"][data-tab="overlap"]');if(top&&top!==s)top.before(s);}   // the ready-for-'full' queue moves itself on render: keep "Rebase now" first
@@ -940,7 +986,7 @@ JS = r"""
       if(mg==='CONFLICTING') add('fail',T('Not mergeable: the branch has conflicts with dev. Rebase first.','Chưa merge được: nhánh xung đột với dev. Rebase trước.'),T('conflicts with dev','xung đột với dev'),T('rebase on dev and resolve the conflicts','rebase lên dev và giải quyết xung đột'),5,'conflict');
       // review P1-6: the age of the overlap data is checked BEFORE the confident "Rebase first"
       if(hot.length&&ovOld) add('warn',T(`Overlap may be stale: #${hot[0].m} (${hot[0].lv}) overlapped, but the overlap data is ${ageTxt(ovH)} old.`,`Chồng lấn có thể đã cũ: #${hot[0].m} (${hot[0].lv}) chồng lấn, nhưng dữ liệu chồng lấn đã ${ageTxt(ovH)}.`),T(`${hot[0].lv} overlap (data may be stale)`,`chồng lấn ${hot[0].lv} (dữ liệu có thể cũ)`),T('re-run overlap_collect.py or compare with dev on GitHub before you rebase','chạy lại overlap_collect.py hoặc so với dev trên GitHub trước khi rebase'),5,'hotOld');
-      else if(hot.length) add('warn',T(`It overlaps #${hot[0].m} merged in the last 24 h (${hot[0].lv}): rebase on dev, then re-run the required checks.`,`Chồng lấn với #${hot[0].m} vừa merge trong 24 giờ (${hot[0].lv}): rebase lên dev rồi chạy lại các check bắt buộc.`),T(`${hot[0].lv} overlap with #${hot[0].m}`,`chồng lấn ${hot[0].lv} với #${hot[0].m}`),T('rebase on dev, then re-run the required checks','rebase lên dev, rồi chạy lại các check bắt buộc'),5,'hot');
+      else if(hot.length) add('warn',T(`It overlaps #${hot[0].m} merged in the last 24 h (${hot[0].lv}): rebase on dev, then re-run the required checks.`,`Chồng lấn với #${hot[0].m} vừa merge trong 24 giờ (${hot[0].lv}): rebase lên dev rồi chạy lại các check bắt buộc.`),T(`${hot[0].lv} overlap with #${hot[0].m}`,`chồng lấn ${hot[0].lv} với #${hot[0].m}`),T(`rebase on dev, then re-run the required checks · Rebase: @${p.au||'?'}`,`rebase lên dev, rồi chạy lại các check bắt buộc · Rebase: @${p.au||'?'}`),5,'hot');
       if(notPassed.length){const nm=notPassed.map(x=>x[0]+(x[1]==='bypass'?' ('+T('bypassed; smoke','được bỏ qua; smoke')+' '+W(smoke,'smoke').t+')':''));
         add('warn',T(`Not ready: ${nm.join(', ')} ${notPassed.length>1?'have':'has'} not passed yet on head commit ${head||'?'}.`,`Chưa sẵn sàng: ${nm.join(', ')} chưa đạt trên commit head ${head||'?'}.`),T(`checks not passed: ${notPassed.map(x=>x[0]).join(', ')}`,`check chưa đạt: ${notPassed.map(x=>x[0]).join(', ')}`),firstOf(...notPassed[0]),1,'notrun');}
       if(rd!=='APPROVED') add('warn',T(`Not ready: the review says ${rdW} (1 approval needed).`,`Chưa sẵn sàng: review đang ở trạng thái ${rdW} (cần 1 approval).`),rdW,
@@ -980,7 +1026,7 @@ JS = r"""
         C(mg==='MERGEABLE'?'pass':mg==='CONFLICTING'?'fail':'unk',mg==='MERGEABLE'?I.check:mg==='CONFLICTING'?I.x:I.help,mg==='MERGEABLE'||mg==='CONFLICTING'?mgW:T('mergeable unknown (GitHub)','chưa rõ merge được (GitHub)'),T(`GitHub says ${mg||'nothing'}`,`GitHub báo ${mg||'không có'}`)))+
         (snapH>STALE_H?C('stale',I.clock,T(`PR data ${ageTxt(snapH)} old`,`dữ liệu PR đã ${ageTxt(snapH)}`)):'');
       // review 3 (finding 5): the Triage action of this PR (decisions.py, same row as the Action inbox / Changes) in the header
-      const dq=prDecision(n);if(dq){const vv=(TODAY.verbs||{})[dq.verb]||[dq.verb,dq.verb,'info'],tone=vv[2]==='ok'?'pass':vv[2]==='info'?'':'attn',lab=String(T(vv[0],vv[1])).toLowerCase().replace(/^./,c=>c.toUpperCase());
+      const dq=prDecision(n);if(dq){const vv=(TODAY.verbs||{})[dq.verb]||[dq.verb,dq.verb,'info'],tone=vv[2]==='ok'?'pass':vv[2]==='info'?'':'attn',lab=String(T(vv[0],vv[1])).toLowerCase().replace(/^./,c=>c.toUpperCase()).replace(/\b(ci|dco|mp|pr|rc)\b/g,m=>m.toUpperCase());   // "Keep CI", "Fix DCO"
         h+=`<span class="rd-chip ${tone}" data-ux="pr-triage" title="${esc(T('Triage action (decisions.py)','Hành động ở Triage (decisions.py)')+(TODAY.rules&&TODAY.rules[dq.verb]?' · '+L(TODAY.rules[dq.verb]):''))}">${esc(lab)}: ${esc(L(dq.short))}</span>`;}
       const onlyCheck=B.length&&B.every(r=>r.id==='mg'||r.id==='stale');
       const nx=k==='ok'?t:onlyCheck&&nOk===NR&&rd==='APPROVED'?T('All required checks passed and approved: confirm the merge box on GitHub.','Mọi check bắt buộc đã đạt và đã approve: xác nhận ô merge trên GitHub.'):(B[0].first||B[0].t);
@@ -990,7 +1036,7 @@ JS = r"""
       (hist?`<div class="row" data-ux="gates-history"><b>${T('CI gates','CI gate')}</b><span>${esc(line)} ${gh}</span></div>`:
       `<div class="row"><b>${T('Check first','Kiểm tra trước')}</b><span>${esc(first)} <button type="button" class="rd-btn sm" data-ux-pv="${view}">${T('Risk','Rủi ro')} · ${esc(T(...((PI.views||[])[view-1]||['',''])))} →</button></span></div>`+
       (mpBy||g.smoke||head?`<div class="row"><b>${T('Checks on','Check trên')}</b><span data-ux="req-checks">${head?`${T('head commit','commit head')} <code class="obsraw">${esc(head)}</code>`:''}${mpBy||g.smoke?` · ${ckChip('k3-multiprocess-smoke',smoke)} <span class="m">${T('smoke: not required yet','smoke: chưa bắt buộc')}</span>`:''}</span></div>`:''))+
-      `<div class="row"><b>${T('Owners','Người sở hữu')}</b><span>${(p.own||[]).length?p.own.map(o=>`<span class="obsraw">${esc(o)}</span>`).join(', ')+` <span class="m">CODEOWNERS</span>`:`<span class="m">${T('no CODEOWNERS rule for these files','không có luật CODEOWNERS cho các file này')}</span>`}</span></div>`+
+      `<div class="row"><b>${T('Owners','Người sở hữu')}</b><span>${(p.own||[]).length?p.own.map(o=>`<span class="obsraw">${esc(o)}</span>`).join(', ')+` <span class="m">CODEOWNERS</span>`:`<span class="m">${T('no CODEOWNERS rule for these files','không có quy tắc CODEOWNERS cho các file này')}</span>`}</span></div>`+
       `<div class="row"><b>${T('Data age','Tuổi dữ liệu')}</b><span>${ageChip(T('PR snapshot','snapshot PR'),snapH)} ${ageChip(T('patches','patch'),ageH(PI.data.patches_at))} ${ageChip(T('overlap','chồng lấn'),ovH,24)}</span></div></div>`;}
   addEventListener('pirender',e=>{const d=e.detail||{},dr=document.getElementById('piDrawer');if(!d.key||!dr)return;
     const bar=dr.querySelector('.pi-bar');if(bar&&!bar.querySelector('[data-ux="copy-link"]')){const b=document.createElement('button');b.type='button';b.className='pi-btn';b.dataset.ux='copy-link';b.textContent=T('Copy link','Sao chép liên kết');bar.appendChild(b);}
@@ -1012,14 +1058,14 @@ JS = r"""
     const seen=new Set();document.querySelectorAll('section[data-view][data-tab]').forEach((sx,i)=>{const h=sx.querySelector('h2,h3');if(!h)return;const l=h.textContent.replace(/\s+/g,' ').trim();if(!l||seen.has(l))return;seen.add(l);
       if(!sx.id)sx.id='uxSec'+i;IDX.push({k:'section',key:'sec:'+sx.dataset.view+'/'+sx.dataset.tab+'/'+sx.id,l:l.slice(0,90),s:'#'+sx.dataset.view+'/'+sx.dataset.tab});});
     return IDX;}
-  const TABWORDS={'obs/today':['Now · Release Desk','Bây giờ · Release Desk','today decision banner go no-go'],'obs/hist':['History','Lịch sử','since yesterday trend'],
-    'obs/release':['Releases & trace','Bản phát hành & trace','registry publish tracer'],'obs/coming':['Next release','Bản phát hành tiếp theo','release cockpit runbook phase'],
-    'obs/cost':['CI cost','Chi phí CI','cpu gpu job-min'],'obs/overlap':['Rebase risk','Rủi ro rebase','rebase now merge safety overlap queue full'],'obs/research':['Research intake','Tiếp nhận nghiên cứu','research reports'],
-    'gates/guide':['Guide & gates','Hướng dẫn & gate','onboarding mental model'],'gates/tiers':['Tiers & impact','Tầng & tác động','tiers'],'cpu/overview':['CPU tests','Test CPU','overview'],
-    'cpu/tiers':['CPU coverage & explorer','Độ phủ & explorer CPU','coverage explorer'],'cpu/cost':['CPU cost & findings','Chi phí & phát hiện CPU','findings'],'gpu/overview':['GPU overview','Tổng quan GPU','findings'],
-    'gpu/tiers':['GPU workloads & cost','Workload & chi phí GPU','tiers cost'],'gpu/explore':['GPU mindmap','Sơ đồ tư duy GPU','mindmap explorer'],'r1130/baseline':['Report 1130 · baseline','Báo cáo 1130 · baseline','gpu cpu'],
-    'r1130/green':['Report 1130 · time to green','Báo cáo 1130 · thời gian tới xanh','time to green merges'],'r1130/retry':['Report 1130 · retry','Báo cáo 1130 · chạy lại','retry waste'],
-    'r1130/prs':['Report 1130 · PRs','Báo cáo 1130 · PR','per pr cost'],'r1130/track':['Report 1130 · track','Báo cáo 1130 · theo dõi','24 h now'],'r1130/quality':['Report 1130 · data quality','Báo cáo 1130 · chất lượng dữ liệu','inputs']};
+  // the 11 destinations of the nav (content plan 2026-11-29). Third field: the words people search for, old tab names included
+  const TABWORDS={'obs/today':['Triage','Phân loại','today now decision banner go no-go'],'obs/coming':['Next rc','rc tiếp theo','next release cockpit runbook phase rc gates scope'],
+    'obs/weekly':['Weekly full build','Weekly full build','weekly gpu lanes'],'obs/release':['Shipped','Đã phát hành','releases history publish health registry trace'],
+    'obs/overlap':['Changes','Thay đổi','open PRs rebase risk merge queue overlap full label'],
+    'r1130/baseline':['CI cost · Usage','Chi phí CI · Tiêu thụ','gpu cpu hours baseline retry waste per pr'],'r1130/flow':['CI cost · Speed','Chi phí CI · Tốc độ','merge flow time to green queue'],
+    'obs/impact':['CI optimization','Tối ưu CI','ci impact before after proposals findings'],
+    'gates/tiers':['Gates & tests','Gate & test','gates guide tiers impact required checks runners workloads'],'cpu/tiers':['Test explorer','Tra cứu test','cpu coverage feature matrix'],
+    'r1130/method':['Method & data','Phương pháp & dữ liệu','reproduce definitions data quality limits']};
   function search(q){q=q.trim().toLowerCase().replace(/^#/,'');if(!q)return [];const I=index();
     const fm=q.match(/^f(\d{1,2})$/);const fid=fm?'F'+fm[1].padStart(2,'0'):null;
     if(fid){const docs=Object.entries(PI.data.areas).filter(([a,x])=>(x.F||[]).includes(fid)).map(([a])=>I.find(e=>e.key==='doc:frs:'+a)).filter(Boolean);
@@ -1059,7 +1105,7 @@ JS = r"""
   // (the drawer's own keys such as j / k and 1-5 still work)
   addEventListener('keydown',e=>{const behind=typeof MODAL!=='undefined'&&MODAL.el&&/^[mtgecuorlbs\/]$/i.test(e.key);if(!(keysOff||behind)||e.ctrlKey||e.metaKey||e.altKey||e.key.length!==1)return;const t=e.target;if(t&&t.closest&&t.closest('input,textarea,select,[contenteditable]'))return;e.stopImmediatePropagation();},true);
   function mountKeys(){const row=document.querySelector('.vnav .row');if(!row||document.getElementById('uxKeys'))return;const b=document.createElement('button');b.type='button';b.id='uxKeys';b.className='ux-btn ux-keys';
-    const draw=()=>{b.setAttribute('aria-pressed',String(!keysOff));b.textContent=keysOff?T('Shortcuts off','Phím tắt: tắt'):T('Shortcuts on','Phím tắt: bật');b.title=T('Single-key shortcuts: / search, j / k, O T U E, L. Turn off if they get in the way (speech input).','Phím tắt một phím: / tìm, j / k, O T U E, L. Tắt nếu bị vướng (nhập bằng giọng nói).');};
+    const draw=()=>{b.setAttribute('aria-pressed',String(!keysOff));b.textContent=keysOff?T('Shortcuts off','Phím tắt: tắt'):T('Shortcuts on','Phím tắt: bật');b.title=T('Single-key shortcuts: / search, j / k, O, L. Turn off if they get in the way (speech input).','Phím tắt một phím: / tìm, j / k, O, L. Tắt nếu bị vướng (nhập bằng giọng nói).');};
     b.addEventListener('click',()=>{keysOff=!keysOff;try{localStorage.setItem('uxKeys',keysOff?'off':'on');}catch(e){}draw();});draw();
     const s=document.querySelector('.ux-search');(s||row.lastChild).after(b);}
   // ---------------------------------------------------------------- keyboard: / search, j / k lists, Esc overlays
@@ -1075,9 +1121,11 @@ JS = r"""
   // ---------------------------------------------------------------- print / share view (#decision) and showcase (#ux)
   function printView(){const v=verdict(),B=O.blockers||[];
     return `<div class="in"><div class="bar"><h1>${T('Release decision','Quyết định release')} · ${raw(O.line||'')}</h1><button type="button" class="ux-btn pri" onclick="print()">${T('Print','In')}</button><button type="button" class="ux-btn" data-ux-copylink="#decision">${T('Copy link','Chép liên kết')}</button><a class="ux-btn" href="#obs/today">${T('Close','Đóng')}</a></div>`+
-      banner().replace('data-ux="banner"','data-ux="print-banner"').replace('<details class="ux-det"','<details class="ux-det" open').replace(/ data-ux="(verdict|top-blocker|find-cause)"/g,'')+
+      banner().replace('data-ux="banner"','data-ux="print-banner"').replace('<details class="ux-det"','<details class="ux-det" open').replace(/ data-ux="(verdict|top-blocker|find-cause)"/g,'').replace(/<a class="ux-btn" href="#decision">[^<]*<\/a>/,'')+
+      // WP-B (plan step 9): the blocker table is the Triage one (build_desk RDBlocks: same rows, owners, evidence), not a second layout
+      (window.RDBlocks&&B.length?`<div class="ux-printbk" data-ux="print-blockers">${RDBlocks()}</div>`:
       // review 3 (finding 4): a Gating yes/no column (gating rows first), no empty section, data build time beside the print time
-      (B.length?`<table class="ux-t2c"><thead><tr><th>${T('Blocker','Blocker')}</th><th>${T('Kind','Loại')}</th><th>${T('Gating','Có chặn')}</th><th>${T('Data','Dữ liệu')}</th><th>${T('Evidence','Bằng chứng')}</th></tr></thead><tbody>${B.slice().sort((a,b)=>(a.gating===false)-(b.gating===false)).map(b=>`<tr><td data-l="${T('Blocker','Blocker')}">${esc(T(b.title,b.title_vi||b.title))}</td><td data-l="${T('Kind','Loại')}">${esc(T(...(KINDN[b.kind]||[b.kind,b.kind])))}</td><td data-l="${T('Gating','Có chặn')}">${b.gating===false?T('No','Không')+' – '+polChip(b):b.stale?T('re-check','cần kiểm lại'):'<b>'+T('yes','có')+'</b>'}</td><td data-l="${T('Data','Dữ liệu')}">${ageChip(b.src||'',srcAge(b.src))}</td><td data-l="${T('Evidence','Bằng chứng')}">${b.evidence?`<a class="ux-ev" href="${esc(b.evidence)}" target="_blank" rel="noopener">${T('open','mở')} ↗</a>`:'—'}</td></tr>`).join('')}</tbody></table>`:'')+
+      B.length?`<table class="ux-t2c"><thead><tr><th>${T('Blocker','Blocker')}</th><th>${T('Kind','Loại')}</th><th>${T('Gating','Có chặn')}</th><th>${T('Data','Dữ liệu')}</th><th>${T('Evidence','Bằng chứng')}</th></tr></thead><tbody>${B.slice().sort((a,b)=>(a.gating===false)-(b.gating===false)).map(b=>`<tr><td data-l="${T('Blocker','Blocker')}">${esc(T(b.title,b.title_vi||b.title))}</td><td data-l="${T('Kind','Loại')}">${esc(T(...(KINDN[b.kind]||[b.kind,b.kind])))}</td><td data-l="${T('Gating','Có chặn')}">${b.gating===false?T('No','Không')+' – '+polChip(b):b.stale?T('re-check','cần kiểm lại'):'<b>'+T('yes','có')+'</b>'}</td><td data-l="${T('Data','Dữ liệu')}">${ageChip(({ops_db:T('release DB','DB release'),observe_snapshot:T('CI snapshot','snapshot CI')})[b.src]||b.src||'',srcAge(b.src))}</td><td data-l="${T('Evidence','Bằng chứng')}">${b.evidence?`<a class="ux-ev" href="${esc(b.evidence)}" target="_blank" rel="noopener">${T('open','mở')} ↗</a>`:'—'}</td></tr>`).join('')}</tbody></table>`:'')+
       ((O.decisions||[]).filter(d=>(d.status||'open')==='open').length?`<table class="ux-t2c"><thead><tr><th>${T('Open decision','Quyết định còn mở')}</th><th>${T('Question','Câu hỏi')}</th></tr></thead><tbody>${(O.decisions||[]).filter(d=>(d.status||'open')==='open').map(d=>`<tr><td data-l="ID">${esc(d.code||d.id)}</td><td data-l="${T('Question','Câu hỏi')}" class="obsraw">${esc(d.question||d.text||(d.cols||[])[0]||'')}</td></tr>`).join('')}</tbody></table>`:'')+
       `<p class="pi-why">${T('Printed','In lúc')} ${esc(new Date().toISOString().slice(0,16).replace('T',' '))} UTC · ${T('data built','dữ liệu dựng lúc')} ${esc(String(DESK.made||TODAY.made||'?').slice(0,16).replace('T',' '))}${DESK.made||TODAY.made?' UTC':''} · ${T('every row shows its data age; older than 48 h = stale.','mỗi dòng ghi tuổi dữ liệu; cũ hơn 48 giờ = stale.')}</p></div>`;}
   // round 4: the showcase is generated from the live tokens (TOKENS + RD:V2), so it can never document a stale scale
@@ -1091,7 +1139,7 @@ JS = r"""
       `<h4>${T('Status chip (.rd-chip): a state','Chip trạng thái (.rd-chip): một trạng thái')}</h4><div class="ux-row"><span class="rd-chip pass">${T('Passed','Đạt')}</span><span class="rd-chip attn">${T('Check','Cần xem')}</span><span class="rd-chip fail">${T('Failed','Lỗi')}</span><span class="rd-chip run">${T('Running','Đang chạy')}</span><span class="rd-chip stale">${T('9 d old','cũ 9 ngày')}</span><span class="rd-chip unk">${T('Unknown','Chưa biết')}</span><span class="rd-chip">${T('Advisory','Tham khảo')}</span></div>`+
       `<h4>${T('Category tag (.rd-tag) · action (.rd-act)','Tag phân loại (.rd-tag) · hành động (.rd-act)')}</h4><div class="ux-row"><span class="rd-tag">${T('Policy','Chính sách')}</span><span class="rd-tag">${T('Cost','Chi phí')}</span><span class="rd-tag">${T('Bug','Bug')}</span><span class="rd-tag mono">L1G</span><span class="rd-tag mono plan">L2</span><span class="rd-act" data-p="0"><i class="p"></i>${T('Fix','Sửa')}</span><span class="rd-act" data-p="1"><i class="p"></i>${T('Rebase first','Rebase trước')}</span><span class="rd-act" data-p="2"><i class="p"></i>${T('Merge','Merge')}</span></div>`+
       `<h4>${T('Buttons · segmented control · link','Nút · segmented control · liên kết')}</h4><div class="ux-row"><button type="button" class="rd-btn">${T('Copy command','Chép lệnh')}</button><button type="button" class="rd-btn sm">${T('Copy command','Chép lệnh')}</button><button type="button" class="rd-btn ghost">${T('Close','Đóng')}</button><span class="rd-seg"><button type="button" aria-pressed="true">CPU</button><button type="button" aria-pressed="false">GPU</button></span><a href="#ux">${T('Evidence','Bằng chứng')} ↗</a></div>`+
-      `<h4>${T('KPI strip (.rd-kpis)','Dải KPI (.rd-kpis)')}</h4><div class="rd-kpis"><div class="rd-kpi"><span class="l label-caps">${T('GPU-h / 30 d','GPU-giờ / 30 ngày')}</span><span class="v">3,133</span><span class="d">${T('PR builds · P1','build PR · P1')}</span></div><div class="rd-kpi"><span class="l label-caps">${T('Build p50','Build p50')}</span><span class="v">87<span class="unit">min</span></span><span class="d">p90 286 min</span></div></div>`+
+      `<h4>${T('KPI strip (.rd-kpis)','Dải KPI (.rd-kpis)')}</h4><div class="rd-kpis"><div class="rd-kpi"><span class="l label-caps">${T('GPU-h / 30 d','Giờ GPU / 30 ngày')}</span><span class="v">3,133</span><span class="d">${T('PR builds · Finding P1','build PR · Phát hiện P1')}</span></div><div class="rd-kpi"><span class="l label-caps">${T('Build p50','Build p50')}</span><span class="v">87 <span class="unit">min</span></span><span class="d">p90 286 min</span></div></div>`+
       `<h4>${T('Table (.rd-table; .rd-list on phones)','Bảng (.rd-table; .rd-list trên điện thoại)')}</h4><table class="rd-table rd-list"><thead><tr><th>PR</th><th>${T('Gate','Gate')}</th><th>${T('State','Trạng thái')}</th></tr></thead><tbody><tr><td><span class="code">#5673</span></td><td class="wide">k3-multiprocess-test</td><td><span class="rd-chip attn">${T('Waiting for full','Chờ full')}</span></td></tr><tr><td><span class="code">#6098</span></td><td class="wide">k3-unit-tests</td><td><span class="rd-chip pass">${T('Passed','Đạt')}</span></td></tr></tbody></table>`+
       `<h4>${T('Panel · empty state','Panel · trạng thái trống')}</h4><div class="rd-panel"><div class="hd"><h3>${T('Blockers','Blocker')}</h3><span class="meta">${T('0 blocking','0 đang chặn')}</span></div><div class="bd"><div class="rd-empty"><span>${T('Nothing to decide now.','Hiện không có gì để quyết.')}</span></div></div></div>`;}
   function showcase(){return `<div class="in" id="uxShowIn"><div class="bar"><h1>${T('Design system','Design system')}</h1><a class="ux-btn" href="#obs/today">${T('Close','Đóng')}</a></div>`+
@@ -1131,8 +1179,7 @@ JS = r"""
   function syncVis(){const st=window.vizNav&&vizNav.state;if(!st)return;const all=document.body.dataset.all==='1';
     {const pl=document.getElementById('uxPill');if(pl)pl.hidden=st.v==='obs'&&st.t==='today';}
     document.querySelectorAll('.ux-sec').forEach(x=>{
-      const hwOk=!(st.v==='obs'&&st.t==='cost'&&/^opt_(cpu|gpu)$/.test(x.dataset.tab||''))||x.dataset.tab===(st.hw==='gpu'?'opt_gpu':'opt_cpu');   // CI cost: the CPU / GPU switch
-      const on=all||(x.dataset.view===st.v&&hwOk&&(vizNav.members?vizNav.members(st.v,st.t):[st.t]).includes(x.dataset.tab));x.classList.toggle('vhide',!on);});}
+      const on=all||(vizNav.inTab?vizNav.inTab(x):x.dataset.view===st.v&&x.dataset.tab===st.t);x.classList.toggle('vhide',!on);});}   // the nav's rule: merged tabs, Usage GPU / CPU side
   addEventListener('viewchange',syncVis);
   // contrast guard: text on a coloured fill gets black or white, whichever has the higher contrast on the real fill
   const cv=document.createElement('canvas');cv.width=cv.height=1;const cx=cv.getContext('2d',{willReadFrequently:true});
@@ -1153,32 +1200,7 @@ JS = r"""
       s.innerHTML=`<div class="ux-stalebox" data-ux="data-gap">${chip('unk',T('data gap','thiếu dữ liệu'))} ${T(`This report expects ${miss.length} input file(s) that are not in the local folder:`,`Báo cáo này cần ${miss.length} file đầu vào không có trong thư mục local:`)} ${miss.map(m=>`<code class="obsraw">${esc(m)}</code>`).join(' ')}. ${T('Counts that come from them (Buildkite builds, check runs, run jobs) are unknown, not zero. Copy the raw files from the build PC or re-run the ETL window export.','Các số lấy từ chúng (build Buildkite, check run, run job) là chưa biết, không phải 0. Chép file raw từ máy build hoặc chạy lại ETL window export.')}</div>`;});}
   // decision first on the analysis tabs: the question the tab answers, the answer in one line, what to do next, the data window
   addEventListener('r11range',()=>{try{tabQ();}catch(_){}});
-  function tabQ(){const R=J('r11Data'),X_=window.R11X||null,G=X_?X_.gpu:(R.gpu||{}),C=X_?X_.cpu:(R.cpu||{}),W=(R.window||[]),win=W.length?`${W[0]} → ${W[1]}`:'?',rwin=X_?X_.W:win,rdays=X_?X_.days:R.days,PRS_=X_?X_.prs:(R.prs||[]);
-    const req=(window.PI&&PI.data.req)||[];const fmtN=x=>x==null?'?':Number(x).toLocaleString('en-US');
-    const TT=((R.ttg||{}).all)||{},OM=((R.ttg||{}).open_to_merge)||{},WK=(((R.merges||{}).weeks)||[]).filter(w=>!w.partial).slice(-1)[0]||{},RT=(X_?X_.retry:R.retry)||{};
-    const TOPSIG=(((RT.sigs||[])[0]||{}).name?T(...RT.sigs[0].name):'?')+` (${fmtN(((RT.sigs||[])[0]||{}).n)})`;const TOPPR=PRS_.slice().sort((a,b)=>(b[9]||0)-(a[9]||0))[0]||[];
-    const Q={
-      'gates/guide':[['What must pass before a merge and before a release?','Cần đạt gì trước khi merge và trước khi release?'],[`Merge needs ${req.length} required checks: ${req.join(', ')}.`,`Merge cần ${req.length} check bắt buộc: ${req.join(', ')}.`],['gates/tiers','Which tests a change must run →','Một thay đổi phải chạy test nào →'],'branch protection 2026-11-09'],
-      'gates/tiers':[['Which tiers and tests must a given change run?','Một thay đổi phải chạy tầng test và test nào?'],['Pick the change class (row) to see the required tiers; the impact box lists the tests and workloads per code area.','Chọn nhóm thay đổi (hàng) để xem tầng test bắt buộc; ô impact liệt kê test và workload theo code area.'],['cpu/tiers','Find the tests of a file →','Tìm test của một file →'],['tier rules from the P8 simulation, 100 PRs','luật tầng test từ mô phỏng P8, 100 PR']],
-      'cpu/overview':[['How big is the CPU unit suite, and which runner runs which test?','Bộ unit test CPU lớn cỡ nào, runner nào chạy test nào?'],['Most tests run on both runners; the GPU-only and GHA-only parts are the risk (see the bar).','Đa số test chạy trên cả hai runner; phần chỉ-GPU và chỉ-GHA là rủi ro (xem thanh).'],['cpu/tiers','Coverage per feature →','Độ phủ theo feature →'],'commit 05d8eb84'],
-      'cpu/tiers':[['Which tests cover a feature or a file, and which never run on CPU?','Test nào phủ một feature hay một file, test nào không bao giờ chạy trên CPU?'],['Read the feature matrix row, or type a path in the test explorer (section 8).','Đọc hàng của feature matrix, hoặc gõ đường dẫn vào test explorer (mục 8).'],['cpu/cost','Where CPU time goes →','Thời gian CPU đi đâu →'],'commit 05d8eb84'],
-      'cpu/cost':[['Where does CPU CI time go, and what can fail fast?','Thời gian CI CPU đi đâu, cái gì có thể lỗi sớm?'],['Same unit tests take ~24 min on the GPU pod after a 25 min queue; the findings list the cheapest early fails.','Cùng bộ unit test mất ~24 phút trên GPU pod sau 25 phút chờ; phần findings liệt kê cách lỗi sớm rẻ nhất.'],['obs/cost','CI cost of the last 24 h →','Chi phí CI 24 giờ qua →'],['first 30-day CI export (P1)','bản xuất CI 30 ngày đầu (P1)']],
-      'gpu/overview':[['Where does one PR build spend GPU time, and what is wrong per layer?','Một build PR tiêu thời gian GPU ở đâu, mỗi layer có vấn đề gì?'],[`Most of a PR build's GPU time is setup and engine start, not tests (section 2). The cards below use the first 30-day window (3,099 GPU-h, 2026-10-05 → 2026-11-04); the GPU · CPU usage view uses ${win} (${fmtN(G.gpu_h)} GPU-h).`,`Phần lớn thời gian GPU của một build PR là setup và khởi động engine, không phải test (mục 2). Các thẻ bên dưới dùng cửa sổ 30 ngày đầu (3,099 GPU-h, 2026-10-05 → 2026-11-04); view Tiêu thụ GPU · CPU dùng ${win} (${fmtN(G.gpu_h)} GPU-h).`],['gpu/tiers','Cost per workload →','Chi phí theo workload →'],win],
-      'gpu/tiers':[['Which MP workload costs most, and where should it run?','Workload MP nào tốn nhất, nên chạy ở đâu?'],['Read the GPU-min bars; "new home" says the cheaper place for each workload.','Đọc thanh GPU-min; "new home" nói nơi rẻ hơn cho từng workload.'],['gpu/explore','From a PR to the tests it runs →','Từ PR tới test nó chạy →'],['CI cost export (P1): cost_by_workload.csv','bản xuất chi phí CI (P1): cost_by_workload.csv']],
-      'gpu/explore':[['From a change, which tier, test, check and function are involved?','Từ một thay đổi, tầng test, test, check và hàm nào liên quan?'],['Search a path or a class in the mindmap; a PR number is faster in the jump box (/).','Tìm đường dẫn hoặc lớp trong mindmap; với số PR thì dùng ô nhảy (/) nhanh hơn.'],['obs/overlap','Open PRs that must rebase →','PR mở phải rebase →'],'gates.py'],
-      'r1130/baseline':[[`What does PR CI cost on GPU in the selected ${rdays} days?`,`CI của PR tốn bao nhiêu GPU trong ${rdays} ngày đã chọn?`],[`${fmtN(G.gpu_h)} GPU-h, ${fmtN(G.gpu_h_day)} GPU-h/day, ${fmtN(G.prs)} PRs.`,`${fmtN(G.gpu_h)} GPU-h, ${fmtN(G.gpu_h_day)} GPU-h/ngày, ${fmtN(G.prs)} PR.`],['r1130/track','Last 24 h vs this baseline →','24 giờ qua so với baseline →'],rwin],
-      'r1130/cpu':[['What does PR CI cost on CPU (GitHub Actions) in the baseline?','CI của PR tốn bao nhiêu CPU (GitHub Actions) trong baseline?'],[`${fmtN(C.job_h)} job-h (${fmtN(C.job_h_day)} job-h/day): ${fmtN(C.jobs)} jobs in ${fmtN(C.runs)} runs for ${fmtN(C.prs)} PRs.`,`${fmtN(C.job_h)} job-h (${fmtN(C.job_h_day)} job-h/ngày): ${fmtN(C.jobs)} job trong ${fmtN(C.runs)} lần chạy cho ${fmtN(C.prs)} PR.`],['r1130/green','Time to green →','Thời gian tới xanh →'],rwin],
-      'r1130/green':[['How long from push to green, and how many merges per week?','Từ push tới xanh mất bao lâu, mỗi tuần merge bao nhiêu?'],[`Time to green: median ${fmtN(TT.p50)} h, p90 ${fmtN(TT.p90)} h (${fmtN(TT.n)} merged PRs). Open to merge: median ${fmtN(OM.p50)} h, p90 ${fmtN(OM.p90)} h. Last full week: ${fmtN(WK.n)} merges.`,`Tới xanh: trung vị ${fmtN(TT.p50)} h, p90 ${fmtN(TT.p90)} h (${fmtN(TT.n)} PR đã merge). Mở tới merge: trung vị ${fmtN(OM.p50)} h, p90 ${fmtN(OM.p90)} h. Tuần đủ gần nhất: ${fmtN(WK.n)} merge.`],['r1130/retry','What was run again →','Cái gì phải chạy lại →'],win],
-      'r1130/retry':[['What had to run again, and what never passes?','Cái gì phải chạy lại, cái gì không bao giờ đạt?'],[`${fmtN(RT.n)} retries cost ${fmtN(RT.gpu_h)} GPU-h (${fmtN(RT.share_gpu)}% of GPU time) and ${fmtN(RT.cpu_h)} job-h; top cause: ${TOPSIG}.`,`${fmtN(RT.n)} lần chạy lại tốn ${fmtN(RT.gpu_h)} GPU-h (${fmtN(RT.share_gpu)}% thời gian GPU) và ${fmtN(RT.cpu_h)} job-h; nguyên nhân hàng đầu: ${TOPSIG}.`],['obs/today','Red dev gates → Find cause','Gate dev đỏ → Tìm nguyên nhân'],rwin],
-      'r1130/prs':[['Which PRs and commits cost most CI?','PR và commit nào tốn CI nhất?'],[`${fmtN(PRS_.length)} PRs. Most GPU: #${TOPPR[0]||'?'} (${fmtN(Math.round(TOPPR[9]||0))} GPU-min ≈ ${fmtN(Math.round((TOPPR[9]||0)/60))} GPU-h). Click a PR number for its Inspector.`,`${fmtN(PRS_.length)} PR. Tốn GPU nhất: #${TOPPR[0]||'?'} (${fmtN(Math.round(TOPPR[9]||0))} GPU-min ≈ ${fmtN(Math.round((TOPPR[9]||0)/60))} GPU-h). Bấm số PR để mở Inspector.`],['obs/overlap','Open PRs that must rebase →','PR mở phải rebase →'],rwin],
-      'r1130/track':[['Is the last 24 h better or worse than the baseline?','24 giờ qua tốt hơn hay tệ hơn baseline?'],['Each metric: baseline vs last 24 h, with the change; "no data yet" = the 24 h source is missing.','Mỗi metric: baseline so với 24 giờ qua, kèm thay đổi; "no data yet" = thiếu nguồn 24 giờ.'],['obs/cost','CI cost now →','Chi phí CI hiện tại →'],'ops_ci_24h.json'],
-      'r1130/repro':[['How do I rebuild these numbers?','Làm sao dựng lại các số này?'],['Run the listed commands on the listed input files (sha shown).','Chạy các lệnh đã liệt kê trên các file đầu vào đã liệt kê (có sha).'],['r1130/quality','Data quality →','Chất lượng dữ liệu →'],win],
-      'r1130/quality':[['How well do the sources join, and what is missing?','Các nguồn ghép với nhau tốt tới đâu, còn thiếu gì?'],['Join coverage per source and the entity link health.','Độ phủ ghép theo nguồn và sức khoẻ liên kết entity.'],['r1130/baseline','Back to the baseline →','Về baseline →'],win]};
-    Object.entries(Q).forEach(([h,q])=>{const [v,t]=h.split('/');const first=document.querySelector(`section[data-view="${v}"][data-tab="${t}"]`);if(!first)return;
-      let d=document.getElementById('uxQ-'+v+'-'+t);if(!d){d=document.createElement('div');d.id='uxQ-'+v+'-'+t;d.className='ux-q';const h2=first.querySelector('h2');(h2?h2.parentNode===first?h2:first.firstChild:first.firstChild).before(d);}
-      d.innerHTML=`<div class="ux-banner" data-ux="tab-question"><div class="row"><b>${T('Question','Câu hỏi')}</b><span>${esc(T(q[0][0],q[0][1]))}</span></div><div class="row"><b>${T('Answer','Trả lời')}</b><span>${esc(T(q[1][0],q[1][1]))}</span></div>`+
-        `<div class="row"><b>${T('Next','Tiếp theo')}</b><span><a href="#${q[2][0]}" class="ux-ev">${esc(T(q[2][1],q[2][2]))}</a> <span class="pi-why">${T('data','dữ liệu')}: <span class="obsraw">${esc(Array.isArray(q[3])?T(...q[3]):q[3])}</span></span>${q[3]==='ops_ci_24h.json'?' '+ageChip('ops_ci_24h.json',srcAge('ops_ci_24h')):''}</span></div></div>`;
-      if(h==='gpu/overview'){const tl=document.querySelector('.tiles[data-view="gpu"]');if(tl&&d.parentNode!==tl.parentNode){d.classList.add('ux-sec');d.dataset.view='gpu';d.dataset.tab='overview';tl.before(d);}}});}
+  function tabQ(){document.querySelectorAll('.ux-q').forEach(d=>d.remove());}   // content plan 4.6-4.11: the headline of each view replaces the Question / Answer / Next card
   function staleNotes(){const h=srcAge('observe_snapshot');const old=h>STALE_H;
     const bar=document.getElementById('obsBar');if(bar){bar.classList.toggle('ux-stalescope',old);let c=document.getElementById('uxBarStale');
       if(old){if(!c){c=document.createElement('span');c.id='uxBarStale';bar.prepend(c);}c.innerHTML=chip('stale',T(`snapshot ${ageTxt(h)} old: not current`,`snapshot cũ ${ageTxt(h)}: không hiện hành`))+' ';}else if(c)c.remove();}
@@ -1205,17 +1227,8 @@ JS = r"""
   // reconciles every cost figure of the page (window, unit, definition, where), with $ rates the reader sets and owners
   function costHome(hw){const fmtN=x=>x==null||isNaN(x)?'?':Number(x).toLocaleString('en-US');const R=J('r11Data'),G=R.gpu||{},C=R.cpu||{},RT=R.retry||{},P1=UXD.p1||{},OW=UXD.owners||{};
     const V=(((OPS.opt||{}).v3||{}).stage_costs)||{},cell=k=>(V.cells||{})[k]||{},at=(AGES.ops_ci_24h||{}).at;
-    let rate={};try{rate=JSON.parse(localStorage.getItem('uxRates')||'{}');}catch(e){}
-    // round 2 G3: CPU rate per runner class (Linux / macOS); the old single 'cpu' rate is read as the Linux rate
-    // round 2 (decision #4): default CPU rates = GitHub Actions public list price (Linux 2-core $0.008/min, macOS $0.08/min), marked
-    // "assumed" until the reader sets a rate. No GPU default: the repo does not say which GPU the Buildkite agents have.
-    const DEFR={cpu_linux:0.48,cpu_mac:4.8},uL=rate.cpu_linux>0?rate.cpu_linux:(rate.cpu>0?rate.cpu:0),asmC=!(uL>0)&&!(rate.cpu_mac>0);
-    const rL=uL>0?uL:DEFR.cpu_linux,rM=rate.cpu_mac>0?rate.cpu_mac:(uL>0?uL:DEFR.cpu_mac),OS=C.os_h||{},osT=Object.values(OS).reduce((a,b)=>a+b,0);
-    const asmTip=T('assumed: GitHub Actions public list price (Linux $0.008/min, macOS $0.08/min); set your own in "Method & definitions"','giả định: giá niêm yết công khai của GitHub Actions (Linux $0.008/phút, macOS $0.08/phút); nhập giá của bạn trong "Phương pháp & định nghĩa"');
-    const asmChip=asmC?` <span class="rd-chip" title="${esc(asmTip)}">${T('assumed rate','đơn giá giả định')}</span>`:'';
-    const cpuRate=()=>osT?((osT-(OS.macOS||0))*rL+(OS.macOS||0)*rM)/osT:rL;
-    const usdV=(x,k)=>x==null?null:k==='gpu'?(rate.gpu>0?x*rate.gpu:null):(rL>0||rM>0?x*cpuRate():null);
-    const usd=(x,k)=>{const v=usdV(x,k);return v!=null?' · ≈ $'+fmtN(Math.round(v)):'';};
+    // owner decision 2026-11-29: no money on screen. CI cost = GPU hours and CPU hours (job time) only.
+    const OS=C.os_h||{},osT=Object.values(OS).reduce((a,b)=>a+b,0);
     // round 2 G8: age of each window, from its (exclusive) end
     const d10=x=>String(x||'').slice(0,10),lastDay=u=>{const t=Date.parse(u);return isNaN(t)?d10(u):new Date(t-864e5).toISOString().slice(0,10);};
     const ageD=end=>{const t=Date.parse(end);return isNaN(t)?null:Math.max(0,Math.floor((Date.now()-t)/864e5));};
@@ -1224,17 +1237,18 @@ JS = r"""
     const win=(R.window?`${R.window[0]} → ${R.window[1]}`:'?')+ageS(ageD(rEnd)),p1w=(P1.since?`${d10(P1.since)} → ${lastDay(P1.until)}`:'?')+ageS(ageD(pEnd));
     const d24=(at?T(`24 h to ${String(at).slice(0,16).replace('T',' ')} UTC (one sample)`,`24 giờ tới ${String(at).slice(0,16).replace('T',' ')} UTC (một mẫu)`):T('24 h','24 giờ'))+ageS(ageD(sEnd));
     const IV={r:[R.since||(R.window||[])[0],rEnd],p:[P1.since,pEnd],s:[at?new Date(Date.parse(at)-864e5).toISOString():null,sEnd]};
-    // [metric, window, value, rate/share, definition, link, window key, $ value]
+    // [metric, window, value, rate/share, definition, link, window key]; hours only (GPU-h, CPU job-h)
+    const h1=m=>m==null?null:Math.round(m/6)/10;
     const rows=[
-      [T('PR GPU time, MP + unit pipelines','Thời gian GPU của PR, pipeline MP + unit'),win,fmtN(G.gpu_h)+' GPU-h',`${fmtN(G.gpu_h_day)} GPU-h/${T('day','ngày')}`+usd(G.gpu_h,'gpu'),T('Buildkite jobs of PR builds, GPU-min = run min × GPUs','job Buildkite của build PR, GPU-phút = phút chạy × số GPU'),'r1130/baseline','r',usdV(G.gpu_h,'gpu')],
-      [T('PR GPU time, MP pipeline only','Thời gian GPU của PR, chỉ pipeline MP'),p1w,fmtN(P1.gpu_h)+' GPU-h',`${fmtN(P1.builds)} ${T('builds','build')} · ${fmtN(P1.prs)} PR`+usd(P1.gpu_h,'gpu'),T('first 30-day window (outputs/P1): the GPU tab cards','khung 30 ngày đầu (outputs/P1): các thẻ ở tab GPU'),'gpu/overview','p',usdV(P1.gpu_h,'gpu')],
-      [T('CPU time, GitHub Actions','Thời gian CPU, GitHub Actions'),win,fmtN(C.job_h)+' job-h',`${fmtN(C.job_h_day)} job-h/${T('day','ngày')} = ${fmtN(Math.round((C.job_h_day||0)*60))} job-min/${T('day','ngày')}`+(osT?` · macOS ${fmtN(OS.macOS||0)} job-h`:'')+usd(C.job_h,'cpu'),T('jobs of PR commits','job của commit PR'),'r1130/cpu','r',usdV(C.job_h,'cpu')],
-      [T('CPU time, PR stage','Thời gian CPU, giai đoạn PR'),d24,fmtN(cell('created|CPU').total)+' job-min',T('not comparable with a 30-day mean (one day, weekday matters)','không so được với trung bình 30 ngày (một ngày, phụ thuộc thứ)'),T('GitHub Actions runs with a pull_request event','run GitHub Actions có event pull_request'),'obs/cost','s',null],
-      [T('GPU time, PR + approve stages','Thời gian GPU, giai đoạn PR + approve'),d24,fmtN((cell('created|GPU').total||0)+(cell('approve|GPU').total||0))+' job-min',T('job-min, GPUs per job not applied','job-phút, chưa nhân số GPU mỗi job'),T('Buildkite jobs','job Buildkite'),'obs/cost/gpu','s',null],
-      [T('GPU lost to failed first tries','GPU mất vì lần đầu lỗi'),win,fmtN(RT.gpu_h)+' GPU-h',`${RT.share_gpu}% ${T('of PR GPU','GPU của PR')} · ${T(`the same ${fmtN(RT.queue_jobs)} tries queued`,`cùng ${fmtN(RT.queue_jobs)} lần thử đó chờ`)} ${fmtN(RT.gpu_h_queue_add)} h ${T('wall clock','giờ thực')}`+usd(RT.gpu_h,'gpu'),T('run time of the first try that failed and that Buildkite retried','thời gian chạy của lần thử đầu bị lỗi mà Buildkite chạy lại'),'r1130/retry','r',usdV(RT.gpu_h,'gpu')],
-      [T('GPU retries in the first window','GPU chạy lại ở khung đầu'),p1w,fmtN(P1.retry_gpu_min)+' GPU-min',`${P1.gpu_h?(P1.retry_gpu_min/60/P1.gpu_h*100).toFixed(1):'?'}% ${T('of MP PR GPU','GPU PR của MP')}`,T('all retried attempts, MP only','mọi lần chạy lại, chỉ MP'),'gpu/overview','p',null],
-      [T('CPU re-runs','CPU chạy lại'),win,fmtN(C.rerun_h)+' job-h',`${C.rerun_share}% · ${T('of which failed first tries','trong đó lần đầu lỗi')} ${fmtN(RT.cpu_h)} job-h`,T('every re-run job (manual + automatic)','mọi job chạy lại (tay + tự động)'),'r1130/cpu','r',null],
-      [T('Cancelled GPU','GPU bị huỷ'),win,fmtN(G.cancel_gpu_h)+' GPU-h',usd(G.cancel_gpu_h,'gpu').replace(' · ',''),T('run time of cancelled jobs (new push, fast-fail)','thời gian chạy của job bị huỷ (push mới, fast-fail)'),'r1130/baseline','r',usdV(G.cancel_gpu_h,'gpu')]];
+      [T('PR GPU time, MP + unit pipelines','Thời gian GPU của PR, pipeline MP + unit'),win,fmtN(G.gpu_h)+' GPU-h',`${fmtN(G.gpu_h_day)} GPU-h/${T('day','ngày')}`,T('Buildkite jobs of PR builds, GPU-min = run min × GPUs','job Buildkite của build PR, GPU-phút = phút chạy × số GPU'),'r1130/baseline','r'],
+      [T('PR GPU time, MP pipeline only','Thời gian GPU của PR, chỉ pipeline MP'),p1w,fmtN(P1.gpu_h)+' GPU-h',`${fmtN(P1.builds)} ${T('builds','build')} · ${fmtN(P1.prs)} PR`,T('the shared baseline (build_level_summary.json): the GPU tab cards','baseline chung (build_level_summary.json): các thẻ ở tab GPU'),'gpu/overview','p'],
+      [T('CPU time, GitHub Actions','Thời gian CPU, GitHub Actions'),win,fmtN(C.job_h)+' job-h',`${fmtN(C.job_h_day)} job-h/${T('day','ngày')}`+(osT?` · macOS ${fmtN(OS.macOS||0)} job-h`:''),T('jobs of PR commits','job của commit PR'),'r1130/cpu','r'],
+      [T('CPU time, PR stage','Thời gian CPU, giai đoạn PR'),d24,fmtN(h1(cell('created|CPU').total))+' job-h',T('not comparable with a multi-day mean (one day, weekday matters)','không so được với trung bình nhiều ngày (một ngày, phụ thuộc thứ)'),T('GitHub Actions runs with a pull_request event','run GitHub Actions có event pull_request'),'obs/cost','s'],
+      [T('GPU job time, PR + approve stages','Thời gian job GPU, giai đoạn PR + approve'),d24,fmtN(h1((cell('created|GPU').total||0)+(cell('approve|GPU').total||0)))+' job-h',T('job hours (GPUs per job unknown)','giờ job (chưa biết số GPU mỗi job)'),T('Buildkite jobs','job Buildkite'),'obs/cost/gpu','s'],
+      [T('GPU lost to failed first tries','GPU mất vì lần đầu lỗi'),win,fmtN(RT.gpu_h)+' GPU-h',`${RT.share_gpu}% ${T('of PR GPU','GPU của PR')} · ${T(`the same ${fmtN(RT.queue_jobs)} tries queued`,`cùng ${fmtN(RT.queue_jobs)} lần thử đó chờ`)} ${fmtN(RT.gpu_h_queue_add)} h ${T('wall clock','giờ thực')}`,T('run time of the first try that failed and that Buildkite retried','thời gian chạy của lần thử đầu bị lỗi mà Buildkite chạy lại'),'r1130/retry','r'],
+      [T('GPU retries, MP pipeline','GPU chạy lại, pipeline MP'),p1w,fmtN(h1(P1.retry_gpu_min))+' GPU-h',`${P1.gpu_h?(P1.retry_gpu_min/60/P1.gpu_h*100).toFixed(1):'?'}% ${T('of MP PR GPU','GPU PR của MP')}`,T('all retried attempts, MP only','mọi lần chạy lại, chỉ MP'),'gpu/overview','p'],
+      [T('CPU re-runs','CPU chạy lại'),win,fmtN(C.rerun_h)+' job-h',`${C.rerun_share}% · ${T('of which failed first tries','trong đó lần đầu lỗi')} ${fmtN(RT.cpu_h)} job-h`,T('every re-run job (manual + automatic)','mọi job chạy lại (tay + tự động)'),'r1130/cpu','r'],
+      [T('Cancelled GPU','GPU bị huỷ'),win,fmtN(G.cancel_gpu_h)+' GPU-h','',T('run time of cancelled jobs (new push, fast-fail)','thời gian chạy của job bị huỷ (push mới, fast-fail)'),'r1130/baseline','r']];
     // round 3 (B_content #54): owners as a count; the names per pipeline are the tooltip
     const ownL=Object.entries(OW).filter(([k,v])=>v&&v.length),ownU=[...new Set(ownL.flatMap(([k,v])=>v))],ownSame=ownL.length>1&&ownL.every(([k,v])=>v.join(' ')===ownL[0][1].join(' '));
     const own=ownL.length?`<span title="${esc(ownL.map(([k,v])=>k+': '+v.join(' ')).join(' · '))}">${ownSame?T(`${ownU.length} CODEOWNERS, same for all CI`,`${ownU.length} CODEOWNERS, chung cho mọi CI`):T(`${ownU.length} CODEOWNERS across ${ownL.length} pipelines`,`${ownU.length} CODEOWNERS trên ${ownL.length} pipeline`)} ▸</span>`:'';
@@ -1242,14 +1256,8 @@ JS = r"""
     const stamp=(lab,end,txt)=>{const d=ageD(end);return chip(d==null?'unk':d>2?'stale':'na',`${esc(lab)} ${esc(txt)}${d==null?'':esc(ageS(d))}`);};
     // round 2 (decision #5): one main window in the controls bar; the older / shorter windows are listed under "Method & definitions"
     const asof=`<p class="sub" data-ux="cost-asof">${T('Data as of','Dữ liệu tính tới')}: ${stamp(T(`${R.days||30}-day baseline (Buildkite + GitHub) to`,`baseline ${R.days||30} ngày (Buildkite + GitHub) tới`),rEnd,(R.window||['','?'])[1])}</p>`;
-    const otherW=`<p class="sub" data-ux="cost-otherwin">${T('Other windows on this tab','Các khung khác trong tab này')}: ${stamp(T('first window (P1) to','khung đầu (P1) tới'),pEnd,lastDay(P1.until))} ${stamp(T('24 h sample to','mẫu 24 giờ tới'),sEnd,String(at||'?').slice(0,16).replace('T',' ')+' UTC')}</p>`;
-    // G3: monthly run-rate from the main window only (never adds rows of other windows or rows that are parts of a total)
-    const days=R.days||30,gM=usdV(G.gpu_h,'gpu'),cM=usdV(C.job_h,'cpu'),mon=x=>x==null?null:x/days*30;
-    const monthly=(gM!=null||cM!=null)?`<p class="sub" data-ux="cost-month"><b>${T('Monthly run-rate','Chi phí mỗi tháng')}: ≈ $${fmtN(Math.round((mon(gM)||0)+(mon(cM)||0)))}</b>${asmChip} = GPU ${gM!=null?'$'+fmtN(Math.round(mon(gM))):T('(no rate)','(chưa có đơn giá)')} + CPU ${cM!=null?'$'+fmtN(Math.round(mon(cM))):T('(no rate)','(chưa có đơn giá)')} · ${T(`30 × the daily mean of ${win}; GPU = row "MP + unit", CPU = row "GitHub Actions" (Linux ${fmtN(Math.round(osT-(OS.macOS||0)))} job-h at $${rL||0}, macOS ${fmtN(OS.macOS||0)} job-h at $${rM||0}). Other rows are parts of these or another window, so they are not added.`,`30 × trung bình mỗi ngày của ${win}; GPU = dòng "MP + unit", CPU = dòng "GitHub Actions" (Linux ${fmtN(Math.round(osT-(OS.macOS||0)))} giờ job giá $${rL||0}, macOS ${fmtN(OS.macOS||0)} giờ job giá $${rM||0}). Các dòng khác là một phần của các dòng này hoặc thuộc khung khác, nên không cộng.`)}</p>`:'';
-    // G3: warn when two rows with a $ figure have overlapping windows (adding them double-counts)
-    const ov=[];rows.forEach((a,i)=>rows.forEach((b,j)=>{if(j<=i||a[7]==null||b[7]==null||a[2].includes('GPU')!==b[2].includes('GPU'))return;const A_=IV[a[6]],B_=IV[b[6]];if(!A_[0]||!B_[0])return;
-      if(Date.parse(A_[0])<Date.parse(B_[1])&&Date.parse(B_[0])<Date.parse(A_[1]))[a[0],b[0]].forEach(n=>{if(!ov.includes(n))ov.push(n);});}));
-    const warn=ov.length?`<p class="sub ux-stalebox" data-ux="cost-overlap">${chip('stale',T('do not add','không cộng'))} ${T(`These rows with a $ figure overlap in time or are parts of one another, so a sum double-counts: `,`Các dòng có số $ này chồng nhau về thời gian hoặc là một phần của nhau, nên cộng lại sẽ tính trùng: `)}<span>${esc(ov.join(' · '))}</span></p>`:'';
+    const otherW=`<p class="sub" data-ux="cost-otherwin">${T('Other windows on this tab','Các khung khác trong tab này')}: ${stamp(T('MP build summary (baseline) to','tóm tắt build MP (baseline) tới'),pEnd,lastDay(P1.until))} ${stamp(T('24 h sample to','mẫu 24 giờ tới'),sEnd,String(at||'?').slice(0,16).replace('T',' ')+' UTC')}</p>`;
+    const days=R.days||30;
     // v2 (REDESIGN_SPEC.md 5.4): one KPI strip per hardware (value + unit + provenance; a stale chip on an older window);
     // the reconciliation table, the $ rates and the owners move into "Method & definitions"; the windows go to the controls bar
     COST_ASOF=asof.replace(/^<p class="sub" data-ux="cost-asof">/,'').replace(/<\/p>$/,'');
@@ -1257,67 +1265,58 @@ JS = r"""
       derived:[T('derived','suy ra'),T('Computed, not metered: run minutes × GPUs per job (static map), or a share of another figure.','Tính ra, không đo trực tiếp: phút chạy × số GPU mỗi job (bảng tĩnh), hoặc một phần của số khác.')]};
     const prov=k=>`<span class="rd-prov ${k}" title="${esc(PVT[k][1])}">${esc(PVT[k][0])}</span>`;
     const winChip=(end,lab)=>{const d=ageD(end);return d!=null&&d>2?`<span class="rd-chip stale" title="${esc(T('This figure uses an older window than the rest of the tab.','Số này dùng khung cũ hơn phần còn lại của tab.'))}">${esc(lab)}${esc(ageS(d))}</span>`:'';};
-    const nv=t=>{const m=String(t).match(/^([?\d.,]+)\s*(.*)$/);return m?`${esc(m[1])}${m[2]?`<span class="unit">${esc(m[2])}</span>`:''}`:esc(t);};
+    const nv=t=>{const m=String(t).match(/^([?\d.,]+)\s*(.*)$/);return m?`${esc(m[1])}${m[2]?` <span class="unit">${esc(m[2])}</span>`:''}`:esc(t);};
     const kpi=(lab,pk,val,d,extra,href)=>`<div class="rd-kpi"><div class="l"><span class="label-caps">${esc(lab)}</span>${prov(pk)}${extra||''}</div><div class="v">${nv(val)}</div><div class="d">${d}${href?` <a href="#${href}" class="ux-ev">${T('details','chi tiết')} →</a>`:''}</div></div>`;
-    const sample=T('24 h sample','mẫu 24 giờ'),smpChip=winChip(sEnd,sample)||`<span class="rd-chip">${esc(sample)}</span>`,p1Chip=winChip(pEnd,T('first window (P1)','khung đầu (P1)'));
+    const sample=T('24 h sample','mẫu 24 giờ'),smpChip=winChip(sEnd,sample)||`<span class="rd-chip">${esc(sample)}</span>`,p1Chip=winChip(pEnd,T('MP build summary','tóm tắt build MP'));
     // round 4 (cost lead): one unit per strip and one window (the main window): GPU in GPU-h/day, CPU in job-min/day.
     // The 24 h sample and the first window (P1) stay in "Method & definitions", labelled with their own windows.
-    const perD=x=>x==null||!days?null:x/days,r1=x=>x==null?null:Math.round(x*10)/10,jm=h=>h==null?null:Math.round(h*60/days);
-    // top 3 cost drivers of this side, in this row's unit and window (per day, main window)
-    const DR=hw==='gpu'?Object.values(G.pipes||{}).filter(p=>p.gpu_h>0).sort((a,b)=>b.gpu_h-a.gpu_h).slice(0,3).map(p=>[r1(p.gpu_h/days),'GPU-h',T(p.name[0],p.name[1]),'r1130/baseline'])
-      :(C.workflows||[]).slice().sort((a,b)=>b.job_h-a.job_h).slice(0,3).map(w=>[jm(w.job_h),'job-min',w.name,'r1130/cpu']);
-    const dc=DR.length?`<div class="rd-kpi"><div class="l"><span class="label-caps">${hw==='gpu'?T('Top 3 · GPU-h/day','Top 3 · GPU-h/ngày'):T('Top 3 · job-min/day','Top 3 · phút job/ngày')}</span></div><div class="d">${DR.map((d,i)=>`${i+1}. <b>${fmtN(d[0])}</b> ${esc(d[2])} <a href="#${d[3]}" class="ux-ev">→</a>`).join('<br>')}</div></div>`:'';
+    const perD=x=>x==null||!days?null:x/days,r1=x=>x==null?null:Math.round(x*10)/10,jh=h=>h==null?null:r1(h/days);
+    // owner decision 2026-11-29: one unit family, hours. GPU in GPU-h/day, CPU in CPU hours (job time)/day, main window only.
     const K=hw==='gpu'?[
-        kpi(T('PR GPU time · GPU-h/day','GPU của PR · GPU-h/ngày'),'derived',fmtN(G.gpu_h_day)+' GPU-h',esc(T(`${fmtN(G.gpu_h)} GPU-h in all · PR builds only (MP + unit), not post-merge`,`${fmtN(G.gpu_h)} GPU-h tổng · chỉ build PR (MP + unit), không tính sau merge`)+usd(G.gpu_h,'gpu')),'','r1130/baseline'),
-        kpi(T('Lost to failed first tries · GPU-h/day','Mất vì lần đầu lỗi · GPU-h/ngày'),'derived',fmtN(r1(perD(RT.gpu_h)))+' GPU-h',esc(`${fmtN(RT.gpu_h)} GPU-h ${T('in all','tổng')} · ${RT.share_gpu}% ${T('of PR GPU','GPU của PR')}`+usd(RT.gpu_h,'gpu')),'','r1130/retry'),
-        kpi(T('Cancelled · GPU-h/day','Bị huỷ · GPU-h/ngày'),'derived',fmtN(r1(perD(G.cancel_gpu_h)))+' GPU-h',esc(`${fmtN(G.cancel_gpu_h)} GPU-h ${T('in all','tổng')} · `+T('new push, fast-fail','push mới, fast-fail')+usd(G.cancel_gpu_h,'gpu')),'','r1130/baseline'),dc]
+        kpi(T('PR GPU time · GPU-h/day','GPU của PR · GPU-h/ngày'),'derived',fmtN(G.gpu_h_day)+' GPU-h',esc(T(`${fmtN(G.gpu_h)} GPU-h in all · PR builds only (MP + unit), not post-merge`,`${fmtN(G.gpu_h)} GPU-h tổng · chỉ build PR (MP + unit), không tính sau merge`)),'','r1130/baseline'),
+        kpi(T('Lost to failed first tries · GPU-h/day','Mất vì lần đầu lỗi · GPU-h/ngày'),'derived',fmtN(r1(perD(RT.gpu_h)))+' GPU-h',esc(`${fmtN(RT.gpu_h)} GPU-h ${T('in all','tổng')} · ${RT.share_gpu}% ${T('of PR GPU','GPU của PR')}`),'','r1130/retry'),
+        kpi(T('Cancelled · GPU-h/day','Bị huỷ · GPU-h/ngày'),'derived',fmtN(r1(perD(G.cancel_gpu_h)))+' GPU-h',esc(`${fmtN(G.cancel_gpu_h)} GPU-h ${T('in all','tổng')} · `+T('new push, fast-fail','push mới, fast-fail')),'','r1130/baseline')]
       :[
-        kpi(T('CPU time · job-min/day · all PR workflows','Thời gian CPU · phút job/ngày · mọi workflow PR'),'measured',fmtN(jm(C.job_h))+' job-min',esc(T(`${fmtN(C.job_h)} job-h in all · GitHub Actions jobs of PR commits`,`${fmtN(C.job_h)} giờ job tổng · job GitHub Actions của commit PR`)+usd(C.job_h,'cpu')),'','r1130/cpu'),
-        kpi(T('Re-runs · job-min/day','Chạy lại · phút job/ngày'),'measured',fmtN(jm(C.rerun_h))+' job-min',esc(`${C.rerun_share}% ${T('of CPU time','thời gian CPU')} · ${fmtN(C.rerun_h)} job-h ${T('in all','tổng')}`),'','r1130/cpu'),
-        osT?kpi(T('macOS runners · job-min/day','Runner macOS · phút job/ngày'),'measured',fmtN(jm(OS.macOS||0))+' job-min',esc(T('part of the CPU time','một phần của thời gian CPU')),''):'',dc];
-    // round 4 (cost lead): ONE top line, the same on both sides: $ per week now vs before, the trend, the top 3 cost drivers (GPU first).
-    // Now / before = the CI impact windows (PR scope); $ = the rates of "Method & definitions" (none set -> "rate not set", never a guess).
+        kpi(T('CPU hours (job time)/day · all PR workflows','Giờ CPU (thời gian job)/ngày · mọi workflow PR'),'measured',fmtN(jh(C.job_h))+' job-h',esc(T(`${fmtN(C.job_h)} job-h in all · GitHub Actions jobs of PR commits`,`${fmtN(C.job_h)} giờ job tổng · job GitHub Actions của commit PR`)),'','r1130/cpu'),
+        kpi(T('Re-runs · job-h/day','Chạy lại · giờ job/ngày'),'measured',fmtN(jh(C.rerun_h))+' job-h',esc(`${C.rerun_share}% ${T('of CPU time','thời gian CPU')} · ${fmtN(C.rerun_h)} job-h ${T('in all','tổng')}`),'','r1130/cpu'),
+        osT?kpi(T('macOS runners · job-h/day','Runner macOS · giờ job/ngày'),'measured',fmtN(jh(OS.macOS||0))+' job-h',esc(T('part of the CPU time','một phần của thời gian CPU')),''):''];
+    // round 3 (owner decision, no money): ONE top line, the same on both sides: GPU hours per week and CPU hours (job time) per week,
+    // now vs before (the CI impact windows, PR scope), then the top 3 cost drivers of this side in hours per week (main window, stated on the card).
     const topLine=(()=>{let D={};try{D=JSON.parse((document.getElementById('impactData')||{}).textContent||'{}')||{};}catch(e){}
       const VS=D.versions||[],B=VS[0]||{},A=VS[VS.length-1]||{},val=(k,id)=>{const m=(D.metrics||[]).find(x=>x.key===k),x=m&&m.values&&m.values[id];return x&&x.value!=null?x.value:null;};
-      const gB=val('gpu_h_day_pr',B.id),gA=val('gpu_h_day_pr',A.id),cs=id=>{const a=val('gha_draft_min',id),b=val('gha_ready_min',id);return a==null||b==null?null:a+b;},cB=cs(B.id),cA=cs(A.id);
+      const gB=val('gpu_h_day_pr',B.id),gA=val('gpu_h_day_pr',A.id),cs=id=>{const a=val('gha_draft_min',id),b=val('gha_ready_min',id);return a==null||b==null?null:(a+b)/60;},cB=cs(B.id),cA=cs(A.id);
       const wk=x=>x==null?null:Math.round(x*7),pc=(a,b)=>a==null||!b?null:Math.round(100*(a-b)/b);
       const tr=p=>p==null?'':p<0?`<b>▼ ${-p}%</b>`:p>0?`<b>▲ +${p}%</b>`:'<b>≈ 0%</b>';
-      const gR=rate.gpu>0,cR=rL>0||rM>0,usdW=(g,c)=>(gR&&g!=null?g*7*rate.gpu:0)+(cR&&c!=null?c/60*7*cpuRate():0);   // CPU device tests also run on macOS: the Linux / macOS blend of the main window
       const MIN=D.min_days||14,AD=A.days||0,early=AD<MIN,dayN=Math.min(MIN,Math.max(1,Math.floor(AD)));   // the same day rule as CI impact
       const proof=early?T(`so far: day ${dayN} of ${MIN}, not proven`,`tới giờ: ngày ${dayN}/${MIN}, chưa chứng minh`):T('proven window','đủ ngày để kết luận');
-      // round 2 (decision #4/#5): the $ headline first; beside it only this side's unit (one unit per tile row); the cost drivers
-      // moved to the main-window row below. CPU here = the 3 PR workflows of CI impact, not every workflow (that is the row below).
-      const $now=usdW(gA,cA),$bef=usdW(gB,cB);
-      const $cell=kpi(T('$ per week · now vs before','$ mỗi tuần · hiện tại so với trước'),'derived','≈ $'+fmtN(Math.round($now)),`${T('before','trước')} <b>≈ $${fmtN(Math.round($bef))}</b> · ${tr(pc($now,$bef))}`+(gR?'':' · '+T('CPU only: GPU rate not set','chỉ CPU: GPU chưa có đơn giá')),asmChip);
-      const gc=kpi(T('GPU · GPU-h per week','GPU · GPU-h mỗi tuần'),'derived',fmtN(wk(gA))+' GPU-h',`${T('before','trước')} <b>${fmtN(wk(gB))}</b> · ${tr(pc(gA,gB))} · ${esc(T('PR builds','build PR'))}`,'');
-      const cc=kpi(T('CPU · job-min per week · 3 PR workflows','CPU · phút job mỗi tuần · 3 workflow PR'),'measured',fmtN(wk(cA))+' job-min',`${T('before','trước')} <b>${fmtN(wk(cB))}</b> · ${tr(pc(cA,cB))} · ${T('only Code Quality, Test, CPU device','chỉ Code Quality, Test, CPU device')}`,'');
+      const nowW=T(`now: since ${String(A.since||'?').slice(5,10)} · before: 30 d to ${String(B.until||'?').slice(5,10)}`,`hiện tại: từ ${String(A.since||'?').slice(5,10)} · trước: 30 ngày tới ${String(B.until||'?').slice(5,10)}`);
+      const gc=kpi(T('GPU hours per week · now vs before','Giờ GPU mỗi tuần · hiện tại so với trước'),'derived',fmtN(wk(gA))+' GPU-h',`${T('before','trước')} <b>${fmtN(wk(gB))}</b> · ${tr(pc(gA,gB))} · ${esc(T('PR builds','build PR'))}<br>${esc(nowW)}`,'');
+      const cc=kpi(T('CPU hours (job time) per week · now vs before','Giờ CPU (thời gian job) mỗi tuần · hiện tại so với trước'),'measured',fmtN(wk(cA))+' job-h',`${T('before','trước')} <b>${fmtN(wk(cB))}</b> · ${tr(pc(cA,cB))} · ${T('only Code Quality, Test, CPU device','chỉ Code Quality, Test, CPU device')}<br>${esc(nowW)}`,'');
+      // top 3 cost drivers of this side, hours per week = 7 × the daily mean of the main window
+      const DR=hw==='gpu'?Object.values(G.pipes||{}).filter(p=>p.gpu_h>0).sort((a,b)=>b.gpu_h-a.gpu_h).slice(0,3).map(p=>[Math.round(p.gpu_h/days*7),T(p.name[0],p.name[1]),'r1130/baseline'])
+        :(C.workflows||[]).slice().sort((a,b)=>b.job_h-a.job_h).slice(0,3).map(w=>[Math.round(w.job_h/days*7),w.name,'r1130/cpu']);
+      const dc=DR.length?`<div class="rd-kpi"><div class="l"><span class="label-caps">${hw==='gpu'?T('Top 3 · GPU-h per week','Top 3 · GPU-h mỗi tuần'):T('Top 3 · CPU job-h per week','Top 3 · giờ job CPU mỗi tuần')}</span></div><div class="d">${DR.map((d,i)=>`${i+1}. <b>${fmtN(d[0])}</b> ${esc(d[1])} <a href="#${d[2]}" class="ux-ev">→</a>`).join('<br>')}<br>${esc(T(`7 × daily mean, ${days} d to ${(R.window||['','?'])[1]}`,`7 × trung bình ngày, ${days} ngày tới ${(R.window||['','?'])[1]}`))}</div></div>`:'';
       if(gA==null&&cA==null)return '';
-      return `<div class="rd-kpis" data-ux="cost-top">${$cell}${hw==='gpu'?gc:cc}</div>`+
-        `<p class="sub" data-ux="cost-top-win">${T(`Now = since ${String(A.since||'?').slice(0,10)} (${fmtN(r1(AD))} days, ${proof}); before = 30 days to ${String(B.until||'?').slice(0,10)}. PR scope only: post-merge and weekly builds are not in these numbers.`,`Hiện tại = từ ${String(A.since||'?').slice(0,10)} (${fmtN(r1(AD))} ngày, ${proof}); trước = 30 ngày tới ${String(B.until||'?').slice(0,10)}. Chỉ phạm vi PR: build sau merge và weekly không có trong các số này.`)} <a href="#obs/impact" class="ux-ev">${T('CI impact: before / after proof','CI impact: bằng chứng trước / sau')} →</a></p>`;})();
+      return `<div class="rd-kpis c3" data-ux="cost-top">${gc}${cc}${dc}</div>`+
+        `<p class="sub" data-ux="cost-top-win">${T(`Now vs before: ${fmtN(r1(AD))} days, ${proof}. PR scope only: post-merge and weekly builds are not in these numbers.`,`Hiện tại so với trước: ${fmtN(r1(AD))} ngày, ${proof}. Chỉ phạm vi PR: build sau merge và weekly không có trong các số này.`)} <a href="#obs/impact" class="ux-ev">${T('CI impact: before / after proof','CI impact: bằng chứng trước / sau')} →</a></p>`;})();
     const title=hw==='gpu'?T('CI cost · Buildkite (GPU and accelerator agents)','Chi phí CI · Buildkite (agent GPU và accelerator)'):T('CI cost · GitHub Actions (CPU runners)','Chi phí CI · GitHub Actions (runner CPU)');
     const wTxt=R.window?T(`Last ${days} days, ${R.window[0]} → ${R.window[1]} UTC`,`${days} ngày gần nhất, ${R.window[0]} → ${R.window[1]} UTC`):T(`Last ${days} days`,`${days} ngày gần nhất`);
     return `<h2>${esc(title)}</h2>${topLine}<p class="label-caps" data-ux="cost-window">${esc(wTxt)}</p><div class="rd-kpis c${K.filter(Boolean).length}" data-ux="cost-kpis">${K.join('')}</div>`+
-      `<details class="rd-fold ux-costmethod"><summary>${T('Method & definitions: every CI cost figure, windows, $ rates, owners','Phương pháp & định nghĩa: mọi số chi phí CI, khung, đơn giá $, phụ trách')}</summary>`+
+      `<details class="rd-fold ux-costmethod"><summary>${T('Method & definitions: every CI cost figure, windows, owners','Phương pháp & định nghĩa: mọi số chi phí CI, khung, phụ trách')}</summary>`+
       `<p class="sub">${T('All CI cost figures. Different windows are not comparable.','Mọi số chi phí CI. Khác khung thời gian thì không so được.')}</p>`+otherW+
-      `<div class="ux-t2c-wrap"><table class="rd-table" data-ux="cost-home"><thead><tr><th>${T('Metric','Chỉ số')}</th><th>${T('Window','Khung')}</th><th class="num">${T('Value','Giá trị')}</th><th>${T('Rate / share / $','Tốc độ / tỷ lệ / $')}</th><th>${T('Definition','Định nghĩa')}</th><th></th></tr></thead><tbody>`+
+      `<div class="ux-t2c-wrap"><table class="rd-table" data-ux="cost-home"><thead><tr><th>${T('Metric','Chỉ số')}</th><th>${T('Window','Khung')}</th><th class="num">${T('Value','Giá trị')}</th><th>${T('Rate / share','Tốc độ / tỷ lệ')}</th><th>${T('Definition','Định nghĩa')}</th><th></th></tr></thead><tbody>`+
       rows.map(r=>`<tr><td data-l="${T('Metric','Chỉ số')}">${esc(r[0])}</td><td data-l="${T('Window','Khung')}">${esc(r[1])}</td><td class="num" data-l="${T('Value','Giá trị')}">${nv(r[2])}</td><td data-l="${T('Rate','Tốc độ')}">${esc(r[3])}</td><td data-l="${T('Definition','Định nghĩa')}">${esc(r[4])}</td><td class="ev"><a href="#${r[5]}" class="ux-ev">${T('details','chi tiết')} →</a></td></tr>`).join('')+`</tbody></table></div>`+
-      monthly+warn+
-      `<p class="sub" data-ux="cost-rates">${T('$ estimate: set your rates (kept in this browser only; they replace the assumed ones)','Ước tính $: nhập đơn giá (chỉ lưu trong trình duyệt này; thay cho đơn giá giả định)')} · <label>$/GPU-h <input type="number" min="0" step="0.01" data-ux-rate="gpu" value="${rate.gpu||''}" placeholder="${T('not set','chưa có')}" style="width:80px"></label> · <label>${T('$/CPU job-h, Linux','$/giờ job CPU, Linux')} <input type="number" min="0" step="0.001" data-ux-rate="cpu_linux" value="${rate.cpu_linux||rate.cpu||''}" placeholder="${DEFR.cpu_linux}" style="width:80px"></label> · <label>${T('$/CPU job-h, macOS','$/giờ job CPU, macOS')} <input type="number" min="0" step="0.001" data-ux-rate="cpu_mac" value="${rate.cpu_mac||''}" placeholder="${uL>0?T('= Linux','= Linux'):DEFR.cpu_mac}" style="width:80px"></label>`+
-      `<br>${T('Assumed until you set them: CPU = GitHub Actions public list price, Linux 2-core $0.008/min ($0.48/job-h), macOS $0.08/min ($4.80/job-h). GPU: rate not set, because the data does not say which GPU the Buildkite agents have. Public repos get standard GitHub runners free, so the CPU \$ is the list-price value of the minutes, not a bill.','Giả định khi bạn chưa nhập: CPU = giá niêm yết công khai của GitHub Actions, Linux 2 nhân $0.008/phút ($0.48/giờ job), macOS $0.08/phút ($4.80/giờ job). GPU: chưa có đơn giá, vì dữ liệu không cho biết agent Buildkite dùng GPU nào. Repo công khai được dùng runner GitHub tiêu chuẩn miễn phí, nên số \$ CPU là giá trị theo giá niêm yết của số phút, không phải hoá đơn.')}</p>`+
-      `<p class="sub">${T('Owners','Phụ trách')}: ${own||T('no CODEOWNERS rule for the pipeline files','không có luật CODEOWNERS cho file pipeline')}</p></details>`;}
+      `<p class="sub">${T('Owners','Phụ trách')}: ${own||T('no CODEOWNERS rule for the pipeline files','không có quy tắc CODEOWNERS cho file pipeline')}</p></details>`;}
   let COST_ASOF='';
   // CI cost: one head section per hardware side (CPU before oc-sum, GPU before og-sum); the data windows go into the controls bar #nvHw
   function drawCostHome(){const mem=(window.vizNav&&vizNav.members)?vizNav.members('obs','cost'):['cost'];
     [['cpu','uxCost','opt_cpu'],['gpu','uxCostG','opt_gpu']].forEach(([hw,id,tab])=>{const want=mem.includes(tab)?tab:(hw==='cpu'?mem[0]:null);if(!want)return;
       const first=[...document.querySelectorAll('section[data-view="obs"]')].find(x=>x.dataset.tab===want&&!x.classList.contains('ux-sec'));if(!first)return;
       let s=document.getElementById(id);
-      if(!s){s=document.createElement('section');s.id=id;s.className='card ux-sec rd-costhead';s.dataset.view='obs';s.dataset.tab=want;first.before(s);
-        s.addEventListener('change',e=>{const k=e.target.dataset&&e.target.dataset.uxRate;if(!k)return;let r={};try{r=JSON.parse(localStorage.getItem('uxRates')||'{}');}catch(x){}r[k]=parseFloat(e.target.value)||0;try{localStorage.setItem('uxRates',JSON.stringify(r));}catch(x){}drawCostHome();});}
+      if(!s){s=document.createElement('section');s.id=id;s.className='card ux-sec rd-costhead';s.dataset.view='obs';s.dataset.tab=want;first.before(s);}
       const d0=s.querySelector('details.ux-costmethod'),op=!!(d0&&d0.open);s.innerHTML=costHome(hw);if(op)s.querySelector('details.ux-costmethod').open=true;});
     const m=document.getElementById('nvHwMeta');if(m)m.innerHTML=COST_ASOF;
-    const homes=['cpu/cost','gpu/tiers'].flatMap(vt=>{const [v,t]=vt.split('/');const m=(window.vizNav&&vizNav.members)?vizNav.members(v,t):[t];return m.map(x=>`section[data-view="${v}"][data-tab="${x}"]`);});
-    [...new Set(homes.map(sel=>document.querySelector(sel)).filter(Boolean)),...document.querySelectorAll('section[data-r11="baseline"],section[data-r11="retry"]')].forEach(x=>{
-      if(x.querySelector('.ux-costhome'))return;const h=x.querySelector('h2');if(!h)return;h.insertAdjacentHTML('afterend',`<p class="sub ux-costhome">${T('All CI cost figures, reconciled across windows:','Mọi con số chi phí CI, đối chiếu giữa các khung:')} <a href="#obs/cost" class="ux-ev">${T('CI cost · Method & definitions','Chi phí CI · Phương pháp & định nghĩa')} →</a></p>`);});}
+}
   // ---------------------------------------------------------------- section numbers follow the merged tabs (review U8):
   // in Release Management, tab N (TABS number) holds sections NA, NB, ... in page order; the old numbers came from the old tabs
   const TABNUM={today:0,hist:1,release:2,coming:3,cost:4,overlap:5,research:6,weekly:7,impact:8};
@@ -1344,11 +1343,12 @@ JS = r"""
       if(!n){n=document.createElement('div');n.className='ux-stalebox ux-snapbox';n.style.margin='0 0 10px';const hd=sx.querySelector('.head');hd?hd.after(n):sx.prepend(n);}
       n.innerHTML=`${chip('stale',T(`snapshot ${ageTxt(h)} old`,`snapshot đã ${ageTxt(h)}`))} ${T(`Built from the PR / CI snapshot of ${at} UTC: releases tagged after it are missing here. The verdict banner, 2A and the release table use the current release data.`,`Dựng từ snapshot PR / CI lúc ${at} UTC: các release tag sau thời điểm đó không có ở đây. Banner kết luận, 2A và bảng release dùng dữ liệu release hiện tại.`)}`;});}
   function ruleDesc(){document.querySelectorAll('[data-rule]:not([aria-description])').forEach(c=>{const r=c.getAttribute('data-rule');if(r)c.setAttribute('aria-description',r);});}
-  function drawAll(){proposedTags();ruleDesc();snapScope();drawPill();drawCostHome();setTimeout(renumber,0);setTimeout(renumber,800);landmarks();staleNotes();r11Honesty();drawR11Gap();tabQ();drawBanner();staleGuard();foldToday();drawAge();drawSince();drawRebase();keepFirst();watchRebase();syncVis();acSoon();}
+  function drawAll(){proposedTags();ruleDesc();snapScope();drawPill();drawCostHome();setTimeout(renumber,0);setTimeout(renumber,800);landmarks();staleNotes();r11Honesty();drawR11Gap();tabQ();drawBanner();staleGuard();foldToday();drawAge();setTimeout(cardBadges,900);drawSince();drawRebase();keepFirst();watchRebase();syncVis();acSoon();}
   window.UX={autoContrast,verdict,search,index:()=>index(),drawAll,closeAll:()=>{closeOverlays();closeRes();},mergeVerdict};
   // round 3 (D_identity 4): the browser tab says which tab is open
   function uxTitle(){const b=document.querySelector('#vPills button[aria-selected="true"]');const n=b?[...b.childNodes].filter(x=>x.nodeType===3).map(x=>x.textContent).join('').trim():'';document.title=(n?n+' · ':'')+'Release Desk';}
   addEventListener('viewchange',()=>setTimeout(uxTitle,80));addEventListener('langchange',()=>setTimeout(uxTitle,80));
+  addEventListener('viewchange',()=>setTimeout(cardBadges,400));
   function landmarks(){const root=document.getElementById('root');if(root&&!document.querySelector('main,[role="main"]')){const sec=root.querySelector('section[data-view]');const host=sec&&sec.parentElement;
       if(host&&host!==document.body){host.setAttribute('role','main');host.id=host.id||'content';}}
     const m=document.querySelector('[role="main"],main');if(m&&!document.getElementById('uxSkip')){const a=document.createElement('a');a.id='uxSkip';a.className='ux-skip';a.href='#';a.textContent=T('Skip to content','Bỏ qua tới nội dung');

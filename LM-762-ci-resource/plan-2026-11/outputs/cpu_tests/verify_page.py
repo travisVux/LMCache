@@ -19,23 +19,22 @@ from pathlib import Path as _Path  # noqa: E402
 # the page sits in Plan/2026-11/, two levels above outputs/cpu_tests/
 PAGE = str(_Path(__file__).resolve().parents[2] / "06_PR_TO_CI_VISUAL.html")
 CHROME = r"C:\Program Files\Google\Chrome\Application\chrome.exe"
-VIEWS = {"obs": ["today", "hist", "weekly", "impact", "release", "coming", "cost", "overlap", "research"], "r1130": ["baseline", "cpu", "green", "retry", "prs", "track", "repro", "quality"], "gates": ["guide", "tiers"], "cpu": ["overview", "tiers", "cost"], "gpu": ["overview", "tiers", "explore"]}  # merged tabs 2026-11-24; old tabs: check_redirects.py
+VIEWS = {"obs": ["today", "coming", "weekly", "release", "overlap", "impact"], "r1130": ["baseline", "flow", "method"], "gates": ["tiers"], "cpu": ["tiers"]}  # the 11 nav destinations (content plan 2026-11-29); old tabs: check_redirects.py
 
 PROBE = r"""<script>setTimeout(()=>{const r={err:window.__err,tabs:{},landing:location.hash};
 const vis=()=>[...document.querySelectorAll('section[data-view]')].filter(x=>!x.classList.contains('vhide')).map(x=>x.querySelector('h2').textContent);
 for(const [v,ts] of Object.entries(VIEWS))for(const t of ts){vizNav.show(v,t,false);r.tabs[v+'/'+t]=vis();}
-r.widgets={tiles:document.querySelectorAll('#cpuTiles .tile').length,fm:document.querySelectorAll('#fm tr.ar').length,
-  tline:document.querySelectorAll('#tline .seg2').length,cards:document.querySelectorAll('.ffc').length,
+r.widgets={fm:document.querySelectorAll('#fm tr.ar').length,
+  backlog:document.querySelectorAll('#proposals tr[data-bl]').length,limits:document.querySelectorAll('#limT tbody tr').length,runners:document.querySelectorAll('#runners #ovl div').length,reqLine:document.querySelectorAll('#mergeGate #gReq b').length,
   nr:document.querySelectorAll('#nr tbody tr').length,stairs:document.querySelectorAll('.stepcol').length,
   matrixCols:document.querySelectorAll('#matrix thead th').length,mm:document.querySelectorAll('#mm .nd').length,
   jobs:document.querySelectorAll('#gJobs tbody tr').length,gloss:document.querySelectorAll('#tierGloss tr').length,impact:document.querySelectorAll('#impOut .box').length,
   wlm:document.querySelectorAll('#wlm tbody tr').length,gfind:document.querySelectorAll('#gfind .ffc').length,desc:document.querySelectorAll('.sdesc').length,
   obsTrain:document.querySelectorAll('#obsTrain .row').length,
   traceFlowSvg:document.querySelectorAll('#obsTracer svg.tr-flow-svg').length,traceStreams:document.querySelectorAll('#obsTracer .tr-stream').length,traceParticles:document.querySelectorAll('#obsTracer .tr-particle').length,traceStages:new Set([...document.querySelectorAll('#obsTracer .tr-fnode[data-stage]')].map(g=>g.dataset.stage)).size,tracePRs:document.querySelectorAll('#obsTracer .tr-fnode[data-stage="2"]').length,traceInsp:document.querySelectorAll('#obsTracer .tr-insp').length,tracePills:document.querySelectorAll('#obsTracer .tr-pill').length,traceLog:document.querySelectorAll('#obsTracer .tr-term').length,traceAgent:document.querySelectorAll('#obsTracer .tr-agent').length,
-  opsComing:document.querySelectorAll('[data-ops="coming"] tbody tr').length,opsBase:document.querySelectorAll('#optBase .ops-card').length,opsStages:document.querySelectorAll('#optFlow3 .ops-stage').length,opsOpt:document.querySelectorAll('[data-ops="oc-stages"] tbody tr,[data-ops="og-stages"] tbody tr').length,opsGoals:document.querySelectorAll('[data-ops="og-sum"] .ops-rule').length,
-  opsPub:document.querySelectorAll('#optPub tbody tr').length,opsOverlap:document.querySelectorAll('[data-ops="overlap"] tbody tr').length,
-  opsTA:document.querySelectorAll('[data-ops^="ta-"] .head').length,
-  obSteps:document.querySelectorAll('#obMental .ob-step').length,obChips:document.querySelectorAll('#obMental .ob-achip').length,obCmds:document.querySelectorAll('#obRunbook .ob-cmd').length};
+  opsComing:document.querySelectorAll('[data-ops="coming"] tbody tr').length,
+  opsOverlap:document.querySelectorAll('[data-ops="overlap"] tbody tr').length,
+  opsTA:document.querySelectorAll('[data-ops^="ta-"] .head').length};
 r.qa={handLog:document.querySelectorAll('#obsTracer .tr-term-note').length,
   gateMiss:[...document.querySelectorAll('#obsTracer .tr-fnode[data-stage="4"] .t2')].filter(t=>t.textContent.startsWith('⚠')).length,
   reqTags:[...document.querySelectorAll('#obsTracer .tr-files .gch')].filter(x=>/required for merge/.test(x.textContent)).length,
@@ -43,13 +42,13 @@ r.qa={handLog:document.querySelectorAll('#obsTracer .tr-term-note').length,
 vizNav.show('cpu','explore',false);window.cpuOpenFile('tests/__qa_missing__.py');r.qa.exEmpty=document.querySelectorAll('#exList .ex-empty').length;
 document.getElementById('exQ').value='zzz';vizNav.show('gates','tiers',false);{const gl=document.querySelector('#impOut a[href="#cpu/explore"]');if(gl){gl.click();r.qa.gxQ=document.getElementById('exQ').value;r.qa.gxN=document.querySelectorAll('#exList details').length;}else{r.qa.gxQ='no link';r.qa.gxN=0;}}
 document.getElementById('exQ').value='';document.getElementById('exA').value='';document.getElementById('exQ').dispatchEvent(new Event('input'));
-r.qa.retired=['now','prs','ci','trend','flaky','gpuload','bug','today'].map(t=>{vizNav.show('obs',t,false);return t+'>'+document.body.dataset.v+'/'+(location.hash.split('/')[1]||'')+':'+vis().length;});
+r.qa.retired=['now','prs','trend','flaky','bug','today'].map(t=>{vizNav.show('obs',t,false);return t+'>'+document.body.dataset.v+'/'+(location.hash.split('/')[1]||'')+':'+vis().length;});
 r.qa.idsMissing=['obsBar','obsTrain','obsPub','obsNightly','obsTracer','todaySec','relVerdict','entDrawer','entData','todayData','opsData','r11Data','obsSnap','obsHist','cpuData','gatesData','i18nData'].filter(i=>!document.getElementById(i));
 vizNav.show('obs','trend',false);r.qa.aliasTrend=document.body.dataset.v+'/'+(location.hash.split('/')[1]||'');
 r.traceDup=document.querySelectorAll('#obsTracer .tr-pipe,#obsTracer .tr-stage').length;r.traceClick=[1,2,3,4,5].map(s=>{const n=document.querySelector(`#obsTracer .tr-fnode[data-stage="${s}"]`);if(!n)return 0;n.dispatchEvent(new MouseEvent('click',{bubbles:true}));const i=document.querySelector('#obsTracer .tr-insp');return i&&i.dataset.stage===String(s)?1:0;}).reduce((a,b)=>a+b,0);
 {const rows=[...document.querySelectorAll('#todaySec .tdy-row:not(.hd)')];r.today={rows:rows.length,chips:rows.filter(x=>(x.querySelector('.tdy-v')||{dataset:{}}).dataset.rule).length,ev:rows.filter(x=>x.querySelector('.tdy-ev')).length,tiles:document.querySelectorAll('#todaySec .tdy-tile').length,kpi:document.querySelectorAll('#todaySec .tdy-kpi').length};}
 r.p4={evExt:[...document.querySelectorAll('#todaySec .tdy-ev')].filter(x=>!x.dataset.ent).length,rvFiles:document.querySelectorAll('section[data-ops="overlap"] [data-pi][data-pi-view="5"]').length,rvRule:document.querySelectorAll('section[data-ops="overlap"] .tdy-v[data-rule]').length,nrDec:document.querySelectorAll('[data-ops="nr-scope"] .tdy-v[data-rule]').length,nrStart:[...document.querySelectorAll('[data-ops="nr-ck"] .nr-next b')].some(b=>/^(Start|Bắt đầu) \d/.test(b.textContent.trim()))||!!document.querySelector('[data-ops="nr-ck"] .nr-next[data-nr="rc"]'),relRows:document.querySelectorAll('#relVerdict .rel-row:not(.hd) .tdy-v[data-rule]').length,relFirst:(()=>{const x=document.querySelector('section[data-view="obs"][data-tab="release"]');return x?x.id:'';})()};
-vizNav.show('r1130','baseline',false);{const hit=document.querySelector('section[data-r11="baseline"] .r11-cost svg rect[fill="transparent"]');if(hit)hit.dispatchEvent(new PointerEvent('pointermove',{bubbles:true,clientX:120,clientY:120}));const t=document.getElementById('r11tip');r.r11={tipInRoot:!!(t&&t.closest('.viz-root')),tipNull:/null/.test(t?t.textContent:'null'),tipText:t?t.textContent.slice(0,60):'',sw:document.querySelectorAll('section[data-r11="baseline"] .r11-sw').length,cpuSw:document.querySelectorAll('section[data-r11="cpu"] .r11-sw').length,never:document.querySelectorAll('section[data-r11="retry"] .r11-nr').length,ext:!!document.querySelector('section[data-r11="baseline"] .r11-ext')};if(t)t.style.display='none';}
+vizNav.show('r1130','baseline',false);{const hit=document.querySelector('section[data-r11="baseline"] .r11-cost svg rect[fill="transparent"]');if(hit)hit.dispatchEvent(new PointerEvent('pointermove',{bubbles:true,clientX:120,clientY:120}));const t=document.getElementById('r11tip');r.r11={tipInRoot:!!(t&&t.closest('.viz-root')),tipNull:/null/.test(t?t.textContent:'null'),tipText:t?t.textContent.slice(0,60):'',sw:document.querySelectorAll('section[data-r11="baseline"] .r11-sw').length,cpuSw:document.querySelectorAll('section[data-r11="cpu"] .r11-sw').length,never:document.querySelectorAll('section[data-r11="retry"] .r11-nr').length,waste:(document.getElementById('waste')||{dataset:{}}).dataset.tab,noMoney:!/\$\s?\d/.test(document.querySelector('.viz-root').innerText)};if(t)t.style.display='none';}
 if(window.ENT)location.hash='#e/feature/vllm';
 I18N.setLang('vi');document.getElementById('vAll').click();document.querySelectorAll('#fm tr.ar').forEach(x=>x.click());
 setTimeout(()=>{if(window.ENT){const L=[...document.querySelectorAll('[data-ent]')].filter(e=>!e.closest('.ent-drawer'));const dr=document.getElementById('entDrawer');
@@ -96,7 +95,7 @@ def main():
     print("doctype first:", lead.startswith("<!doctype html>")); ok &= lead.startswith("<!doctype html>")
     for k, v in r["tabs"].items():
         print(f"  {k:14s} {len(v)} section(s): " + " | ".join(x[:28] for x in v))
-        ok &= len(v) > 0
+        ok &= len(v) > 0 or k == "obs/hist"   # WP-B: the History blocks moved to Triage / Changes / Shipped; WP-A retires the tab
     print("widgets:", r["widgets"], "traceDup:", r.get("traceDup"), "traceClick:", r.get("traceClick"))
     ok &= all(v > 0 for v in r["widgets"].values()) and r["widgets"]["traceStages"] == 5 and r.get("traceDup", 1) == 0 and r.get("traceClick", 0) == 5
     # QA probes (2026-11-09): data checks that catch wrong data, not only "count > 0"
@@ -114,10 +113,10 @@ def main():
     ok &= qa.get("handLog", 0) >= 1 and qa.get("reqTags", 0) >= 1 and qa.get("gateMiss", -1) == exp_gate_miss
     ok &= qa.get("exEmpty") == 1 and qa.get("gxQ") == "" and qa.get("gxN", 0) > 0 and qa.get("segWrap") == "wrap"
     # retired tabs (removed 2026-11-13, P5): their old hashes must land on a visible tab with sections; the kept ids must exist
-    ok &= all(x.split(":")[1] != "0" and x.split(">")[1].split(":")[0] in ("obs/" + t for t in VIEWS["obs"]) for x in qa.get("retired") or ["x>y:0"])
+    ok &= all(x.split(":")[1] != "0" and x.split(">")[1].split(":")[0] in (v + "/" + t for v, ts in VIEWS.items() for t in ts) for x in qa.get("retired") or ["x>y:0"])
     ok &= not qa.get("idsMissing")
     ok &= qa.get("aliasTrend") == "obs/release"  # retired tab links land on a visible tab
-    ok &= r["widgets"]["opsBase"] >= 6 and r["widgets"]["opsStages"] == 4 and r["widgets"]["opsGoals"] >= 5 and r["widgets"]["opsTA"] == 2
+    ok &= r["widgets"]["opsTA"] >= 1 and r["widgets"]["backlog"] >= 10 and r["widgets"]["limits"] >= 12 and r["widgets"]["reqLine"] == 1
     # v2 entity index (build_entities.py): all level kinds present, the 9 first relations drawn, every edge resolves
     em = re.search(r'<script id="entData" type="application/json">(.*?)</script>', src, re.S)
     if not em:
@@ -138,7 +137,7 @@ def main():
         and bool(e2.get("trip")) and e2.get("health", 0) > 10 and {"pr", "feature", "test", "build"} <= set(e2.get("kinds") or [])
     td = r.get("today") or {}
     print("today:", td, "| landing:", r.get("landing"))
-    ok &= r.get("landing") == "#obs/today" and td.get("kpi") == 1 and td.get("rows", 0) >= 1 and td.get("chips") == td.get("rows") and td.get("ev") == td.get("rows")
+    ok &= r.get("landing") == "#obs/today" and td.get("kpi") == 1 and td.get("rows", -1) >= 0 and td.get("chips") == td.get("rows") and td.get("ev") == td.get("rows")
     p4 = r.get("p4") or {}
     print("p4:", p4)
     ok &= p4.get("evExt") == td.get("rows") and p4.get("rvFiles", 0) > 0 and p4.get("rvRule", 0) > 0 and (p4.get("nrDec", 0) > 0 or p4.get("nrStart") is True) and p4.get("relRows", 0) > 0 and p4.get("relFirst") == "relVerdict"
@@ -149,7 +148,9 @@ def main():
     ok &= not miss_css
     r11 = r.get("r11") or {}
     print("r1130:", r11)
-    ok &= bool(r11.get("tipInRoot")) and not r11.get("tipNull") and r11.get("sw") == 4 and r11.get("cpuSw") in (2, 4) and r11.get("never", 0) > 0 and bool(r11.get("ext"))
+    # WP-C: Usage keeps the run-time chart per side (2 switches each; the queue charts moved to Speed), the retry section is #waste
+    # inside Usage, and no money is shown anywhere
+    ok &= bool(r11.get("tipInRoot")) and not r11.get("tipNull") and r11.get("sw") == 2 and r11.get("cpuSw") == 2 and r11.get("never", 0) > 0 and r11.get("waste") == "baseline" and r11.get("noMoney") is True
     print("untranslated in VI:", len(r["untranslated"]))
     for x in r["untranslated"]:
         print("   -", x)

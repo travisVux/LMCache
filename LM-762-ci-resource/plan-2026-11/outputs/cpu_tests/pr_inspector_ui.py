@@ -244,7 +244,7 @@ JS = r"""
   // ---------------------------------------------------------------- the 5 views: findings (evidence or unknown), checklist, gates
   // Impact tab: what the PR changes, grouped by code area (the findings of the old view 1)
   function changedItems(M){const I=[];
-    if(!M.files.length) I.push(item(T('Changed files and functions','File và hàm thay đổi')+': '+unk(M.p&&M.p.st==='open'?T('this open PR is not among the 100 patches in overlap_patches.json','PR mở này không nằm trong 100 patch của overlap_patches.json'):T('no diff in local data (merge commit not in the local clone)','không có diff trong dữ liệu local (merge commit không có trong clone local)'))));
+    if(!M.files.length) I.push(item(T('Changed files and functions','File và hàm thay đổi')+': '+unk(M.p&&M.p.st==='open'?T("file list not loaded for this PR (outside today's sample of 100 open PRs)",'chưa nạp danh sách file của PR này (nằm ngoài mẫu 100 PR đang mở hôm nay)'):T('no diff in local data (merge commit not in the local clone)','không có diff trong dữ liệu local (merge commit không có trong clone local)'))));
     else{const by={};M.files.forEach(f=>{const a=/^tests\//.test(f[0])?'tests':(f[6]&&D.areas[f[6]]?f[6]:(/^docs\/|\.md$/.test(f[0])?'docs':'other'));(by[a]=by[a]||[]).push(f);});
       const order=[...M.areas.filter(a=>by[a]),...Object.keys(by).filter(a=>!M.areas.includes(a))];
       order.forEach(a=>{const A=D.areas[a],fs=by[a];
@@ -270,7 +270,7 @@ JS = r"""
   // Risk lens 1 (feature internal): the contract of every edited function / class; the files themselves are on Impact
   function v1(M){const I=[],C=[],GS=baseGates(M),te=testsOf(M);
     const fns=[...new Set(M.codeF.flatMap(f=>f[4]))],cls=[...new Set(M.codeF.flatMap(f=>f[5]))];
-    if(!M.files.length) I.push(item(T('Edited functions and classes','Hàm và lớp bị sửa')+': '+unk(M.p&&M.p.st==='open'?T('this open PR is not among the 100 patches in overlap_patches.json','PR mở này không nằm trong 100 patch của overlap_patches.json'):T('no diff in local data (merge commit not in the local clone)','không có diff trong dữ liệu local (merge commit không có trong clone local)'))));
+    if(!M.files.length) I.push(item(T('Edited functions and classes','Hàm và lớp bị sửa')+': '+unk(M.p&&M.p.st==='open'?T("file list not loaded for this PR (outside today's sample of 100 open PRs)",'chưa nạp danh sách file của PR này (nằm ngoài mẫu 100 PR đang mở hôm nay)'):T('no diff in local data (merge commit not in the local clone)','không có diff trong dữ liệu local (merge commit không có trong clone local)'))));
     else if(!fns.length&&!cls.length) I.push(item(M.codeF.length?T('No named function or class is edited (module-level or config lines only).','Không sửa hàm hay lớp có tên (chỉ dòng cấp module hoặc config).'):T('No code outside tests and docs changed.','Không đổi code ngoài test và tài liệu.'),`<button type="button" class="pi-btn" data-pi-tab="impact">${T('Changed code','Code thay đổi')} →</button>`));
     else I.push(item(T(`Edited code whose contract must hold: ${fns.length} function(s), ${cls.length} class(es) in ${M.areas.length||1} code area(s)`,`Code bị sửa phải giữ hợp đồng: ${fns.length} hàm, ${cls.length} lớp trong ${M.areas.length||1} code area`),
       fns.slice(0,10).map(code).join(' ')+(cls.length?' · '+T('classes','lớp')+': '+cls.slice(0,6).map(code).join(' '):'')+` <button type="button" class="pi-btn" data-pi-tab="impact">${T('Changed code','Code thay đổi')} →</button>`,M.areas.includes(focus)?'focus':''));
@@ -363,6 +363,11 @@ JS = r"""
     return {I,C,G:GS};}
 
   function v5(M){const I=[],C=[],GS=[];const p=M.p||{},c24=p.c24||[],oc=p.oc||[];
+    // round 3 (decision 5): the clash first: the function both PRs edit, both diffs, and who rebases. The data has the function
+    // name (overlap check), not the hunks, so the hunks are one click away on each diff.
+    c24.filter(c=>/p[01]/.test(c.lv||'')).forEach(c=>{const m=String((c.same||[''])[0]).match(/:\s*([^\s:]+):([\w.]+)\(\)/);
+      I.push(item(`<b>${T('Clashing function','Hàm xung đột')}:</b> ${m?code(m[2]+'()')+' '+T('in','trong')+' '+code(short(m[1])):esc(L(c.same||['','']))} · ${T('also edited by','cũng bị sửa bởi')} ${prA(c.m)}`,
+        `${ext(`${GH}/pull/${M.n}/files`,T('Diff of this PR','Diff của PR này')+' ↗')} · ${ext(`${GH}/pull/${c.m}/files`,T(`Diff of #${c.m}`,`Diff của #${c.m}`)+' ↗')} · <b>${T('Rebase','Rebase')}: @${esc(p.au||'?')}</b>`,'focus'));});
     c24.forEach(c=>I.push(item(`<span class="pi-g ${/p[0-2]/.test(c.lv||'')?'risk':'cond'}" title="${esc(L(LV[c.lv]||[c.lv||'','']))}">${esc(c.lv||'')}</span> ${prA(c.m)} ${raw(c.t||'')} <div class="pi-why obsraw">${esc(L(c.same))}</div>`,
       c.sh.slice(0,6).map(f=>`${code(short(f))} ${ext(`${GH}/pull/${M.n}/files`,T('this PR','PR này')+' ↗')} · ${ext(`${GH}/pull/${c.m}/files`,'#'+c.m+' ↗')}`).join('<br>'))));
     const ovH=(Date.now()-Date.parse(String(D.ov_at||'').replace(' ','T')+(/(Z|[+-]\d\d:?\d\d)$/.test(D.ov_at||'')?'':'Z')))/36e5;
@@ -452,14 +457,17 @@ JS = r"""
   // default tab: Validation when a required check fails now or the PR sits in a dev regression range, else Impact
   const regsOf=M=>D.reg.map((r,i)=>[r,i]).filter(([r])=>r.prs.includes(+M.n));
   const defTab=M=>reqCount(M).fail||regsOf(M).length?'validation':'impact';
+  // round 3 (decision 5): the Risk tab opens on the lens that caused the flag: a p0 / p1 overlap (same function) -> Semantic conflict;
+  // else the lens with the most to check; else lens 1
+  const defView=M=>{const p=(M&&M.p)||{};if((p.c24||[]).some(c=>/p[01]/.test(c.lv||'')))return 5;
+    try{const n=VFN.map((f,i)=>lensCount(f(M),i));const mx=Math.max(...n);return mx>0?n.indexOf(mx)+1:1;}catch(e){return 1;}};
   function setHash(){if(!cur)return;let h=null;
     if(cur.startsWith('pr:')){const M=model(cur.slice(3));h='#e/pr/'+cur.slice(3)+(tab==='risk'?'/v'+view:tab===defTab(M)?'':'/'+tab);}
     else if(cur.startsWith('doc:'))h='#e/doc/'+cur.slice(4);
     if(h&&location.hash!==h)history.replaceState(null,'',h);}
   const xBtn=()=>`<button type="button" class="rd-btn ghost icon pi-x" data-pi-close aria-label="${T('Close','Đóng')}" title="${T('Close (Esc)','Đóng (Esc)')}">${IC.close}</button>`;
   function impactHtml(M){
-    return `<div class="pi-maphd"><span class="label-caps">${T('Impact map','Bản đồ tác động')}</span><span data-pi-slot="anim"></span>`+
-      (window.openPrMap?`<button type="button" class="rd-btn sm ghost" data-pi-map="${esc(M.n)}" title="${T('The previous PR map overlay, kept for one more release','Lớp phủ PR map cũ, giữ thêm một bản phát hành')}">${T('Classic PR map','PR map cổ điển')} ${IC.ext}</button>`:'')+`</div>`+
+    return `<div class="pi-maphd"><span class="label-caps">${T('Impact map','Bản đồ tác động')}</span><span data-pi-slot="anim"></span></div>`+
       flowHtml(M)+`<h4>${T('Changed code','Code thay đổi')}</h4><ol class="pi-items">${changedItems(M).join('')}</ol><div data-pi-slot="seq"></div>`;}
   function validationHtml(M,R){const rc=reqCount(M),hot=rc.fail||regsOf(M).length>0;
     const fail=`<section class="pi-sec${hot?' pi-failtop':''}" data-pi-sec="failures"><h4>${T('Failures → cause','Lỗi → nguyên nhân')}${hot?` <span class="rd-chip fail">${IC.x}${rc.fail?T('a required check failed','một check bắt buộc thất bại'):T('in a dev regression range','trong khoảng regression dev')}</span>`:''}</h4><ol class="pi-items">${failItems(M).join('')}</ol></section>`;
@@ -484,7 +492,11 @@ JS = r"""
       const ttl=p.t?raw(p.t):`<span class="pi-why">${M.p?T('title not in snapshot','không có tiêu đề trong snapshot'):T('not in the local index','không có trong index local')}</span>`;
       const noSt=M.p?`<span class="rd-chip unk pi-st closed" title="${T('the PR is in the local index, but no state was recorded','PR có trong index local nhưng không ghi trạng thái')}">${T('state missing','thiếu trạng thái')}</span>`:`<span class="rd-chip unk pi-st closed">${T('absent from the index','không có trong index')}</span>`;
       const stW={open:T('open','mở'),draft:T('draft','nháp'),merged:T('merged','đã merge'),closed:T('closed','đã đóng')};
-      const cnt={impact:'',validation:rc.known?`<span class="n${rc.fail?' fail':rc.n<rc.N?' attn':''}">${rc.n}/${rc.N}</span>`:'',risk:`<span class="n${rk?' attn':''}">${rk}</span>`,spec:`<span class="n">${sc.n}${sc.props?' · '+sc.props+' ⚑':''}</span>`};
+      // round 3 (decision 6): each score says what it adds up
+      const rkParts=R.map((r,i)=>[lensCount(r,i),VIEWS[i]]).filter(x=>x[0]),nDoc=1+M.areas.length;
+      const rkTip=rk?`${rk} = `+rkParts.map(x=>`${x[0]} ${String(L(x[1])).toLowerCase()}`).join(' + ')+T(' (things to check per risk lens)',' (điểm cần xem theo từng góc nhìn rủi ro)'):T('No risk lens has anything to check','Không góc nhìn rủi ro nào có điểm cần xem');
+      const scTip=T(`${sc.n} of ${nDoc} docs exist (PR brief + ${M.areas.length} area guide${M.areas.length===1?'':'s'})`,`có ${sc.n} / ${nDoc} tài liệu (tóm tắt PR + ${M.areas.length} hướng dẫn area)`)+(sc.props?T(` · ${sc.props} update proposal${sc.props===1?'':'s'} (⚑)`,` · ${sc.props} đề xuất cập nhật (⚑)`):'');
+      const cnt={impact:'',validation:rc.known?`<span class="n${rc.fail?' fail':rc.n<rc.N?' attn':''}" title="${esc(T(`${rc.n} of ${rc.N} required checks passed on the head commit`,`${rc.n} / ${rc.N} check bắt buộc đạt trên commit head`))}">${rc.n}/${rc.N}</span>`:'',risk:`<span class="n${rk?' attn':''}" title="${esc(rkTip)}">${rk}</span>`,spec:`<span class="n" title="${esc(scTip)}">${sc.n}${sc.props?' · '+sc.props+' ⚑':''}</span>`};
       h=`<div class="pi-hd"><div class="pi-row"><h3 id="piTitle">#${esc(n)} ${ttl}</h3>${xBtn()}</div>`+
         `<div class="pi-meta">${p.st?((p.st==='open'||p.st==='draft')&&(p.rel||[]).length?`<span class="rd-chip pi-st merged" title="${T('a release contains it','một release chứa nó')}">${stW.merged}</span><span class="pi-why">${T(`in ${p.rel.join(', ')}; the PR snapshot of ${(D.snap_at||'?').slice(0,10)} still said ${p.st}`,`có trong ${p.rel.join(', ')}; snapshot PR ngày ${(D.snap_at||'?').slice(0,10)} vẫn ghi ${p.st}`)}</span>`:`<span class="rd-chip pi-st ${esc(p.st)}" title="${T('state in the PR snapshot','trạng thái trong snapshot PR')}">${esc(stW[p.st]||p.st)}</span><span>${T('as of','tính đến')} ${esc((D.snap_at||'?').slice(0,10))}</span>`):noSt}${p.au?`<span class="obsraw">${esc(p.au)}</span>`:''}${p.sha?`<span>${code(p.sha)}</span>`:''}${(p.rel||[]).length?`<span>${T('shipped in','phát hành trong')} ${p.rel.map(r=>entA('release:'+r,raw(r))).join(' ')}</span>`:''}${(p.lab||[]).length?`<span class="obsraw" title="${T('labels','nhãn')}">${esc(p.lab.join(', '))}</span>`:''}${p.rv?`<span class="pi-why" title="${esc(p.rv.sub)}" data-q="${esc(p.rv.sub)}">${T('queue','hàng đợi')}: ${esc(L(QW[p.rv.sub]||[p.rv.sub,p.rv.sub]))}</span>`:''}</div>`+
         `<div class="pi-stand" data-pi-slot="standing"></div>`+
@@ -503,8 +515,8 @@ JS = r"""
     const b=dr.querySelector('#piBody');if(b&&!(o&&o.keep))b.scrollTop=0;setHash();
     if(t==='impact')dispatchEvent(new Event('resize'));   // the map links are measured; a hidden panel has no size
     dispatchEvent(new CustomEvent('pitab',{detail:{key:cur,tab:t,view}}));return true;}
-  function srcHtml(M){const s=M&&M.p?({patch:T('patch of the open PR (overlap_patches.json)','patch của PR mở (overlap_patches.json)'),git:T('merge commit diff from the local clone','diff của merge commit từ clone local')}[M.p.src]||T('no file list','không có danh sách file')):'';
-    return `<div class="pi-src">${T('Local data only','Chỉ dữ liệu local')}: ${T('built','dựng lúc')} ${esc(D.made)} UTC · ${T('entities','entities')} ${esc(D.snap_at||'?')} · ${T('patches','patch')} ${esc((D.patches_at||'?').slice(0,16))} · ${T('clone','clone')} ${code((D.head||'?').slice(0,8))}${s?' · '+T('files from','file lấy từ')+' '+s:''}. ${T('F map is a draft (next_release.py AREA_F).','Map F là bản nháp (next_release.py AREA_F).')}</div>`;}
+  function srcHtml(M){const s=M&&M.p?({patch:T('files from the PR patch','file lấy từ patch của PR'),git:T('files from the merge commit','file lấy từ merge commit')}[M.p.src]||T('file list not loaded','chưa nạp danh sách file')):'';
+    return `<div class="pi-src" data-pi="source">${T('Source','Nguồn')}: ${s?s+' · ':''}${T('PR snapshot','snapshot PR')} ${esc(String(D.snap_at||'?').slice(0,16))} UTC · ${T('built','dựng lúc')} ${esc(D.made)} UTC</div>`;}
 
   // ---------------------------------------------------------------- open / close / events
   const WS=window.WSTACK||(window.WSTACK=(function(){const S=[];const z=()=>S.forEach((x,i)=>{x.el.style.zIndex=String(80+i);});const drop=el=>{const i=S.findIndex(x=>x.el===el);if(i>=0)S.splice(i,1);};const live=()=>{for(let i=S.length-1;i>=0;i--){if(S[i].el.isConnected&&S[i].on())return S[i];S.splice(i,1);}return null;};addEventListener('keydown',e=>{if(e.key!=='Escape'||e.defaultPrevented)return;const t=e.target;if(t&&t.closest&&t.closest('input,textarea,select'))return;const top=live();if(!top)return;e.preventDefault();e.stopImmediatePropagation();top.close();},true);return{push(el,close,on){drop(el);S.push({el,close,on:on||(()=>el.classList.contains('on'))});el.inert=false;z();},pop(el){drop(el);el.style.zIndex='';z();},top(){const t=live();return t&&t.el;},has(el){return S.some(x=>x.el===el);}};})());
@@ -517,7 +529,7 @@ JS = r"""
     if(/^pr:\d+$/.test(k)){}else if(/^bug:/.test(k)){if(!D.bugs[k.slice(4)])return false;}else if(/^reg:\d+$/.test(k)){if(!D.reg[+k.slice(4)])return false;}
     else if(/^doc:/.test(k)){if(!window.PIKB||!PIKB.docs[k.slice(4)])return false;}else return false;
     if(!dr.classList.contains('on'))opener=document.activeElement;
-    cur=k;view=o.view&&o.view>=1&&o.view<=5?+o.view:1;focus=o.focus||null;
+    cur=k;view=o.view&&o.view>=1&&o.view<=5?+o.view:(k.startsWith('pr:')?defView(model(k.slice(3))):1);focus=o.focus||null;
     if(k.startsWith('pr:')){tab=TABALIAS[o.tab]||(o.dir==='back'?'validation':o.docs?'spec':o.view?'risk':focus?'impact':defTab(model(k.slice(3))));dir=tab==='validation'?'back':'fwd';}
     else dir='back';
     render();dr.classList.add('on');dr.setAttribute('aria-hidden','false');WS.push(dr,close);

@@ -16,7 +16,7 @@
     alert:SV('<path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3"/><path d="M12 9v4"/><path d="M12 17h.01"/>'),minus:SV('<path d="M5 12h14"/>'),
     arrow:SV('<path d="M5 12h14"/><path d="m12 5 7 7-7 7"/>'),inbox:SV('<path d="M22 12h-6l-2 3h-4l-2-3H2"/><path d="M5.45 5.11 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11z"/>')};
   const rchip=(k,txt)=>`<span class="rd-chip ${k}">${{pass:IC.check,fail:IC.x,attn:IC.alert,stale:IC.clock,unk:IC.help,run:IC.clock,done:IC.check}[k]||''}${esc(txt)}</span>`;
-  if(!N||N.error){const s=sec('nr-ck');if(s)s.innerHTML=head('3A','Release plan','Kế hoạch release')+`<div class="ops-empty">${esc(N?N.error:T('No data: run build_ops_tabs.py with the local clone and the ROADMAP of the next release.','Chưa có dữ liệu: chạy build_ops_tabs.py với clone local và ROADMAP của release tới.'))}</div>`;
+  if(!N||N.error){const s=sec('nr-ck');if(s)s.innerHTML=head('3A','Release plan','Kế hoạch release')+`<div class="ops-empty">${esc(N?N.error:T('No data: run build_ops_tabs.py with the local clone and the ROADMAP of the next release.','Chưa có dữ liệu: chạy build_ops_tabs.py với clone local và ROADMAP của bản phát hành tiếp theo.'))}</div>`;
     ['nr-ev','nr-scope','nr-cp','nr-fm','nr-cut'].forEach(k=>{const x=sec(k);if(x)x.remove();});return;}
   const J=id=>{try{return JSON.parse(document.getElementById(id).textContent);}catch(e){return null;}};
   const CPU=J('cpuData')||{areas:[]}, GD=J('gatesData')||{tiers:[],classes:[],tier_workloads:{},area_class:{}};
@@ -91,7 +91,7 @@
 
   /* ================= 3A · cockpit ================= */
   const PREP=N.prep||[], PH=[[0,'Daily check','Kiểm tra hằng ngày','daily_release_check.sh'],[1,'Prepare','Chuẩn bị',['decisions, blockers, scope','quyết định, blocker, scope']],[2,'Cut rc1','Cắt rc1','gh release create'],
-    [3,'Verify rc','Kiểm tra rc','rc gates G1–G8'],[4,'Go / No-Go','Go / No-Go',['T-1, 13-item checklist','T-1, checklist 13 mục']],[5,'Ship stable','Phát hành stable','T'],[6,'Watch','Theo dõi','T+1 → T+7']];
+    [3,'Verify rc','Kiểm tra rc','rc gates G1–G8'],[4,'Decide GO / NO-GO','Quyết định GO / NO-GO',['T-1, 13-item checklist','T-1, checklist 13 mục']],[5,'Ship stable','Phát hành stable','T'],[6,'Watch','Theo dõi','T+1 → T+7']];
   function p1Items(){const it=[],prep=N.prep_rel||'RELEASE_PREP.md',rmp=N.roadmap.rel||'ROADMAP.md';
     PREP.filter(r=>r.id[0]==='D').forEach(r=>{const done=/^(decided|done|xong|đã)/i.test(r.cols[3]||'');
       it.push({g:T('Release owner decisions','Quyết định của Người phụ trách release'),lvl:done?'ok':'bad',id:r.id,raw:1,title:r.cols[0],owner:T('Release owner','Người phụ trách release'),
@@ -108,18 +108,20 @@
     if(rw.length)it.push({g:G3,lvl:'warn',id:`${rw.length} PR`,title:T('Other PRs that ship on the hot path / build','PR đi kèm khác trên hot path / build'),owner:T('Release owner','Người phụ trách release'),
       body:T('Add to the notes or mark internal: ','Ghi vào release note hoặc đánh dấu nội bộ: ')+rw.map(p=>`<a href="${GH(p.num)}" target="_blank" rel="noopener">#${p.num}</a>`).join(' '),ev:evb('nr-cut','Cut point','Điểm cắt'),rec:`<code>${esc(rmp)}</code>`});
     PREP.filter(r=>r.id[0]==='C').forEach(r=>{const done=/^(merged|done|fixed|xong|đã)/i.test(r.cols[2]||'');
-      it.push({g:T('Carry-over blockers from the last release (merge before the cut)','Blocker mang từ bản trước (merge trước khi cắt)'),lvl:done?'ok':'warn',id:r.id,raw:1,title:r.cols[0],owner:'Release Signal',
+      it.push({g:T('Carry-over blockers from the last release (merge before the cut)','Blocker mang từ bản trước (merge trước khi cắt)'),lvl:done?'ok':'warn',id:r.id,raw:1,title:r.cols[0],owner:T('Owner: Release Signal','Phụ trách: Release Signal'),
         body:`<b>${T('Fix','Sửa')}:</b> <span class="obsraw">${esc(r.cols[1]||'')}</span><br><b>${T('Now','Hiện tại')}:</b> <span class="obsraw">${esc(r.cols[2]||'')}</span>`,ev:'',rec:T("PR with label <code>full</code>, CI green","PR có nhãn <code>full</code>, CI xanh")});});
     return it;}
   function p3Items(){const t=fTouch(N.items.flatMap(i=>i.prs).map(n=>PR[n]).filter(Boolean)),nd=[];
     (CP?CP.journeys:[]).forEach(j=>CP.node_f[j.id].forEach((nf,i)=>{const fs=nf.filter(f=>t[f]);if(fs.length)nd.push(`${j.id}:${j.steps[i]} (${fs.join(' ')})`);}));
     return[{lvl:'none',id:'G1',title:T('Versions and all 3 packages present','Version và đủ 3 package'),owner:'Release Signal',body:'verify_release_versions.py',ev:'',rec:'Runbook Phase 3'},
-      {lvl:'none',id:'G3–G5',title:T('Images build and smoke on both arches; native code loads; Python 3.10 / 3.12 / 3.14','Image build và smoke trên 2 arch; load native code; Python 3.10 / 3.12 / 3.14'),owner:'Release Signal',body:T('Needs pinned release images and a smoke test that loads native code (release prep C1, C4)','Cần pin image release và smoke test có load native code (release prep C1, C4)'),ev:'',rec:'Runbook Phase 3'},
-      {lvl:'bad',id:'G6',title:T('GPU CI green on the rc commit with the FULL k3-multiprocess-test (no skip label)','GPU CI xanh trên commit rc, chạy ĐỦ k3-multiprocess-test (không nhãn skip)'),owner:'Release Signal',
-        body:T(`dev has not run the MP workloads since 2026-10-28 (only the scheduled engine-nightly check; checked on Buildkite 2026-11-12), so this is the only integration proof. Critical nodes the scope changes: ${esc(nd.join(' · '))}`,`dev không chạy MP workload từ 2026-10-28 (chỉ còn build định kỳ verify engine nightly; kiểm trên Buildkite 2026-11-12), nên đây là bằng chứng tích hợp duy nhất. Node critical mà scope đổi: ${esc(nd.join(' · '))}`),
+      // round 3 (decision 4): G2 has no check in the data this page reads; the row says so instead of skipping the number
+      {lvl:'undef',id:'G2',title:T('No check defined for G2','Chưa định nghĩa check cho G2'),owner:'',body:T('The runbook names G2 but this page has no check for it. Add it to next_release.js (p3Items) when the runbook says what G2 verifies.','Runbook có G2 nhưng trang này chưa có check cho nó. Thêm vào next_release.js (p3Items) khi runbook nêu G2 kiểm gì.'),ev:'',rec:'Runbook Phase 3'},
+      {lvl:'none',id:'G3–G5',n:3,title:T('Images build and smoke on both arches; native code loads; Python 3.10 / 3.12 / 3.14','Build image và chạy smoke test trên cả 2 kiến trúc; native code load được; Python 3.10 / 3.12 / 3.14'),owner:'Release Signal',body:T('Needs pinned release images and a smoke test that loads native code (release prep C1, C4)','Cần pin image release và smoke test có load native code (release prep C1, C4)'),ev:'',rec:'Runbook Phase 3'},
+      {lvl:'bad',id:'G6',since:'2026-10-28',title:T('GPU CI green on the rc commit with the FULL k3-multiprocess-test (no skip label)','GPU CI xanh trên commit rc, chạy ĐỦ k3-multiprocess-test (không nhãn skip)'),owner:'Release Signal',
+        body:T(`dev has not run the MP workloads since 2026-10-28 (only the scheduled engine-nightly check; checked on Buildkite 2026-11-12), so this is the only integration proof.${nd.length?' Critical nodes the scope changes: '+esc(nd.join(' · ')):''}`,`dev không chạy MP workload từ 2026-10-28 (chỉ còn build định kỳ verify engine nightly; kiểm trên Buildkite 2026-11-12), nên đây là bằng chứng tích hợp duy nhất.${nd.length?' Node critical mà scope đổi: '+esc(nd.join(' · ')):''}`),
         ev:evb('nr-cp','Critical path','Critical path')+evb('nr-fm','Tests per feature','Test theo feature'),rec:T('Buildkite link in the tracker issue','Link Buildkite vào tracker issue')},
-      {lvl:'none',id:'G7',title:T('Controllers RC green','Controllers RC xanh'),owner:'Release Signal',body:'Coordinator / Kafka (F09)',ev:'',rec:'Runbook Phase 3'},
-      {lvl:'none',id:'G8',title:T('XPU wheel imports in a clean env','XPU wheel import trong môi trường sạch'),owner:'Intel contact',body:T('XPU wheel change #6281 (release prep C6)','Thay đổi XPU wheel #6281 (release prep C6)'),ev:'',rec:'Runbook Phase 3'}];}
+      {lvl:'none',id:'G7',title:T('Controllers RC green','Controllers RC xanh'),owner:'Release Signal',body:T('Coordinator / Kafka (feature F09)','Coordinator / Kafka (feature F09)'),ev:'',rec:'Runbook Phase 3'},
+      {lvl:'none',id:'G8',title:T('XPU wheel imports in a clean env','XPU wheel import trong môi trường sạch'),owner:T('Intel contact','đầu mối Intel'),body:T('XPU wheel change #6281 (release prep item C6)','Thay đổi XPU wheel #6281 (mục C6 của release prep)'),ev:'',rec:'Runbook Phase 3'}];}
   // expert review 2026-11-25 (R1): when the line of the prep doc already has a final tag (ops.db, deskData), the
   // cockpit is in Phase 6 · Watch and never offers to cut an rc of a shipped version.
   function shipped(){let L=((N.roadmap.rel||'').match(/release-([\d.]+)/)||[])[1];
@@ -135,7 +137,7 @@
   function shipStat(SH,open){const O=SH.O||{},gaps=(O.blockers||[]).filter(b=>(b.kind==='artifact'||b.kind==='publish')&&b.gating!==false&&String(b.title||'').startsWith(SH.tag));
     // v2: the stepper shows state by glyph + text (tone colours the text only for attention / failure), no coloured borders
     const ch=(tone,t)=>({tone,t});
-    return {0:{st:'unk',...ch('',T('output not read here','trang không đọc output'))},
+    return {0:{st:'unk',...ch('','')},
       1:{st:open.length?'carry':'done',...(open.length?ch('warn',T(`${open.length} carried over`,`${open.length} việc chuyển tiếp`)):ch('',T('done','xong')))},
       2:{st:SH.rcs.length?'done':'unk',...(SH.rcs.length?ch('',T(`${SH.rcs.length} rc cut`,`đã cắt ${SH.rcs.length} rc`)):ch('',T('no rc seen','không thấy rc')))},
       3:{st:'unk',...ch('',T('no data','chưa có dữ liệu'))},
@@ -151,13 +153,13 @@
     return {tag:la.tag,at:String(la.at||''),url:la.url,line:String(la.tag).replace(/^v/,'').split(/rc/)[0]};}
   // v2 (REDESIGN_SPEC.md 5.2): one panel; a compact phase stepper (state by glyph + text), the open items / rc gates as ONE
   // .rd-table each (id · what · state chip · evidence), the setup note as a one-line empty state, dividers instead of boxes
-  const GST={none:['unk','Not recorded','Chưa ghi'],bad:['stale','No recent proof','Chưa có bằng chứng mới'],warn:['attn','Check','Cần kiểm'],ok:['pass','Passed','Đạt']};
+  const GST={undef:['unk','Not defined','Chưa định nghĩa'],none:['unk','Not recorded','Chưa ghi'],bad:['stale','No recent proof','Chưa có bằng chứng mới'],warn:['attn','Check','Cần kiểm'],ok:['pass','Passed','Đạt']};
   const PST1={bad:['fail','Open','Còn mở'],warn:['attn','Open','Còn mở'],ok:['done','Done','Xong']};
   function itemTable(xs,stOf,cls,rec0){   // rec0: where most rows write their result; said once in the group header, not on every row (review 3)
     return `<div class="obs-scroll"><table class="rd-table rd-list nr-it${cls?' '+cls:''}"><thead><tr><th>${T('Item','Mục')}</th><th>${T('What','Nội dung')}</th><th>${T('Status','Trạng thái')}</th><th class="ev">${T('Evidence','Bằng chứng')}</th></tr></thead><tbody>`+
       xs.map(x=>{const k=stOf(x);return `<tr class="lv-${x.lvl}"><td class="nr-id">${esc(x.id)}</td>`+
-        `<td class="wide"><b${x.raw?' class="obsraw"':''}>${esc(x.title)}</b><span class="sub nr-cb">${x.body}</span><span class="sub">${esc(x.owner)}${rec0&&x.rec===rec0?'':` · ${T('Write the result','Ghi kết quả')}: ${x.rec}`}</span></td>`+
-        `<td class="nr-stc">${rchip(k[0],T(k[1],k[2]))}</td><td class="ev">${x.ev?`<span class="nr-evs">${x.ev}</span>`:'<span class="nr-mute">–</span>'}</td></tr>`;}).join('')+`</tbody></table></div>`;}
+        `<td class="wide"><b${x.raw?' class="obsraw"':''}>${esc(x.title)}</b><span class="sub nr-cb">${x.body}</span>${cls==='nr-gt'?(rec0&&x.rec===rec0?'':`<span class="sub">${T('Write the result','Ghi kết quả')}: ${x.rec}</span>`):(!x.owner&&rec0&&x.rec===rec0)?'':`<span class="sub">${esc(x.owner)}${rec0&&x.rec===rec0?'':` · ${T('Write the result','Ghi kết quả')}: ${x.rec}`}</span>`}</td>`+
+        `<td class="nr-stc">${rchip(k[0],x.since&&x.lvl==='bad'?T(`No proof since ${x.since}`,`Chưa có bằng chứng từ ${x.since}`):T(k[1],k[2]))}${cls==='nr-gt'?`<span class="sub" data-own="${x.owner?'set':'none'}">${x.owner?T('owner','phụ trách')+': '+esc(x.owner):T('no owner set','chưa có người phụ trách')}</span>`:''}</td><td class="ev">${x.ev?`<span class="nr-evs">${x.ev}</span>`:'<span class="nr-mute">–</span>'}</td></tr>`;}).join('')+`</tbody></table></div>`;}
   const NODE={done:IC.check,cur:'<i class="dot" aria-hidden="true"></i>',lock:'<i class="ring" aria-hidden="true"></i>',unk:IC.help,warn:IC.alert,carry:IC.arrow};
   function rCockpit(){const s=sec('nr-ck');if(!s)return;const items=p1Items(),open=items.filter(x=>x.lvl==='bad'||x.lvl==='warn'),nb=items.filter(x=>x.lvl==='bad').length,SH=shipped(),RC=SH?null:rcCut(),cur=SH?6:RC?3:open.length?1:2;
     if(SH&&!ckUser)ckPhase=6;
@@ -171,10 +173,10 @@
         `<div class="nr-next"><b>${T('When the groups above are done → Phase 2:','Khi các nhóm trên xong → Phase 2:')}</b> ${T(`cut rc1 at the selected cut point (after #${c.num}, ${esc(c.sha)})`,`cắt rc1 tại điểm cắt đang chọn (sau #${c.num}, ${esc(c.sha)})`)} ${evb('nr-cut','change the cut','đổi điểm cắt')}
           <pre class="nr-cmd">gh release create v${esc(((N.roadmap.rel||'').match(/release-([\d.]+)/)||[])[1]||'X')}rc1 -R LMCache/LMCache --target ${esc(c.sha)} --prerelease \\\n  --title "LMCache rc1" --generate-notes --notes-start-tag ${esc(N.stable)}</pre><span class="ops-src">${T('Command of Runbook Phase 2; use the full SHA when you run it.','Lệnh theo Runbook Phase 2; dùng SHA đầy đủ khi chạy thật.')}</span></div>`);}
     else if(ckPhase===3){const gs=p3Items(),nn=gs.filter(x=>x.lvl==='none').length,nbd=gs.filter(x=>x.lvl==='bad').length;
-      body=(RC?`<div class="nr-next nr-line" data-nr="rc"><b>${T(`${esc(RC.tag)} is cut${RC.at?` (${esc(RC.at.slice(0,10))})`:''}: the ${esc(RC.line)} line is in the rc phase.`,`Đã cắt ${esc(RC.tag)}${RC.at?` (${esc(RC.at.slice(0,10))})`:''}: dòng ${esc(RC.line)} đang ở giai đoạn rc.`)}</b>${RC.url?` <a class="rd-ev" href="${esc(RC.url)}" target="_blank" rel="noopener">${esc(RC.tag)} ↗</a>`:''}</div>`+
-          (N.items.length?'':`<div class="nr-empty">${IC.inbox}<span>${T(`No prep doc for ${esc(RC.line)}`,`Chưa có tài liệu chuẩn bị cho ${esc(RC.line)}`)}</span><details class="nr-howto"><summary>${T('How to add one','Cách thêm')}</summary><span>${T(`Create release-${esc(RC.line)}/ROADMAP.md and RELEASE_PREP.md, then run the generator again. This section then lists the scope and the open decisions.`,`Tạo release-${esc(RC.line)}/ROADMAP.md và RELEASE_PREP.md, rồi chạy lại generator: bảng này sẽ hiện scope và các quyết định còn mở.`)}</span></details></div>`):'')+
-        `<div class="nr-grp">${sub('rc gates · Runbook Phase 3','Gate của rc · Runbook Phase 3',T(`G1–G8 · ${nbd} without recent proof · ${nn} not recorded · write results in Runbook Phase 3`,`G1–G8 · ${nbd} chưa có bằng chứng mới · ${nn} chưa ghi · ghi kết quả vào Runbook Phase 3`),evb('nr-cp','Trace a bug','Trace bug','data-cpmode="bug"'))}${itemTable(gs,x=>GST[x.lvl]||GST.none,'nr-gt','Runbook Phase 3')}</div>`+
-        `<p class="nr-foot">${T('A gate is red → Trace a bug: find the node, the suspect PRs and the tests; fix, cherry-pick, cut the next rc.','Gate đỏ → Trace bug: tìm node, PR nghi ngờ và test; sửa, cherry-pick, cắt rc tiếp theo.')}</p>`;}
+      body=(RC?`<div class="nr-next nr-line" data-nr="rc"><b>${T('Next','Việc tiếp theo')}:</b> ${T(`record each rc gate below for ${esc(RC.tag)}. When every gate has proof, Phase 4 decides GO / NO-GO.`,`ghi kết quả từng gate rc bên dưới cho ${esc(RC.tag)}. Khi mọi gate có bằng chứng, Giai đoạn 4 quyết GO / NO-GO.`)}${RC.url?` <a class="rd-ev" href="${esc(RC.url)}" target="_blank" rel="noopener">${esc(RC.tag)} ↗</a>`:''}</div>`+
+          (N.items.length?'':`<div class="nr-empty" data-nr="noprep">${IC.inbox}<span>${T(`No release prep document for ${esc(RC.line)}. Add one: create <code>release-${esc(RC.line)}/ROADMAP.md</code> and <code>RELEASE_PREP.md</code>, then refresh. Owner: release manager.`,`Chưa có tài liệu chuẩn bị phát hành cho ${esc(RC.line)}. Cách thêm: tạo <code>release-${esc(RC.line)}/ROADMAP.md</code> và <code>RELEASE_PREP.md</code>, rồi làm mới. Phụ trách: release manager.`)}</span></div>`):'')+
+        `<div class="nr-grp">${sub('rc gates','Gate rc','')}${itemTable(gs,x=>GST[x.lvl]||GST.none,'nr-gt','Runbook Phase 3')}</div>`+
+        `<p class="ux-srcl" data-ux="gates-source">${T('Source: Runbook Phase 3, recorded by hand. This page cannot read a gate result: the owner of each row writes it in the runbook, then updates the row here.','Nguồn: Runbook Giai đoạn 3, ghi bằng tay. Trang này không đọc được kết quả gate: người phụ trách từng dòng ghi vào runbook, rồi cập nhật dòng ở đây.')}</p>`;}
     else if(ckPhase===6&&SH){const W=(SH.O||{}).watch||{},since=String(SH.at||'').slice(0,10);
       body=`<div class="nr-next"><b>${T(`Watch ${esc(SH.tag)} until ${esc(String(W.until||'?').slice(0,10))}.`,`Theo dõi ${esc(SH.tag)} tới ${esc(String(W.until||'?').slice(0,10))}.`)}</b> ${T('This page has no issue data: look at the issues opened since the release.','Trang này chưa có dữ liệu issue: xem các issue mở từ ngày release.')} <a class="rd-ev" href="https://github.com/LMCache/LMCache/issues?q=is%3Aissue+created%3A%3E%3D${esc(since)}" target="_blank" rel="noopener">${T('Issues since','Issue từ')} ${esc(since)} ↗</a><br>${T('Yank criteria: the wheel does not install or import, data corruption / wrong cache hits, a security issue, or a crash on the default config (Runbook section 8). A platform wheel gap is a known issue or a .post1, not a yank.','Tiêu chí yank: wheel không cài hoặc không import được, hỏng dữ liệu / cache hit sai, lỗi bảo mật, hoặc crash với cấu hình mặc định (Runbook mục 8). Thiếu wheel nền tảng là vấn đề đã biết hoặc .post1, không yank.')}</div>`+nextLine(SH,open);}
     else body=`<div class="nr-next">${esc({0:T('Run daily_release_check.sh every day until T; new PRs go to the ROADMAP (Gaps or Internal). This page does not read that output yet.','Chạy daily_release_check.sh mỗi ngày tới T; PR mới vào ROADMAP (Gaps hoặc Internal). Trang chưa đọc output của script này.'),
@@ -184,23 +186,34 @@
       6:T('Watch new issues T+1 → T+7. Yank criteria: the wheel does not install or import, data corruption / wrong cache hits, a security issue, or a crash on the default config. Then Runbook section 8: yank on PyPI, move Docker latest back to the rollback target, post a known issue. A gap in a platform wheel (MUSA, ROCm, XPU, RBLN) is a known issue or a .post1, not a yank.','Theo dõi issue mới T+1 → T+7. Tiêu chí yank: wheel không cài hoặc không import được, hỏng dữ liệu / cache hit sai, lỗi bảo mật, hoặc crash với cấu hình mặc định. Khi đó theo Runbook mục 8: yank trên PyPI, trả Docker latest về bản rollback, đăng vấn đề đã biết. Thiếu wheel nền tảng (MUSA, ROCm, XPU, RBLN) là vấn đề đã biết hoặc .post1, không yank.')}[ckPhase])}</div>`;
     // round 3 (B_content #40 / #41): the cockpit state is a status line (always shown), not help text; v2: it sits next to the title
     const sum=(()=>{const wu=SH&&SH.O&&SH.O.watch&&SH.O.watch.until?String(SH.O.watch.until).slice(5,10):'T+7';
-      if(RC)return T(`<b>${esc(RC.tag)} cut</b>${RC.at?` ${esc(RC.at.slice(0,10))}`:''} · Phase 3 · rc gates`,`<b>Đã cắt ${esc(RC.tag)}</b>${RC.at?` ${esc(RC.at.slice(0,10))}`:''} · Giai đoạn 3 · gate của rc`);
+      if(RC){const gs=p3Items(),cnt=l=>gs.filter(x=>x.lvl===l).reduce((a,x)=>a+(x.n||1),0),tot=gs.reduce((a,x)=>a+(x.n||1),0),sn=(gs.find(x=>x.lvl==='bad'&&x.since)||{}).since,nu=cnt('undef');
+        return T(`<b>${esc(RC.tag)} cut</b>${RC.at?` ${esc(RC.at.slice(0,10))}`:''} · rc gates: <b>${cnt('ok')} of ${tot} proven</b>${cnt('bad')?` · ${cnt('bad')} without proof${sn?' since '+sn:''}`:''}${cnt('none')?` · ${cnt('none')} not recorded`:''}${nu?` · ${nu} not defined`:''}`,
+          `<b>Đã cắt ${esc(RC.tag)}</b>${RC.at?` ${esc(RC.at.slice(0,10))}`:''} · gate rc: <b>${cnt('ok')} / ${tot} có bằng chứng</b>${cnt('bad')?` · ${cnt('bad')} chưa có bằng chứng${sn?' từ '+sn:''}`:''}${cnt('none')?` · ${cnt('none')} chưa ghi`:''}${nu?` · ${nu} chưa định nghĩa`:''}`);}
       return SH?T(`<b>${esc(SH.tag)} shipped</b>${SH.at?` ${esc(String(SH.at).slice(5,10))}`:''} · watch to ${wu} · ${open.length} items carry over`,`<b>${esc(SH.tag)} đã phát hành</b>${SH.at?` ${esc(String(SH.at).slice(5,10))}`:''} · theo dõi tới ${wu} · ${open.length} việc chuyển tiếp`)
         :open.length?T(`Phase 1 · Prepare: ${open.length} left, ${nb} to decide`,`Giai đoạn 1 · Chuẩn bị: còn ${open.length} việc, ${nb} cần quyết`):T('Ready to cut rc1.','Sẵn sàng cắt rc1.');})();
     const PS=SH?shipStat(SH,open):null;
+    // round 3 (decision 4): the cut step names the NEXT rc from the latest tag (rc2 cut -> "Cut rc3", the gate's target); the last cut is its status
+    const rcN=RC?+((String(RC.tag).match(/rc(\d+)$/)||[])[1]||0):0;
     const step=([n,en,vi,sub_])=>{let st,t='',tone='';
+      if(n===2&&rcN){en=`Cut rc${rcN+1}`;vi=`Cắt rc${rcN+1}`;}
       if(PS&&PS[n]){st=PS[n].st;t=PS[n].t;tone=PS[n].tone;}
       else{st=n<cur?(n===0?'unk':'done'):n===cur?'cur':'lock';
-        if(n===1){t=open.length?T(`${open.length} items`,`${open.length} việc`):T('done','xong');tone=open.length?'bad':'';}else if(n===0)t=T('output not read here','trang không đọc output');else if(st==='unk')t=T('no data','chưa có dữ liệu');}
+        if(n===2&&rcN){st='carry';t=T(`rc${rcN} cut ${RC.at.slice(5,10)}`,`đã cắt rc${rcN} ${RC.at.slice(5,10)}`);}
+        if(n===1){t=open.length?T(`${open.length} items`,`${open.length} việc`):T('done','xong');tone=open.length?'bad':'';}else if(n===0)t='';else if(st==='unk')t=T('no data','chưa có dữ liệu');}
       const isCur=st==='cur'||(n===cur&&!PS);
       return `<li class="nr-st ${st}"><button class="nr-ph ${st}${isCur&&st!=='cur'?' cur':''}${ckPhase===n?' sel':''}" data-ph="${n}" type="button" aria-pressed="${ckPhase===n}"${isCur?' aria-current="step"':''}>`+
-        `<span class="nr-sn">${NODE[st]||''}</span><span class="nr-tx"><span class="nr-pn ux-sr">${T('Phase','Giai đoạn')} ${n}</span><b>${esc(T(en,vi))}</b><span class="nr-ps">${esc(Array.isArray(sub_)?T(...sub_):sub_)}</span>${t?`<span class="gch nr-pst${tone?' t-'+tone:''}">${esc(t)}</span>`:''}</span></button></li>`;};
-    s.innerHTML=`<div class="head"><h2>${esc(T('Release plan','Kế hoạch release'))} <span class="rd-meta nr-sum">${sum}</span></h2></div>`+
+        `<span class="nr-sn">${NODE[st]||''}</span><span class="nr-tx"><span class="nr-pn ux-sr">${T('Phase','Giai đoạn')} ${n}</span><b>${esc(T(en,vi))}</b>${t?`<span class="gch nr-pst${tone?' t-'+tone:''}">${esc(t)}</span>`:''}</span></button></li>`;};
+    // the verdict has one home (Triage): here one chip with a link, never the reasons again
+    const GT=(()=>{try{return (JSON.parse(document.getElementById('deskData').textContent).overview||{}).gate||null;}catch(e){return null;}})();
+    const GCH={no_go:['fail','NO-GO','KHÔNG CẮT RC'],unknown:['stale','CANNOT TELL','CHƯA RÕ'],go_with_items:['attn','GO with open items','CẮT RC ĐƯỢC, còn việc mở'],go:['pass','GO','CẮT RC ĐƯỢC']};
+    const vlink=GT&&GCH[GT.verdict]&&!SH?`<a class="nr-vlink" href="#obs/today" data-ux="verdict-link" data-gate="${esc(GT.verdict)}">${rchip(GCH[GT.verdict][0],T(GCH[GT.verdict][1],GCH[GT.verdict][2])+(GT.next_rc?' · '+GT.next_rc:''))}<span class="rd-meta">${T('why: Triage','lý do: Phân loại')} →</span></a>`:'';
+    s.innerHTML=`<div class="head"><h2>${esc(T('Release plan','Kế hoạch phát hành'))} <span class="rd-meta nr-sum">${sum}</span>${vlink}</h2></div>`+
       `<ol class="nr-phases nr-step" aria-label="${esc(T('Runbook phases','Các phase của runbook'))}">${PH.map(step).join('')}</ol>`+body;}
 
   /* ================= Evidence: 3B–3E fold into one tabbed panel (v2, spec 5.2); "Show the evidence" is the tab click ================= */
   const EVT=[['nr-scope','Scope','Scope'],['nr-cp','Critical path','Critical path'],['nr-fm','Tests per feature','Test theo feature'],['nr-cut','rc cut point','Điểm cắt rc']];
-  let evTab='';try{evTab=localStorage.getItem('nrEvTab')||'';}catch(e){}
+  // round 3 (visual): the first visit opens the first tab (Scope) instead of an empty panel; a closed panel stays closed ('' is saved)
+  let evTab='nr-scope';try{const v=localStorage.getItem('nrEvTab');if(v!==null)evTab=v;}catch(e){}
   if(!EVT.some(x=>x[0]===evTab))evTab='';
   const setEv=k=>{evTab=k;try{localStorage.setItem('nrEvTab',k);}catch(e){}rEv();};
   function rEv(){const s=sec('nr-ev');if(!s)return;
@@ -211,12 +224,13 @@
     EVT.forEach(([k])=>{const x=sec(k);if(!x)return;x.id=x.id||k+'Sec';x.classList.add('nr-evsec');x.classList.toggle('nr-evoff',evTab!==k);});}
 
   /* ================= 3B · scope ================= */
-  function kpis(){const inRc=[...SCOPE].filter(n=>PR[n]&&PR[n].i<=cut).length,ride=N.prs.filter(p=>p.i<=cut&&!SCOPE.has(p.num)),rb=ride.filter(p=>p.ride.lvl==='bad').length,rw=ride.filter(p=>p.ride.lvl==='warn').length,after=N.prs.length-1-cut;
+  function kpis(){if(!SCOPE.size)return '';   // WP-B: no prep doc = no scope list; "0/0 in the rc" tiles said nothing (the scope card has both git ranges)
+    const inRc=[...SCOPE].filter(n=>PR[n]&&PR[n].i<=cut).length,ride=N.prs.filter(p=>p.i<=cut&&!SCOPE.has(p.num)),rb=ride.filter(p=>p.ride.lvl==='bad').length,rw=ride.filter(p=>p.ride.lvl==='warn').length,after=N.prs.length-1-cut;
     const k=(v,l,cls,i)=>`<div class="ops-kpi${cls?' '+cls:''}" data-kpi="${i}"><div class="v">${v}</div><div class="l">${l}</div></div>`;
     return`<div class="ops-kpis">${k(`${inRc}/${SCOPE.size}`,T('scope PRs in the rc','PR scope có trong rc'),inRc===SCOPE.size?'good':'bad',0)}${k(ride.length,T(`ship but not in scope · ${rb} risky · ${rw} to review`,`đi kèm ngoài scope · ${rb} rủi ro cao · ${rw} cần xem`),rb?'bad':rw?'warn':'',1)}${k(after,T('after the cut (cherry-pick only)','sau điểm cắt (chỉ cherry-pick)'),'',2)}${k('rc',T('MP E2E proof: run it on the rc commit','Bằng chứng MP E2E: chạy trên commit rc'),'warn',3)}</div>`;}
   /* decision per scope item: verb + rule tooltip from decisions.py (opsData.dec), evidence = newest MP build of each PR (PR CI, not dev) */
   const DECV=(OD.dec||{}).verbs||{},DECR=(OD.dec||{}).rules||{};
-  const decChip=v=>{const x=DECV[v];return x?`<span class="tdy-v t-${x[2]}" tabindex="0" data-rule="${esc(T('Rule · ','Luật · ')+(DECR[v]?T(DECR[v][0],DECR[v][1]):''))}">${esc(T(x[0],x[1]))}</span>`:'';};
+  const decChip=v=>{const x=DECV[v];return x?`<span class="tdy-v t-${x[2]}" tabindex="0" data-rule="${esc(T('Rule · ','Quy tắc · ')+(DECR[v]?T(DECR[v][0],DECR[v][1]):''))}">${esc(T(x[0],x[1]))}</span>`:'';};
   const ST_={passed:['s-ok',T('passed','pass')],failed:['s-fail',T('failed','fail')]};
   function decCell(r){const d=r.it.dec;if(!d)return'';const ev=r.ps.filter(p=>p.mp_ev).map(p=>{const e=p.mp_ev,s=ST_[e.state]||['s-none',esc(e.state||'?')];return`<div class="nr-mute">#${p.num} MP <a data-ev href="${esc(e.url)}" target="_blank" rel="noopener">#${esc(e.key.split('/').pop())} ↗</a> <span class="gch ${s[0]}">${s[1]}</span></div>`;}).join('');
     return `${decChip(d.verb)}<div>${esc(T(d.short[0],d.short[1]))}</div>${ev}`;}
@@ -232,7 +246,7 @@
         <td data-col="verdict">${r.reasons.length?r.reasons.map(x=>`<div class="ops-rule lv-${x[0]==='bad'?'bad':'warn'}">${esc(x[1])}</div>`).join(''):`<span class="nr-mute">${T('Ready; waiting for the rc proof','Sẵn sàng; chờ bằng chứng trên rc')}</span>`}</td>
         <td data-col="dec">${decCell(r)}</td></tr>`;});});
     s.innerHTML=head('3B','Scope','Scope',
-      T(`Items of <code>${esc(N.roadmap.rel||'')}</code>. Release = rc cut from dev + cherry-picks: every PR merged before the cut ships. Click any cell for its meaning.`,`Các mục trong <code>${esc(N.roadmap.rel||'')}</code>. Release = rc cắt từ dev + cherry-pick: mọi PR merge trước điểm cắt đều ship. Bấm vào ô bất kỳ để xem định nghĩa.`))+kpis()+(N.items.length?`<div class="obs-scroll"><table class="obs-t nr-t">${h}</tbody></table></div>`:`<div class="nr-empty">${IC.inbox}<span>${T('No scope list for the next release yet','Chưa có danh sách scope cho release tới')}</span><details class="nr-howto"><summary>${T('How to add one','Cách thêm')}</summary><span>${T('Create release-&lt;version&gt;/ROADMAP.md (the scope items with their PRs) and re-run the generator.','Tạo release-&lt;version&gt;/ROADMAP.md (các mục scope kèm PR) rồi chạy lại generator.')}</span></details></div>`);}
+      T(`Items of <code>${esc(N.roadmap.rel||'')}</code>. Release = rc cut from dev + cherry-picks: every PR merged before the cut ships. Click any cell for its meaning.`,`Các mục trong <code>${esc(N.roadmap.rel||'')}</code>. Release = rc cắt từ dev + cherry-pick: mọi PR merge trước điểm cắt đều ship. Bấm vào ô bất kỳ để xem định nghĩa.`))+kpis()+(N.items.length?`<div class="obs-scroll"><table class="obs-t nr-t">${h}</tbody></table></div>`:`<div class="nr-empty">${IC.inbox}<span>${T('No scope list for the next release yet','Chưa có danh sách scope cho bản phát hành tiếp theo')}</span><details class="nr-howto"><summary>${T('How to add one','Cách thêm')}</summary><span>${T('Create release-&lt;version&gt;/ROADMAP.md (the scope items with their PRs) and re-run the generator.','Tạo release-&lt;version&gt;/ROADMAP.md (các mục scope kèm PR) rồi chạy lại generator.')}</span></details></div>`);}
 
   /* ================= 3C · critical path trace ================= */
   function rCP(){const s=sec('nr-cp');if(!s)return;

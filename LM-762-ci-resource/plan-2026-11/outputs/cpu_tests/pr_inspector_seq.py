@@ -30,10 +30,15 @@ CSS = r"""
 .pi-links{position:absolute;left:0;top:0;pointer-events:none;z-index:0;overflow:visible}
 /* 2026-11-29: links in tokens (quiet at rest, accent on the traced path); the map plays ONCE when it comes into view:
    columns appear left to right and each link draws along the flow direction, then everything rests. No play / replay button. */
-.pi-links path{fill:none;stroke:var(--text-4);stroke-width:1.5;opacity:.55;marker-end:url(#piAr);stroke-linecap:round}
-.pi-links polygon{fill:var(--text-4)}
+.pi-links path{fill:none;stroke:var(--text-4);stroke-width:1.25;opacity:.6;marker-end:url(#piArS);stroke-linecap:round}
+.pi-links path.tg{stroke:var(--text-3);stroke-width:1.5;opacity:.85;marker-end:url(#piAr)}   /* links INTO a CI gate = the answer: stronger than the context links */
+.pi-links polygon{fill:var(--text-3)}
+.pi-links #piArS polygon{fill:var(--text-4)}
+.pi-links path.stub,.pi-links path.bus{marker-end:none}   /* bus pieces: only the gate entries carry an arrowhead */
+.pi-links path.hotbus{opacity:0}.pi-links path.hotbus.hot{opacity:1;stroke:var(--accent);stroke-width:2.2}
 .pi-links #piArH polygon{fill:var(--accent)}
 .pi-links path.hot{stroke:var(--accent);stroke-width:2.2;opacity:1;marker-end:url(#piArH)}
+.pi-links path.stub.hot,.pi-links path.bus.hot{marker-end:none}
 .pi-links.dimrest path:not(.hot){opacity:.14}
 .pi-chip[data-pn]{cursor:pointer;transition:border-color var(--dur-1) var(--ease-out),opacity var(--dur-1) var(--ease-out)}
 .pi-chip[data-pn]:hover{border-color:var(--accent-border)}
@@ -125,6 +130,20 @@ JS = r"""
   // links routed from the measured rects: chip right -> column right, cubic across the gap, column left -> chip left (arrowhead)
   function drawLinks(flow,E){
     const old=flow.querySelector('svg.pi-links');if(old)old.remove();
+    // 2026-11-29 (owner, 3rd pass: "make the arrows not overlap; push the last column further out"): each gap between two columns
+    // is as wide as its links need: one lane per source (8 px) + margins, and a wide gap before the CI gates (long, clear entries).
+    // Gap columns are explicit grid tracks; under 600 px the map is a stacked list (no links), so the CSS layout is left alone.
+    const CE=[...flow.querySelectorAll(':scope>.pi-col')];
+    if(matchMedia('(max-width:600px)').matches){flow.style.gridTemplateColumns='';flow.style.columnGap='';CE.forEach(c=>c.style.gridColumn='');}
+    else if(CE.length>1){const ci=k=>{const el=flow.querySelector(`[data-pn="${CSS.escape(k)}"]`);return el?CE.indexOf(el.closest('.pi-col')):-1;};
+      const src=CE.map(()=>new Set());E.forEach(([a,b])=>{const i=ci(a),j=ci(b);if(i>=0&&j===i+1&&b[0]!=='g')src[i].add(a);});
+      const GG=104;   // the gap before the CI gates never shrinks: merge (14) + trunk (>= 24) + split curve (7) + straight entry with arrowhead (>= 40)
+      const want=CE.slice(0,-1).map((_,i)=>i===CE.length-2?GG:Math.max(48,32+src[i].size*8));
+      const widths=CE.map((c,i)=>Math.min(i===CE.length-1?240:9999,Math.ceil(Math.max(...[...c.children].map(x=>x.getBoundingClientRect().width),0))));   // gate chips wrap past 240 px
+      const pad=32,avail=Math.max(0,(flow.parentElement?flow.parentElement.clientWidth:9999)-pad-widths.reduce((s,w)=>s+w,0)-GG);
+      const sum=want.slice(0,-1).reduce((s,w)=>s+w,0),k=sum>avail?avail/sum:1;   // never wider than the drawer: only the earlier gaps shrink (lanes get closer), floor 36 px
+      flow.style.columnGap='0';flow.style.gridTemplateColumns=CE.map((_,i)=>i<CE.length-1?`max-content ${i===CE.length-2?GG:Math.max(36,Math.round(want[i]*k))}px`:'minmax(0,max-content)').join(' ');
+      CE.forEach((c,i)=>c.style.gridColumn=String(2*i+1));}
     const box=flow.getBoundingClientRect();if(!box.width)return null;
     const svg=document.createElementNS(NS,'svg');svg.setAttribute('class','pi-links');svg.setAttribute('aria-hidden','true');
     const W=Math.max(flow.scrollWidth,box.width),H=Math.max(flow.scrollHeight,box.height);
@@ -132,14 +151,53 @@ JS = r"""
     let low=H;
     const pos=k=>{const el=flow.querySelector(`[data-pn="${CSS.escape(k)}"]`);if(!el)return null;const r=el.getBoundingClientRect();if(!r.width)return null;
       const ci=cols.findIndex(c=>c.el===el.closest('.pi-col'));return {l:r.left-box.left,r:r.right-box.left,y:r.top-box.top+r.height/2,ci};};
-    let html='<defs><marker id="piAr" viewBox="0 0 8 8" refX="8" refY="4" markerWidth="7" markerHeight="7" markerUnits="userSpaceOnUse" orient="auto"><polygon points="0,0 8,4 0,8"/></marker>'+
-      '<marker id="piArH" viewBox="0 0 8 8" refX="8" refY="4" markerWidth="8" markerHeight="8" markerUnits="userSpaceOnUse" orient="auto"><polygon points="0,0 8,4 0,8"/></marker></defs>';
-    E.forEach(([a,b])=>{const p=pos(a),q=pos(b);if(!p||!q||p.ci<0||q.ci<=p.ci)return;
+    // 2026-11-29 (owner: "arrows are not clear"): bigger heads; every link INTO a CI gate ends on one shared bus far enough left of the
+    // gate column that each gate gets one straight entry with one clean arrowhead (identical entries overlap exactly, no knot)
+    let html='<defs><marker id="piAr" viewBox="0 0 10 10" refX="10" refY="5" markerWidth="10" markerHeight="10" markerUnits="userSpaceOnUse" orient="auto"><polygon points="0,0 10,5 0,10"/></marker>'+
+      '<marker id="piArH" viewBox="0 0 10 10" refX="10" refY="5" markerWidth="11" markerHeight="11" markerUnits="userSpaceOnUse" orient="auto"><polygon points="0,0 10,5 0,10"/></marker>'+
+      '<marker id="piArS" viewBox="0 0 10 10" refX="10" refY="5" markerWidth="7" markerHeight="7" markerUnits="userSpaceOnUse" orient="auto"><polygon points="0,0 10,5 0,10"/></marker></defs>';
+    // 2026-11-29 (owner, 2nd pass): links into CI gates are drawn as a real BUS, not one path per (feature, gate) pair:
+    // ONE stub per source to the bus, ONE vertical bus line, ONE arrow per gate out of it. 3 features x 6 gates = 3 + 1 + 6 lines, not 18.
+    const stubs=new Map(),entries=new Map();let bx=null,busC=0;
+    E.forEach(([a,b])=>{if(b[0]!=='g')return;const p=pos(a),q=pos(b);if(!p||!q||p.ci<0||q.ci<=p.ci)return;
+      const A=cols[q.ci-1],B=cols[q.ci];const x=A.r+Math.max(14,Math.round((B.l-A.r)*.3));bx=bx==null?x:Math.min(bx,x);busC=Math.max(busC,p.ci);   // bus near the feature side: gate entries are the long part
+      if(!entries.has(b))entries.set(b,q);
+      if(!stubs.has(a)){if(q.ci===p.ci+1)stubs.set(a,{p,skip:null});
+        else{const mid=cols.slice(p.ci+1,q.ci),yf=Math.max(...mid.map(c=>c.b))+6;low=Math.max(low,yf+4);stubs.set(a,{p,skip:{A:cols[p.ci],M1:mid[0],yf}});}}});
+    // 4th pass (owner: "right angles still overlap"): MERGE -> ONE TRUNK -> SPLIT. Sources curve into a merge line next to the
+    // feature column, one trunk crosses the gap, a split line next to the gate column curves out to each gate. Inputs and outputs never
+    // share a line, so there is no comb of T-junctions; every join is a tangent curve that reads as flow.
+    if(bx!=null){const gB=cols[cols.length-1],gA=cols[cols.length-2];
+      const fy=[],gy=[];stubs.forEach(s=>fy.push(s.skip?s.skip.yf:s.p.y));entries.forEach(q=>gy.push(q.y));
+      const x1=gA.r+14,x2=Math.max(x1+24,gB.l-48),R=7;   // entries: 7 px curve + >= 40 px straight, the arrowhead sits on the straight part
+      const lo=Math.max(Math.min(...fy),Math.min(...gy)),hi=Math.min(Math.max(...fy),Math.max(...gy));   // trunk inside both ranges when they overlap
+      const ty=lo<=hi?(lo+hi)/2:(Math.min(...gy)>Math.max(...fy)?Math.max(...fy):Math.min(...fy));
+      const bend=(x,y,toY,dir)=>{const dy=toY-y,s=dy>0?1:-1,r=Math.min(R,Math.abs(dy)/2);   // horizontal at y into a vertical at x, heading to toY
+        return Math.abs(dy)<1?` L${f1(x)},${f1(y)}`:` L${f1(x-dir*r)},${f1(y)} Q${f1(x)},${f1(y)} ${f1(x)},${f1(y+s*r)}`;};
+      stubs.forEach((s,a)=>{const p=s.p;let d,y;
+        if(!s.skip){y=p.y;d=`M${f1(p.r)},${f1(y)}`+bend(x1,y,ty,1);}
+        else{const {A,yf}=s.skip,lx=A.r+6,r=Math.min(R,(yf-p.y)/2);y=yf;   // skip link: its own lane at the left edge of the gap, down under the skipped column, no diagonal
+          d=`M${f1(p.r)},${f1(p.y)} L${f1(lx-r)},${f1(p.y)} Q${f1(lx)},${f1(p.y)} ${f1(lx)},${f1(p.y+r)} L${f1(lx)},${f1(yf-r)} Q${f1(lx)},${f1(yf)} ${f1(lx+r)},${f1(yf)}`+bend(x1,yf,ty,1);}
+        html+=`<path class="tg stub" data-k="stub" data-a="${esc(a)}" data-y="${f1(y)}" d="${d}" style="--c:${p.ci}"></path>`;});
+      entries.forEach((q,b)=>{const dy=q.y-ty,s=dy>0?1:-1,r=Math.min(R,Math.abs(dy)/2);
+        const d=Math.abs(dy)<1?`M${f1(x2)},${f1(q.y)} L${f1(q.l)},${f1(q.y)}`:`M${f1(x2)},${f1(q.y-s*r)} Q${f1(x2)},${f1(q.y)} ${f1(x2+r)},${f1(q.y)} L${f1(q.l)},${f1(q.y)}`;
+        html+=`<path class="tg" data-k="entry" data-b="${esc(b)}" data-y="${f1(q.y)}" d="${d}" style="--c:${busC}"></path>`;});
+      const seg=(x,ys,inner)=>{const a=Math.min(...ys,ty),b=Math.max(...ys,ty),r=Math.min(R,(b-a)/2);   // a vertical line, trimmed where the curves join it
+        return b-a<1?'':`M${f1(x)},${f1(a+(ys.includes(a)?r:0))} L${f1(x)},${f1(b-(ys.includes(b)?r:0))}`;};
+      const busD=[seg(x1,fy),`M${f1(x1)},${f1(ty)} L${f1(x2)},${f1(ty)}`,seg(x2,gy)].filter(Boolean).join(' ');
+      html+=`<path class="tg bus" data-k="bus" d="${busD}" style="--c:${busC}"></path>`;
+      html+=`<path class="tg bus hotbus" data-k="hotbus" data-x1="${f1(x1)}" data-x2="${f1(x2)}" data-ty="${f1(ty)}" d="" style="--c:${busC}"></path>`;}
+    // one vertical LANE per source chip in each gap (sources ordered top to bottom, lanes left to right): vertical runs never overlap,
+    // links only cross at right angles, and all links into one chip share its single straight entry and arrowhead
+    const lanes=new Map();cols.forEach((A,i)=>{if(i===cols.length-1)return;const B=cols[i+1];
+      const S=[...new Set(E.filter(([a,b])=>b[0]!=='g').map(([a,b])=>{const p=pos(a),q=pos(b);return p&&q&&p.ci===i&&q.ci===i+1?a:null;}).filter(Boolean))]
+        .map(a=>[a,pos(a).y]).sort((u,v)=>u[1]-v[1]);
+      const g=B.l-A.r,step=S.length>1?Math.min(8,(g-28)/(S.length-1)):0,x0=A.r+14;
+      S.forEach(([a],j)=>lanes.set(a+'>'+i,x0+j*step));});
+    E.forEach(([a,b])=>{if(b[0]==='g')return;const p=pos(a),q=pos(b);if(!p||!q||p.ci<0||q.ci<=p.ci)return;
       const A=cols[p.ci],B=cols[q.ci];let d;
-      if(q.ci===p.ci+1&&b[0]==='g'){   // round 4: feature -> CI gate links share ONE vertical bus just left of the gate column (no knot of curves)
-        const bx=B.l-12,dy=q.y-p.y,s=dy>0?1:-1,r=Math.min(6,Math.abs(dy)/2);
-        d=Math.abs(dy)<1?`M${f1(p.r)},${f1(p.y)} L${f1(q.l)},${f1(q.y)}`:`M${f1(p.r)},${f1(p.y)} L${f1(bx-r)},${f1(p.y)} Q${f1(bx)},${f1(p.y)} ${f1(bx)},${f1(p.y+s*r)} L${f1(bx)},${f1(q.y-s*r)} Q${f1(bx)},${f1(q.y)} ${f1(bx+r)},${f1(q.y)} L${f1(q.l)},${f1(q.y)}`;}
-      else if(q.ci===p.ci+1){const mx=(A.r+B.l)/2;d=`M${f1(p.r)},${f1(p.y)} L${f1(A.r)},${f1(p.y)} C${f1(mx)},${f1(p.y)} ${f1(mx)},${f1(q.y)} ${f1(B.l)},${f1(q.y)} L${f1(q.l)},${f1(q.y)}`;}
+      if(q.ci===p.ci+1){const lx=lanes.get(a+'>'+p.ci)??(A.r+B.l)/2,dy=q.y-p.y,s=dy>0?1:-1,r=Math.min(5,Math.abs(dy)/2);
+        d=Math.abs(dy)<1?`M${f1(p.r)},${f1(p.y)} L${f1(q.l)},${f1(q.y)}`:`M${f1(p.r)},${f1(p.y)} L${f1(lx-r)},${f1(p.y)} Q${f1(lx)},${f1(p.y)} ${f1(lx)},${f1(p.y+s*r)} L${f1(lx)},${f1(q.y-s*r)} Q${f1(lx)},${f1(q.y)} ${f1(lx+r)},${f1(q.y)} L${f1(q.l)},${f1(q.y)}`;}
       else{   // skips a column: drop below the skipped column(s), run under them, rise into the target column
         const mid=cols.slice(p.ci+1,q.ci),yf=Math.max(...mid.map(c=>c.b))+6,M1=mid[0],M2=mid[mid.length-1],m1=(A.r+M1.l)/2,m2=(M2.r+B.l)/2;low=Math.max(low,yf+4);
         d=`M${f1(p.r)},${f1(p.y)} L${f1(A.r)},${f1(p.y)} C${f1(m1)},${f1(p.y)} ${f1(m1)},${f1(yf)} ${f1(M1.l)},${f1(yf)} L${f1(M2.r)},${f1(yf)} C${f1(m2)},${f1(yf)} ${f1(m2)},${f1(q.y)} ${f1(B.l)},${f1(q.y)} L${f1(q.l)},${f1(q.y)}`;}
@@ -158,7 +216,14 @@ JS = r"""
     const chips=[...flow.querySelectorAll('[data-pn]')],hot=ctx.sel?reach(E,ctx.sel):null,hotE=hot?E.filter(([a,b])=>hot.has(a)&&hot.has(b)):null;
     chips.forEach(x=>{x.classList.toggle('hot',!!hot&&hot.has(x.dataset.pn));x.classList.toggle('dim',!!hot&&!hot.has(x.dataset.pn));x.setAttribute('aria-pressed',String(ctx.sel===x.dataset.pn));});
     if(svg){svg.classList.toggle('dimrest',!!hotE&&hotE.length>0);
-      svg.querySelectorAll('path').forEach(p=>p.classList.toggle('hot',!!hotE&&hotE.some(e=>e[0]===p.dataset.a&&e[1]===p.dataset.b)));}
+      const hf=[],hg=[];   // bus pieces: a stub is hot when its source feeds a hot gate edge, an entry when its gate is hit; the hot merge/trunk/split spans them
+      svg.querySelectorAll('path').forEach(p=>{const k=p.dataset.k;if(k==='bus'||k==='hotbus')return;
+        const on=!!hotE&&(k==='stub'?hotE.some(e=>e[0]===p.dataset.a&&e[1][0]==='g'):k==='entry'?hotE.some(e=>e[1]===p.dataset.b):hotE.some(e=>e[0]===p.dataset.a&&e[1]===p.dataset.b));
+        p.classList.toggle('hot',on);if(on&&k==='stub')hf.push(+p.dataset.y);if(on&&k==='entry')hg.push(+p.dataset.y);});
+      const hb=svg.querySelector('[data-k="hotbus"]');
+      if(hb){const x1=+hb.dataset.x1,x2=+hb.dataset.x2,ty=+hb.dataset.ty,on=hf.length>0&&hg.length>0;
+        const v=(x,ys)=>`M${x},${Math.min(...ys,ty)} L${x},${Math.max(...ys,ty)}`;
+        hb.setAttribute('d',on?`${v(x1,hf)} M${x1},${ty} L${x2},${ty} ${v(x2,hg)}`:'');hb.classList.toggle('hot',on);}}
     const st=document.querySelector('#piDrawer [data-pa-step]');
     if(st)st.textContent=ctx.sel?T(`Path of ${ctx.sel.slice(2)} · click it again to clear`,`Đường đi của ${ctx.sel.slice(2)} · bấm lần nữa để bỏ chọn`):T('Click a chip to trace its path','Bấm một chip để xem đường đi của nó');}
   // plays once, the first time the map is on screen; reduced motion: the final state at once

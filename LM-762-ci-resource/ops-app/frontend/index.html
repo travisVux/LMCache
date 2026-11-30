@@ -1,34 +1,24 @@
 <!doctype html>
-<html lang="vi">
+<html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>LMCache Release Desk</title>
-<link rel="stylesheet" href="style.css">
+<title>Release Desk</title>
+<script>
+/* shell.html was a second navigation around the page. It was retired on 2026-11-29 (one nav, one set of names).
+   This file is published as shell.html: every old shell link opens the page (index.html) on the same view, with the
+   query kept. The page then maps old page hashes to their new homes (build_nav.py XALIAS). Never a 404. */
+(function () {
+  var MAP = { now: "obs/today", today: "obs/today", history: "obs/hist", weekly: "obs/weekly", impact: "obs/impact", coming: "obs/coming",
+    releases: "obs/release", trace: "obs/trace", "ci-cost": "obs/cost", "ci-cost/cpu": "obs/cost", "ci-cost/gpu": "obs/cost/gpu",
+    "rebase-risk": "obs/overlap", gates: "gates/tiers", tests: "cpu/tiers",
+    "tests/cpu-coverage": "cpu/tiers", "tests/cpu-explorer": "cpu/explore", "tests/gpu-workloads": "gpu/tiers", "tests/gpu-mindmap": "gpu/explore" };
+  var h = location.hash.slice(1).replace(/\/+$/, ""), t = MAP[h];
+  if (!t) t = /^tests\/(cpu|gpu)-\w+$/.test(h) ? h.slice(6).replace("-", "/") : h;   // tests/cpu-cost -> cpu/cost; gates/*, r1130/*, obs/*, e/pr/N: same hash on the page
+  location.replace("index.html" + location.search + (t ? "#" + t : ""));
+})();
+</script>
+<noscript><meta http-equiv="refresh" content="0; url=index.html"></noscript>
 </head>
-<body>
-<header class="top">
-  <div class="brand">
-    <h1>LMCache Release Desk</h1>
-    <p class="sub" data-t="Decisions first. Every line links to its evidence. Local data only.|Quyết định trước. Mỗi dòng có link bằng chứng. Chỉ dữ liệu chạy local."></p>
-  </div>
-  <div class="tools">
-    <div class="seg" role="group" aria-label="language"><button data-lang="vi">VI</button><button data-lang="en">EN</button></div>
-    <button id="theme" class="ghost" data-t="Light / dark|Sáng / tối"></button>
-    <label class="tog" title=""><input type="checkbox" id="optDesc" checked> <span data-t="Descriptions|Mô tả"></span></label>
-    <label class="tog"><input type="checkbox" id="optAll"> <span data-t="Show all sections|Hiện tất cả"></span></label>
-  </div>
-</header>
-<div class="ages" id="ages" aria-label="data age"></div>
-<nav class="tabs" id="tabs" role="tablist" aria-label="views"></nav>
-<nav class="subtabs" id="subtabs" role="tablist" aria-label="sub views" hidden></nav>
-<main id="app"><p class="muted" data-t="Loading…|Đang tải…"></p></main>
-<div id="legacyWrap" hidden><iframe id="legacy" title="LMCache CI/CD & release page" loading="eager"></iframe></div>
-<aside id="drawer" hidden>
-  <div class="drawer-head"><h2 id="drawer-title"></h2><button class="ghost" id="drawer-close" aria-label="close">✕</button></div>
-  <div id="drawer-body"></div>
-</aside>
-<footer class="foot" id="foot"></footer>
-<script src="app.js"></script>
-</body>
+<body><p><a href="index.html">Release Desk</a></p></body>
 </html>

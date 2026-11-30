@@ -64,6 +64,8 @@ CSS = r"""
 .wk-ok-line{display:flex;gap:8px;align-items:center;flex-wrap:wrap;font-size:13px;color:var(--text-1)}
 .wk-hist .rd-chip+.rd-chip{margin-left:4px}
 .wk-prob td{vertical-align:top}
+.wk-prob td.ex,.wk-prob td.cp,.wk-prob td.lk{white-space:nowrap}.wk-prob td.ex{width:64px}.wk-prob td.lk{width:56px}.wk-prob td.cp{width:28px;padding-top:4px;padding-bottom:4px}   /* fixed widths: the columns line up across the per-pipeline tables */
+.wk-hist td .obsraw.sha{font-family:var(--mono);font-size:var(--fs-code)}
 .wk-prob .lab{overflow-wrap:anywhere;color:var(--text-1)}
 .wk-prob .det{display:block;margin-top:2px;font-size:12px;color:var(--text-2);overflow-wrap:anywhere}
 .wk-trend{display:flex;flex-wrap:wrap;gap:6px 4px;align-items:flex-end;margin:4px 0 6px}
@@ -76,10 +78,10 @@ CSS = r"""
 .wk-cell:hover{border-color:var(--border-strong)}
 .wk-cell:focus-visible{outline:2px solid var(--focus);outline-offset:1px}
 .wk-cell[aria-pressed="true"]{border-color:var(--accent)}
-.wk-none{display:block;width:14px;height:22px;border-radius:3px;border:1.5px dashed var(--border-strong);box-sizing:border-box;margin:4px}
+.wk-none{display:block;width:14px;height:2px;border-radius:1px;background:var(--border-strong);margin:14px 4px}   /* a quiet baseline tick, not an empty box */
 .wk-legend{display:flex;gap:12px;flex-wrap:wrap;font-size:12px;color:var(--text-2);margin:2px 0 10px}
 .wk-legend i{display:inline-block;width:10px;height:14px;border-radius:2px;vertical-align:-2px;margin-right:4px;background:var(--text-3)}
-.wk-legend i.p{background:var(--ok)}.wk-legend i.f{background:var(--bad)}.wk-legend i.t{background:var(--warn)}.wk-legend i.r{background:var(--info)}.wk-legend i.c{background:repeating-linear-gradient(135deg,var(--text-3) 0 2px,transparent 2px 5px);box-shadow:inset 0 0 0 1.5px var(--text-3)}.wk-legend i.n{background:transparent;border:1.5px dashed var(--border-strong);box-sizing:border-box}
+.wk-legend i.p{background:var(--ok)}.wk-legend i.f{background:var(--bad)}.wk-legend i.t{background:var(--warn)}.wk-legend i.r{background:var(--info)}.wk-legend i.c{background:repeating-linear-gradient(135deg,var(--text-3) 0 2px,transparent 2px 5px);box-shadow:inset 0 0 0 1.5px var(--text-3)}.wk-legend i.n{height:2px;vertical-align:3px;background:var(--border-strong)}
 .wk-hist tbody tr{cursor:pointer}
 .wk-hist tbody tr:hover td{background:var(--surface-2)}
 .wk-hist tbody tr.sel td{background:var(--accent-subtle)}
@@ -89,6 +91,7 @@ CSS = r"""
 @media (max-width:1100px){.wk-devs{grid-template-columns:repeat(2,minmax(0,1fr))}.wk-dev:nth-child(odd){border-left:0;padding-left:0}.wk-dev:nth-child(n+3){border-top:1px solid var(--divider);padding-top:12px}}
 @media (max-width:700px){.wk-tiles{grid-template-columns:repeat(2,minmax(0,1fr))!important}.wk-tiles>.dk-tile:nth-child(3){border-left:0}.wk-tiles>.dk-tile:nth-child(n+3){border-top:1px solid var(--divider)}}
 @media (max-width:520px){.wk-devs{grid-template-columns:1fr}.wk-dev{border-left:0!important;padding-left:0}.wk-dev+.wk-dev{border-top:1px solid var(--divider);padding-top:12px}}
+.wk-next{margin:2px 0 6px;color:var(--text-2);font-size:var(--fs-body-sm)}.wk-next .rd-btn{margin-left:6px}
 /* phones: a problem row stacks (chip + exit + copy + link on one line, the label below at full width) */
 @media (max-width:700px){.viz-root table.wk-prob,.wk-prob tbody,.wk-prob tr{display:block!important;width:100%}.wk-prob tr{padding:6px 0;border-bottom:1px solid var(--border)}
   .wk-prob td{display:inline-block;width:auto!important;border:0!important;padding:2px 6px 2px 0!important;vertical-align:middle}.wk-prob td:nth-child(2){display:block;padding:4px 0!important}}
@@ -134,7 +137,7 @@ JS = r"""
   const NORUN=p=>['scheduled','not_created','not_run'].includes(p.state);
   const laneSt=l=>!l?'not_run':(l.pipelines||[]).length&&(l.pipelines||[]).every(NORUN)?'did_not_run':l.state;
   const laneChip=s=>{const x=LANE[s]||['unk',s,s];return rchip(x[0],esc(T(x[1],x[2])));};
-  const KIND={failed:['fail','failed','lỗi'],not_run:['fail','not run','không chạy'],build:['fail','build failed','build lỗi'],missing:['fail','missing','thiếu'],
+  const KIND={failed:['fail','failed','lỗi'],not_run:['fail','not run','không chạy'],build:['fail','build failed','build lỗi'],missing:['fail','expected job did not run','job mong đợi không chạy'],
     suite_skipped:['attn','suite skipped','bỏ qua suite'],workload_skipped:['attn','workload skipped','bỏ qua workload'],soft_failed:['attn','soft failed','lỗi mềm']};
   const kindChip=k=>{const x=KIND[k]||['fail',k,k];return rchip(x[0],esc(T(x[1],x[2])));};
   const PST={passed:['passed','đạt'],failed:['failed','lỗi'],canceled:['canceled','đã hủy'],running:['running','đang chạy'],not_created:['did not run','không chạy'],scheduled:['did not run','không chạy']};
@@ -144,7 +147,8 @@ JS = r"""
   const lanesOf=r=>DEV.map(d=>[d,(r.lanes||{})[d]]).concat(Object.keys(r.lanes||{}).filter(d=>!DEV.includes(d)).map(d=>[d,r.lanes[d]]));
   const ran=r=>lanesOf(r).filter(([,l])=>l&&l.state!=='not_run'&&laneSt(l)!=='did_not_run');
   const pipes=r=>ran(r).flatMap(([d,l])=>(l.pipelines||[]).map(p=>({...p,device:d})));
-  const probs=r=>pipes(r).filter(p=>!NORUN(p)).flatMap(p=>(p.problems||[]).map(q=>({...q,device:p.device,slug:p.slug,number:p.number,purl:p.url})));
+  const PQ=p=>(p.problems||[]).filter((q,i,a)=>!(q.kind==='build'&&a.length>1));
+  const probs=r=>pipes(r).filter(p=>!NORUN(p)).flatMap(p=>PQ(p).map(q=>({...q,device:p.device,slug:p.slug,number:p.number,purl:p.url})));
   const pOK=p=>!(p.problems||[]).length&&p.state==='passed';
   const hasRep=r=>ran(r).some(([,l])=>l.report);
   const done=r=>['passed','failed','timed_out'].includes(r.verdict);
@@ -201,7 +205,7 @@ JS = r"""
       (lanes.length?` · ${T('lanes','lane')}: ${lanes.join(' · ')}`:'')+cmp+`</p>`;
   }
   function schedLine(){const S=W.schedule||{};const en=S.enabled===true?T('enabled on dev','đã bật trên dev'):S.enabled===false?T('not enabled on dev yet: manual runs only','chưa bật trên dev: chỉ chạy tay'):T('state unknown','chưa rõ trạng thái');
-    return `<p class="wk-line dk-mute">${T('Schedule','Lịch')}: ${raw(S.text||'Sun 08:00 UTC (cron 0 8 * * 0)')} · ${en} · ${a(W.workflow_url,'weekly_full_build.yml ↗')} · ${T('collected','thu thập lúc')} ${when(W.collected_at)}</p>`;}
+    return `<p class="wk-line dk-mute">${T('Schedule','Lịch')}: ${raw(((s)=>T(s,s.replace(/^Sun /,'CN ')))(S.text||'Sun 08:00 UTC (cron 0 8 * * 0)'))} · ${en} · ${a(W.workflow_url,'weekly_full_build.yml ↗')} · ${T('collected','thu thập lúc')} ${when(W.collected_at)}</p>`;}
   function devices(r){
     if(!r)return '';
     const known=new Set(RUNS.flatMap(x=>Object.keys(x.lanes||{})));
@@ -209,7 +213,7 @@ JS = r"""
       if(!l||l.state==='not_run'){const why=!known.has(d)?T('No lane for this device in the workflow yet.','Workflow chưa có lane cho thiết bị này.'):T('Not part of this run (device input or skipped job).','Không thuộc run này (input device hoặc job bị bỏ qua).');
         return `<div class="wk-dev off" data-dev="${esc(d)}"><h3>${dn(d)} ${laneChip('not_run')}</h3><p class="dk-mute" style="margin:0">${why}</p></div>`;}
       const P=l.pipelines||[],ok=P.filter(pOK).length,bad=l.state==='failed'||l.state==='timed_out';
-      const list=P.length?`<ul class="wk-pl">`+P.map(p=>{const n=NORUN(p)?0:(p.problems||[]).length;const c=pOK(p)?'pass':NORUN(p)?'unk':n||p.state==='failed'?'fail':CH[p.state]||'unk';
+      const list=P.length?`<ul class="wk-pl">`+P.map(p=>{const n=NORUN(p)?0:PQ(p).length;const c=pOK(p)?'pass':NORUN(p)?'unk':n||p.state==='failed'?'fail':CH[p.state]||'unk';
         return `<li>${rchip(c,esc(PST[p.state]?T(...PST[p.state]):p.state||'?'))}<span class="nm">${raw(p.slug)}${n?` <span class="rd-chip fail">${n} ${T('problems','vấn đề')}</span>`:''}${(p.retried||[]).length?` <span class="rd-chip attn" title="${esc((p.retried||[]).join(', '))}">${(p.retried||[]).length} ${T('retried','chạy lại')}</span>`:''}</span>${a(p.url,'#'+esc(p.number))}</li>`;}).join('')+`</ul>`
         :`<p class="dk-mute" style="margin:6px 0 0">${l.state==='running'?T('Still running: the pipelines and report.json appear when this lane finishes.','Đang chạy: pipeline và report.json sẽ hiện khi lane này chạy xong.'):l.report?T('The report lists no pipeline.','Report không có pipeline nào.'):T('No report.json for this lane (not uploaded, or the artifact expired before it was collected).','Lane này không có report.json (chưa upload, hoặc artifact đã hết hạn trước khi thu thập).')}</p>`;
       return `<div class="wk-dev" data-dev="${esc(d)}"><h3>${dn(d)} ${laneChip(laneSt(l))}</h3>`+(laneSt(l)==='did_not_run'?`<p class="dk-mute" style="margin:0" data-wk="norun">${T(`The Buildkite build stayed ${P[0].state==='scheduled'?'scheduled':'not created'}: no agent ran it, so it is not counted as a problem.`,`Build Buildkite vẫn ở trạng thái ${P[0].state==='scheduled'?'chờ lịch':'chưa tạo'}: không agent nào chạy nên không tính là vấn đề.`)}</p>`:'')+
@@ -222,6 +226,7 @@ JS = r"""
       l.artifact?`# report.json + failed-job logs of this lane\ngh run download ${r.run_id} -R ${REPO} -n ${l.artifact}`:'',
       q.url?`# Buildkite job\n# ${q.url}`:'',
       l.job_id?`# re-run only this lane (new Buildkite builds: hours of GPU time)\ngh run rerun ${r.run_id} --job ${l.job_id} -R ${REPO}`:''].filter(Boolean).join('\n');}
+  const CPI='<svg class="g" viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h8"/></svg>';   // same icon copy button as Triage / Release Desk
   function problems(r){
     if(!r)return '';
     const Q=probs(r);
@@ -229,14 +234,20 @@ JS = r"""
       if(hasRep(r)&&(r.verdict==='passed'||r.verdict==='failed'))return `<div class="wk-ok-line" data-wk="allok">${rchip('pass','OK')}${T('All required suites passed, 0 unexpected skips.','Mọi suite bắt buộc đều đạt, 0 lần bỏ qua ngoài dự kiến.')}</div>`;
       return `<p class="dk-mute" data-wk="noreport">${r.verdict==='running'?T('Still running: problems appear when a lane finishes.','Đang chạy: vấn đề sẽ hiện khi một lane chạy xong.'):T('No report for this run, so no problem list (the lanes did not finish).','Run này không có report nên không có danh sách vấn đề (các lane chưa chạy xong).')}</p>`;}
     const g={};Q.forEach(q=>{const k=q.device+'|'+q.slug;(g[k]=g[k]||[]).push(q);});
-    return Object.values(g).map(qs=>{const q0=qs[0];
-      return `<div class="dk-grp"><b>${dn(q0.device)}</b> · ${a(q0.purl,raw(q0.slug)+' #'+esc(q0.number)+' ↗')} · ${qs.length} ${T('problems','vấn đề')}</div>`+
+    // WP-B (content plan 4.3): each failing pipeline says what to do next and who owns it (CODEOWNERS of its pipeline file = a group)
+    const OWN=W.owners||{},own=slug=>{const o=OWN[slug];if(!o||!o.who)return T('no owner set','chưa có người phụ trách');
+      const tk=String(o.who).split(/[\s,]+/).filter(Boolean),nm=tk.filter(x=>!/^\+\d+$/.test(x)),n=nm.length+tk.filter(x=>/^\+\d+$/.test(x)).reduce((s,x)=>s+(+x.slice(1)),0);
+      return `<span data-own="group" title="${esc(T('CODEOWNERS of the pipeline file: ','CODEOWNERS của file pipeline: ')+o.who+T(' · nobody is assigned',' · chưa ai được giao'))}">CODEOWNERS: <span class="obsraw">@${esc(nm[0])}${n>1?' +'+(n-1):''}</span></span>`;};
+    const clean=s=>String(s||'').replace(/^\^/,'').replace(/:[a-z0-9_+-]+:\s*/g,'').trim();   // Buildkite labels: no emoji codes, no regex anchor
+    return Object.values(g).map(qs=>{const q0=qs[0],qf=qs.find(q=>q.kind==='failed')||q0;
+      return `<div class="dk-grp"><b>${dn(q0.device)}</b> · ${a(q0.purl,raw(q0.slug)+' #'+esc(q0.number)+' ↗')} · ${qs.length} ${T(qs.length===1?'problem':'problems','vấn đề')}</div>`+
+      `<p class="wk-next" data-wk="next"><b>${T('Next','Việc tiếp theo')}:</b> ${T('copy the debug command, read the failed job log, then fix the test or the pipeline.','chép lệnh debug, đọc log job lỗi, rồi sửa test hoặc pipeline.')} ${T('Owner','Phụ trách')}: ${own(q0.slug)} <button type="button" class="rd-btn sm ghost dk-copy" data-cmd="${esc(cmd(r,qf))}" title="${esc(cmd(r,qf))}">${T('Copy debug command','Chép lệnh debug')}</button></p>`+
       `<div class="dk-scroll"><table class="dk-t wk-prob" data-wk="problems"><tbody>`+qs.map(q=>{const skipId=/^weekly-skip-/.test(q.label||'');
-        const main=skipId?(q.detail||q.label):(q.label||q.detail||'');const det=skipId?q.label:(q.label&&q.detail?q.detail:'');
+        const main=skipId?(q.detail||q.label):clean(q.label||q.detail||'');const det=skipId?q.label:(q.label&&q.detail?q.detail:'');
         return `<tr><td style="width:1%">${kindChip(q.kind)}</td><td><span class="lab obsraw">${esc(main)}</span>${det?`<span class="det obsraw">${esc(det.length>220?det.slice(0,220)+'…':det)}</span>`:''}</td>`+
-          `<td class="dk-mute" style="white-space:nowrap">${q.exit_status!=null?'exit '+esc(q.exit_status):''}</td>`+
-          `<td style="white-space:nowrap"><button type="button" class="dk-copy" data-cmd="${esc(cmd(r,q))}" title="${esc(cmd(r,q))}">${T('copy debug cmd','chép lệnh debug')}</button></td>`+
-          `<td style="white-space:nowrap">${a(q.url||q.purl,q.url?T('job ↗','job ↗'):T('build ↗','build ↗'))}</td></tr>`;}).join('')+`</tbody></table></div>`;}).join('');
+          `<td class="dk-mute ex">${q.exit_status!=null?'exit '+esc(q.exit_status):''}</td>`+
+          `<td class="cp"><button type="button" class="rd-btn sm ghost icon dk-copy" data-cmd="${esc(cmd(r,q))}" title="${esc(cmd(r,q))}" aria-label="${esc(T('Copy debug command','Chép lệnh debug'))}">${CPI}</button></td>`+
+          `<td class="lk">${a(q.url||q.purl,q.url?T('job ↗','job ↗'):T('build ↗','build ↗'))}</td></tr>`;}).join('')+`</tbody></table></div>`;}).join('');
   }
   function weekStart(t){const d=new Date(t);d.setUTCHours(0,0,0,0);d.setUTCDate(d.getUTCDate()-((d.getUTCDay()+6)%7));return d;}
   function trend(){
@@ -252,7 +263,7 @@ JS = r"""
     const done=RUNS.filter(r=>['passed','failed','timed_out'].includes(r.verdict)),pass=done.filter(r=>r.verdict==='passed').length;
     const rows=RUNS.map(r=>{const s=st(r.verdict),P=pipes(r),Q=probs(r),on=String(r.run_id)===String(SEL);
       return `<tr class="${on?'sel':''}" data-wk-row="${r.run_id}"${on?' aria-current="true"':''}><td><button type="button" class="wk-pick" data-wk-run="${r.run_id}" aria-label="${esc(T('Show run','Xem run')+' #'+r.number)}">#${esc(r.number)}</button></td>`+
-        `<td>${when(r.created_at)}</td><td>${trig(r.event)}</td><td>${raw(sha(r.head_sha))}</td>`+
+        `<td>${when(r.created_at)}</td><td>${trig(r.event)}</td><td><span class="obsraw sha">${esc(sha(r.head_sha))}</span></td>`+
         `<td>${rchip(s[0],esc(T(s[1],s[2])))}</td>`+
         `<td>${lanesOf(r).filter(([,l])=>l&&l.state!=='not_run').map(([d,l])=>`<span class="rd-chip ${(LANE[laneSt(l)]||['unk'])[0]}" title="${esc(T(...(LANE[laneSt(l)]||[0,l.state,l.state]).slice(1)))}">${dn(d)}</span>`).join('')||'–'}</td>`+
         `<td>${P.length?`${P.filter(pOK).length} / ${P.length}`:'–'}</td><td>${hasRep(r)?Q.length:'–'}</td><td>${dur(wall(r))}</td></tr>`;}).join('');

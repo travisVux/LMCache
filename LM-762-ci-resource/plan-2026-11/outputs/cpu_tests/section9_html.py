@@ -2,18 +2,35 @@
 
 HTML = r"""
 <!-- CPU-TESTS:START -->
-<section class="card" id="cpu" data-view="cpu" data-tab="overview">
-  <div class="head"><h2>1 · CPU tests at a glance</h2>
-  <p class="sub">Size of the unit-test suite on the CPU job and on the required GPU unit pod.</p></div>
-  <div class="tiles" id="cpuTiles"></div>
+<section class="card" data-view="cpu" data-tab="explore" id="cpu">
+  <div class="head"><h2>8 · Test explorer</h2>
+  <p class="sub" id="exSrc" data-ux="lead">Which tests cover a file or a feature area. Search a path, a test name or a word from a docstring.</p>
+  <p class="note" id="exSrcL">Source: one GitHub Actions Test job on commit 05d8eb84 (job log of 2026-11-06). Tests added later and GPU-only tests are not listed.</p></div>
+  <div class="ex-bar">
+    <input type="search" id="exQ" placeholder="Search: eviction, lora, shm, restart, quota…">
+    <select id="exA"><option value="">All feature areas</option></select>
+    <label><input type="checkbox" id="exSk"> with skips</label>
+    <label><input type="checkbox" id="exCur"> ★ gate-critical</label>
+    <select id="exSort"><option value="area">By area</option><option value="secs">Slowest first</option><option value="tests">Most tests</option></select>
+    <span class="ex-count" id="exN"></span>
+  </div>
+  <details class="rp-foldable" id="gcFold" style="margin:0 0 12px">
+    <summary>★ Gate-critical tests (hand-written)</summary>
+    <p class="sub" style="margin:0 0 8px">The tests that decide whether a PR merges, explained by hand. Source: <code>curated_tests.py</code>.</p>
+    <div class="ex-bar"><span id="gcChips" class="gc-chips"></span><input type="search" id="gcQ" placeholder="Search: lock, LoRA, prefetch, restart…"><span class="ex-count" id="gcN"></span></div>
+    <table class="gc" id="gc"><thead><tr><th>Test</th><th>What it guards in LMCache</th><th>If it fails</th><th>Look at</th></tr></thead><tbody></tbody></table>
+  </details>
+  <div id="exList"></div>
+  <div style="margin-top:10px"><button type="button" id="exMore" class="theme">Show more</button></div>
 </section>
 
-<section class="card" data-view="cpu" data-tab="overview">
-  <div class="head"><h2>2 · Which unit tests run where</h2>
-  <p class="sub">Same commit, measured test by test. Who gates what: <a class="xlink" data-goto="gates/guide">Gates &amp; tiers → 1</a></p></div>
+<section class="card" data-view="gates" data-tab="tiers" id="runners">
+  <div class="head"><h2>6 · Which unit tests run where</h2>
+  <p class="sub" data-ux="lead">The same commit on both runners, compared test by test: the GitHub Actions Test job (CPU, does not block a merge) and k3-unit-tests (GPU, required).</p></div>
   <div class="ovl" id="ovl"></div>
   <div class="legend" id="ovlLegend"></div>
-  <p class="callout">→ 327 vLLM-connector / lazy-offload tests run only on GHA Test (advisory): k3 has no vLLM, so no merge gate covers them.</p>
+  <p class="callout">327 vLLM-connector and lazy-offload tests run only in the GitHub Actions Test job: k3 has no vLLM, so no merge gate covers them. <a class="xlink" data-goto="obs/impact">Proposal: put them behind a gate →</a></p>
+  <p class="note no-ent">Source: build #14829 of the GPU unit pod and GitHub Actions run 42189301949, both on commit 05d8eb84, 2026-11-06.</p>
 </section>
 
 <section class="card" data-view="cpu" data-tab="tiers">
@@ -34,26 +51,6 @@ HTML = r"""
   <div class="legend" id="hmLegend"></div>
 </section>
 
-<section class="card" data-view="gpu" data-tab="tiers">
-  <div class="head"><h2>4 · CPU E2E: one script, two runners</h2>
-  <p class="sub"><code>.github/scripts/run-cpu-e2e-validation.sh</code> — real vLLM-CPU + LMCache server.</p></div>
-  <div class="runners">
-    <div class="runner"><span class="badge adv">advisory</span><b>Buildkite cpu_e2e_validation</b><span>in k3-multiprocess-smoke on every ready PR · 3 transfer modes · 3.6 min p50</span></div>
-    <div class="runner"><span class="badge adv">advisory</span><b>GHA cpu_device.yml</b><span>6 legs · Ubuntu + macOS · opt-125m + DeepSeek-V2-Lite (MLA, dummy) · grpc / grpc-aio / grpc-native</span></div>
-  </div>
-  <ol class="flow">
-    <li><b>Start</b><span>server + vLLM serve</span></li>
-    <li><b>Transport</b><span>log shows expected mode</span></li>
-    <li><b>Store</b><span>1st request writes chunks</span></li>
-    <li><b>Hit</b><span>2nd request reads chunks</span></li>
-    <li><b>Reset</b><span>miss, then re-store</span></li>
-    <li><b>Restart</b><span>vLLM restarts, still hit</span></li>
-    <li><b>Same output</b><span>5 runs identical</span></li>
-    <li><b>No false hit</b><span>other prompt misses</span></li>
-  </ol>
-  <p class="note">GHA legs also run <code>lmcache bench server</code> (2 modes) first.</p>
-</section>
-
 <section class="card" data-view="cpu" data-tab="tiers">
   <div class="head"><h2>5 · CPU-excluded suites</h2>
   <p class="sub" id="nrSub"></p></div>
@@ -61,40 +58,6 @@ HTML = r"""
   <div style="max-height:480px;overflow:auto"><table class="nr" id="nr"><thead><tr><th>File</th><th>Area</th><th>Why</th><th>CPU-portable</th><th class="r">Lines</th></tr></thead><tbody></tbody></table></div>
 </section>
 
-<section class="card" data-view="cpu" data-tab="cost">
-  <div class="head"><h2>6 · Time: same unit tests, two runners</h2>
-  <p class="sub">The same unit tests on the CPU job and on the GPU unit pod, plus the slowest files.</p></div>
-  <div class="tline" id="tline"></div>
-  <p class="callout"><b>→ Use GHA Test as the early-fail signal for k3-unit-tests.</b> Cost per push: ≈76 CPU runner-min (4 Python versions × ≈19 min = 2.3 disk + 3.3 install + 12.5 pytest; drafts: 3.12 only).</p>
-  <h3 class="h3">Slowest 15 files (CPU job)</h3>
-  <div class="slow" id="slow"></div>
-</section>
-
-<section class="card" data-view="cpu" data-tab="findings">
-  <div class="head"><h2>7 · Fail-fast findings</h2>
-  <p class="sub">Actionable findings from the CI logs; hover a card for evidence.</p></div>
-  <div class="ffg" id="ffg"></div>
-</section>
-
-<section class="card" data-view="cpu" data-tab="explore">
-  <div class="head"><h2>8 · Test explorer</h2></div>
-  <div class="ex-bar">
-    <input type="search" id="exQ" placeholder="Search: eviction, lora, shm, restart, quota…">
-    <select id="exA"><option value="">All feature areas</option></select>
-    <label><input type="checkbox" id="exSk"> with skips</label>
-    <label><input type="checkbox" id="exCur"> ★ gate-critical</label>
-    <select id="exSort"><option value="area">By area</option><option value="secs">Slowest first</option><option value="tests">Most tests</option></select>
-    <span class="ex-count" id="exN"></span>
-  </div>
-  <details class="rp-foldable" id="gcFold" style="margin:0 0 12px">
-    <summary>★ Gate-critical tests (hand-written)</summary>
-    <p class="sub" style="margin:0 0 8px">The tests that decide whether a PR merges, explained by hand. Source: <code>curated_tests.py</code>.</p>
-    <div class="ex-bar"><span id="gcChips" class="gc-chips"></span><input type="search" id="gcQ" placeholder="Search: lock, LoRA, prefetch, restart…"><span class="ex-count" id="gcN"></span></div>
-    <table class="gc" id="gc"><thead><tr><th>Test</th><th>What it guards in LMCache</th><th>If it fails</th><th>Look at</th></tr></thead><tbody></tbody></table>
-  </details>
-  <div id="exList"></div>
-  <div style="margin-top:10px"><button type="button" id="exMore" class="theme">Show more</button></div>
-</section>
 <!-- CPU-TESTS:END -->
 """
 
@@ -184,8 +147,8 @@ def _fastfail_card():
             f"saves at most {req['gpu_hours']:,} GPU-h of {base:,} GPU-h ({rp:.1f}%). By trigger {lo:.1f}–{hi:.1f}%; all three incl. the advisory GHA Test: "
             f"{allt['gpu_hours']:,} GPU-h ({ap:.1f}%). An upper bound, not a measured saving; track the real effect in 4C / 5C. Numbers: Release Management → GPU load.")
     d_vi = (f"Mô phỏng lại {n} build PR của MP có chạy job GPU, {a} → {b}: huỷ khi một check bắt buộc (Code Quality hoặc k3-unit) lỗi "
-            f"tiết kiệm tối đa {req['gpu_hours']:,} GPU-giờ trên {base:,} GPU-giờ ({rp:.1f}%). Theo từng trigger {lo:.1f}–{hi:.1f}%; cả ba gồm cả GHA Test (không bắt buộc): "
-            f"{allt['gpu_hours']:,} GPU-giờ ({ap:.1f}%). Là mức tối đa, không phải tiết kiệm đo được; theo dõi hiệu quả thật ở 4C / 5C. Số liệu: Release Management → tải GPU.")
+            f"tiết kiệm tối đa {req['gpu_hours']:,} giờ GPU trên {base:,} giờ GPU ({rp:.1f}%). Theo từng trigger {lo:.1f}–{hi:.1f}%; cả ba gồm cả GHA Test (không bắt buộc): "
+            f"{allt['gpu_hours']:,} giờ GPU ({ap:.1f}%). Là mức tối đa, không phải tiết kiệm đo được; theo dõi hiệu quả thật ở 4C / 5C. Số liệu: Release Management → tải GPU.")
     return t_en, d_en, {t_en: t_vi, d_en: d_vi}
 
 
@@ -258,7 +221,7 @@ JS_ADD = r"""
   })();
   // timeline: same tests, two runners
   (function(){
-    const box=$('#tline'), MAX=50;
+    const box=$('#tline'), MAX=50; if(!box) return;   // section not emitted since 2026-11-29 (content plan: CPU cost merged away)
     const rows=[
       ['GHA Test (CPU)','advisory · 9,326 tests',[[0,5.6,'setup','var(--surface-2)','var(--text-secondary)','free disk + pip install'],[5.6,18.1,'pytest 12.5 min','var(--series-3)','#fff','751 s']]],
       ['k3-unit-tests (GPU)','required · 10,258 tests',[[0,24.9,'waiting for a GPU · 25 min','transparent','var(--text-secondary)','job created 08:40 → started 09:05'],[24.9,48.8,'run 24 min','var(--series-1)','#fff','pytest 1,350 s']]],
@@ -275,5 +238,6 @@ JS_ADD = r"""
 
   // findings cards
   const BL={new:'new',ok:'confirmed',part:'partly',fix:'easy fix'};
-  const ff=$('#ffg');D.findings.forEach(f=>{const c=el('div',{class:'ffc',tabindex:'0'});c.append(el('span',{class:'badge '+f[0]},BL[f[0]]),el('div',{class:'t'},f[1]),el('div',{class:'d'},f[2]),el('div',{class:'a'},f[3]));tipOn(c,'Evidence',f[1],f[4]);ff.appendChild(c);});
+  const ff=$('#ffg');if(ff)D.findings.forEach(f=>{   // the findings are rows of the proposals backlog now (build_ops_tabs.py)
+    const c=el('div',{class:'ffc',tabindex:'0'});c.append(el('span',{class:'badge '+f[0]},BL[f[0]]),el('div',{class:'t'},f[1]),el('div',{class:'d'},f[2]),el('div',{class:'a'},f[3]));tipOn(c,'Evidence',f[1],f[4]);ff.appendChild(c);});
 """

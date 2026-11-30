@@ -182,7 +182,9 @@ def main():
         if shrank:
             warns.append({"source": "size", "error": "lost more than half since the live build: " + ", ".join(shrank[:6])})
     tot = nodes.get("totalCount")
-    if tot and len(nn) < tot:
+    if tot and len(nn) < tot and nodes.get("window_days"):
+        warns.append({"source": "obsSnap.prs_gql", "error": f"PR scope: the {len(nn)} open PRs opened in the last {nodes['window_days']} days are analysed, of {tot} open (older open PRs are out of scope)"})
+    elif tot and len(nn) < tot:
         warns.append({"source": "obsSnap.prs_gql", "error": f"PR list truncated: {len(nn)} most recently updated of {tot} open PRs are analysed (pr_pages)"})
 
     # PR Inspector reads origin/dev

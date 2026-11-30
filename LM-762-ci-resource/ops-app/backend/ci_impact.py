@@ -326,21 +326,21 @@ def compare(B, A, weekly=None, after_extra=None):
     R = lambda x, n=1: None if x is None else round(x, n)  # noqa: E731
     # ---- GPU resource & waste
     rows += [
-        metric("gpu_h_day", "gpu", "GPU-hours per day (unit + multiprocess, without the weekly full build)", "GPU-giờ mỗi ngày (unit + multiprocess, không tính weekly full build)", "GPU-h", "down",
+        metric("gpu_h_day", "gpu", "GPU hours per day (unit + multiprocess, without the weekly full build)", "Giờ GPU mỗi ngày (unit + multiprocess, không tính weekly full build)", "GPU-h", "down",
                R(B["gpu_h_day"]), R(A["gpu_h_day"]), B["n_pr_jobs"], A["n_pr_jobs"], 50),
-        metric("gpu_h_day_pr", "gpu", "PR GPU-hours per day", "GPU-giờ của PR mỗi ngày", "GPU-h", "down",
+        metric("gpu_h_day_pr", "gpu", "PR GPU hours per day", "Giờ GPU của PR mỗi ngày", "GPU-h", "down",
                R(B["gpu_h_day_pr"]), R(A["gpu_h_day_pr"]), B["n_pr_jobs"], A["n_pr_jobs"], 50),
-        metric("gpu_h_per_push", "gpu", "GPU-hours per PR push", "GPU-giờ mỗi lần push PR", "GPU-h", "down",
+        metric("gpu_h_per_push", "gpu", "GPU hours per PR push", "Giờ GPU mỗi lần push PR", "GPU-h", "down",
                R(B["gpu_h_per_push"], 2), R(A["gpu_h_per_push"], 2), B["n_pushes"], A["n_pushes"], 100,
                note=["per PR commit with a GPU build: a per-PR number would grow with the window length", "theo commit PR có build GPU: số theo PR sẽ tăng theo độ dài cửa sổ"]),
-        metric("draft_gpu_unit", "gpu", "Draft-PR GPU-hours per day · k3-unit-tests", "GPU-giờ trên PR draft mỗi ngày · k3-unit-tests", "GPU-h", "down",
+        metric("draft_gpu_unit", "gpu", "Draft-PR GPU hours per day · k3-unit-tests", "Giờ GPU trên PR draft mỗi ngày · k3-unit-tests", "GPU-h", "down",
                R(B["draft_gpu_h_day_unit"]), R(A["draft_gpu_h_day_unit"]), B["n_builds_known_unit"], A["n_builds_known_unit"], 20,
                note=["PR draft state at build creation, from the GitHub timeline (ready-for-review / convert-to-draft events)", "Trạng thái draft của PR lúc tạo build, từ timeline GitHub (sự kiện ready-for-review / convert-to-draft)"]),
-        metric("draft_gpu_mp", "gpu", "Draft-PR GPU-hours per day · k3-multiprocess-*", "GPU-giờ trên PR draft mỗi ngày · k3-multiprocess-*", "GPU-h", "down",
+        metric("draft_gpu_mp", "gpu", "Draft-PR GPU hours per day · k3-multiprocess-*", "Giờ GPU trên PR draft mỗi ngày · k3-multiprocess-*", "GPU-h", "down",
                R(B["draft_gpu_h_day_mp"]), R(A["draft_gpu_h_day_mp"]), B["n_builds_known_mp"], A["n_builds_known_mp"], 20),
         metric("draft_share", "gpu", "Share of PR GPU time on draft commits", "Tỉ lệ GPU của PR chạy trên commit draft", "%", "down",
                R(B["draft_share"]), R(A["draft_share"]), B["n_known_draft"], A["n_known_draft"], 50),
-        metric("after_draft", "gpu", "GPU-min per day that ran after the PR went back to draft", "GPU-phút mỗi ngày chạy sau khi PR về draft", "GPU-min", "down",
+        metric("after_draft", "gpu", "GPU-min per day that ran after the PR went back to draft", "Phút GPU mỗi ngày chạy sau khi PR về draft", "GPU-min", "down",
                R(B["after_draft_gpu_min_day"]), R(A["after_draft_gpu_min_day"]), B["n_conv"], A["n_conv"], 5,
                note=["builds made before a convert-to-draft that kept running while the PR was a draft; pr_draft_cancel_buildkite.yml should stop them. N = convert-to-draft events", "build tạo trước khi PR về draft nhưng vẫn chạy trong lúc PR là draft; pr_draft_cancel_buildkite.yml lẽ ra phải dừng chúng. N = số lần về draft"]),
     ]
@@ -349,18 +349,18 @@ def compare(B, A, weekly=None, after_extra=None):
                            B["gpu_queue"][i], A["gpu_queue"][i], B["gpu_queue"][2], A["gpu_queue"][2], 100 if i == 0 else 300,
                            note=["runnable -> started on Buildkite, GPU jobs of PR builds", "runnable -> started trên Buildkite, job GPU của build PR"] if i == 0 else None))
     rows += [
-        metric("retry_waste_gpu", "gpu", "GPU-hours per day on retries that failed again", "GPU-giờ mỗi ngày cho các lần retry vẫn lỗi", "GPU-h", "down", R(B["retry_waste_gpu_h_day"], 2), R(A["retry_waste_gpu_h_day"], 2), B["repeat_rate"][1], A["repeat_rate"][1], 200,
-               note=["an automatic retry of a broken test only burns GPU: fix or quarantine the workload", "retry tự động của test hỏng chỉ đốt GPU: sửa hoặc cách ly workload"]),
+        metric("retry_waste_gpu", "gpu", "GPU hours per day on retries that failed again", "Giờ GPU mỗi ngày cho các lần retry vẫn lỗi", "GPU-h", "down", R(B["retry_waste_gpu_h_day"], 2), R(A["retry_waste_gpu_h_day"], 2), B["repeat_rate"][1], A["repeat_rate"][1], 200,
+               note=["an automatic retry of a broken test only burns GPU: fix or quarantine the workload", "chạy lại tự động của test hỏng chỉ đốt GPU: sửa hoặc cách ly workload"]),
         metric("repeat_rate", "gpu", "Retries that failed again (share of PR GPU job attempts)", "Retry vẫn lỗi (tỉ lệ trên lượt job GPU của PR)", "%", "down", R(B["repeat_rate"][0], 2), R(A["repeat_rate"][0], 2), B["repeat_rate"][1], A["repeat_rate"][1], 200),
     ]
-    rows.append(metric("weekly_gpu", "gpu", "Weekly full build GPU-hours in the window (Buildkite)", "GPU-giờ của weekly full build trong cửa sổ (Buildkite)", "GPU-h", "info",
+    rows.append(metric("weekly_gpu", "gpu", "Weekly full build GPU hours in the window (Buildkite)", "Giờ GPU của weekly full build trong cửa sổ (Buildkite)", "GPU-h", "info",
                        None, R(A["weekly_gpu_h"]) if A.get("n_weekly_builds") else None, None, A.get("n_weekly_builds"), 1, after_only=True,
                        note=["Buildkite builds on ci-weekly-full (N = builds); kept out of the PR and daily totals", "build Buildkite trên ci-weekly-full (N = số build); không cộng vào tổng PR và tổng mỗi ngày"]))
     if X.get("draft_cancel") is not None:
         dc = X["draft_cancel"]
         rows.append(metric("draft_cancel_runs", "gpu", "Buildkite builds cancelled within 3 min of a convert-to-draft", "Build Buildkite bị huỷ trong 3 phút sau khi PR về draft", "builds", "info",
                            None, dc.get("cancelled"), None, dc.get("runs"), 1, after_only=True,
-                           note=[f"{dc.get('runs', 0)} runs of pr_draft_cancel_buildkite.yml; GPU-min spent before the cancel: {dc.get('spent_gpu_min', 0)}", f"{dc.get('runs', 0)} lần chạy pr_draft_cancel_buildkite.yml; GPU-phút đã chạy trước khi huỷ: {dc.get('spent_gpu_min', 0)}"]))
+                           note=[f"{dc.get('runs', 0)} runs of pr_draft_cancel_buildkite.yml; GPU-min spent before the cancel: {dc.get('spent_gpu_min', 0)}", f"{dc.get('runs', 0)} lần chạy pr_draft_cancel_buildkite.yml; phút GPU đã chạy trước khi huỷ: {dc.get('spent_gpu_min', 0)}"]))
     # ---- multiprocess split
     rows += [
         metric("heavy_day", "mp", "k3-multiprocess-test (heavy) PR builds per day", "Build PR k3-multiprocess-test (heavy) mỗi ngày", "builds", "down",
@@ -370,11 +370,11 @@ def compare(B, A, weekly=None, after_extra=None):
         metric("smoke_cov", "mp", "Ready PR pushes that got the smoke tier", "Lần push PR ready có chạy tầng smoke", "%", "up",
                None, R(A["smoke_cov"][0]), None, A["smoke_cov"][1], 50, after_only=True,
                note=["ready PR commits with a k3-unit-tests build that also have a k3-multiprocess-smoke build", "commit PR ready có build k3-unit-tests và cũng có build k3-multiprocess-smoke"]),
-        metric("mp_gpu_pr", "mp", "Multiprocess PR GPU-hours per day (heavy + smoke)", "GPU-giờ multiprocess của PR mỗi ngày (heavy + smoke)", "GPU-h", "down",
+        metric("mp_gpu_pr", "mp", "Multiprocess PR GPU hours per day (heavy + smoke)", "Giờ GPU multiprocess của PR mỗi ngày (heavy + smoke)", "GPU-h", "down",
                R(B["mp_gpu_h_day_pr"]), R(A["mp_gpu_h_day_pr"]), B["n_heavy"] + B["n_smoke"], A["n_heavy"] + A["n_smoke"], 10),
-        metric("gpu_per_heavy", "mp", "GPU-hours per heavy PR build", "GPU-giờ mỗi build PR heavy", "GPU-h", "info",
+        metric("gpu_per_heavy", "mp", "GPU hours per heavy PR build", "Giờ GPU mỗi build PR heavy", "GPU-h", "info",
                R(B["gpu_h_per_heavy"], 2), R(A["gpu_h_per_heavy"], 2), B["n_heavy"], A["n_heavy"], 10),
-        metric("gpu_per_smoke", "mp", "GPU-hours per smoke PR build", "GPU-giờ mỗi build PR smoke", "GPU-h", "info",
+        metric("gpu_per_smoke", "mp", "GPU hours per smoke PR build", "Giờ GPU mỗi build PR smoke", "GPU-h", "info",
                None, R(A["gpu_h_per_smoke"], 2), None, A["n_smoke"], 10, after_only=True),
     ]
     if "bypass_rate" in A:
@@ -434,8 +434,8 @@ def compare(B, A, weekly=None, after_extra=None):
                            note=["after the split only PRs labelled full / force-ci or touching shared paths run heavy: a different, riskier population", "sau khi tách chỉ PR có nhãn full / force-ci hoặc sửa đường dẫn dùng chung mới chạy heavy: tập PR khác, rủi ro hơn"] if k == "pass_heavy" else
                                 ["ready builds only in both windows", "chỉ build ready ở cả hai cửa sổ"] if k == "pass_unit" else None))
     rows += [
-        metric("retry_rate", "rel", "PR GPU job attempts retried", "Lượt job GPU của PR bị retry", "%", "down", R(B["retry_rate"][0]), R(A["retry_rate"][0]), B["retry_rate"][1], A["retry_rate"][1], 200),
-        metric("flake_rate", "rel", "Flaky: failed, then passed on retry", "Chập chờn: lỗi rồi pass khi retry", "%", "down", R(B["flake_rate"][0], 2), R(A["flake_rate"][0], 2), B["flake_rate"][1], A["flake_rate"][1], 200),
+        metric("retry_rate", "rel", "PR GPU job attempts retried", "Lượt job GPU của PR bị chạy lại", "%", "down", R(B["retry_rate"][0]), R(A["retry_rate"][0]), B["retry_rate"][1], A["retry_rate"][1], 200),
+        metric("flake_rate", "rel", "Flaky: failed, then passed on retry", "Chập chờn: lỗi rồi đạt khi chạy lại", "%", "down", R(B["flake_rate"][0], 2), R(A["flake_rate"][0], 2), B["flake_rate"][1], A["flake_rate"][1], 200),
         metric("dev_tested", "rel", "Post-merge dev builds that ran tests, per day (unit + multiprocess)", "Build dev sau merge có chạy test, mỗi ngày (unit + multiprocess)", "builds", "up",
                R(B["dev_tested_day"], 2), R(A["dev_tested_day"], 2), B["n_dev_tested"], A["n_dev_tested"], 0,
                note=["since #6730 k3-unit-tests builds PR commits only, and scheduled dev multiprocess builds skip their tests: the weekly full build is the only post-merge GPU check left", "từ #6730 k3-unit-tests chỉ build commit PR, build dev theo lịch của multiprocess bỏ qua test: weekly full build là kiểm tra GPU sau merge duy nhất còn lại"]),

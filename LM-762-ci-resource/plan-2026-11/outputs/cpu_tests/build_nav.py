@@ -61,9 +61,6 @@ CSS = r"""
 .goto-btn{all:unset;cursor:pointer;display:inline-block;margin-top:10px;font-size:12.5px;font-weight:600;color:var(--accent-text);padding:5px 10px;border-radius:8px;border:1px solid var(--border);background:var(--surface-1)}
 .goto-btn:hover{border-color:var(--accent-border)}
 @media (prefers-reduced-motion:reduce){.vshow{animation:none}}
-/* CI cost CPU / GPU switch (merged tab, 2026-11-24) */
-/* v2 (REDESIGN_SPEC.md 5.4): #nvHw is the CI cost controls bar (.rd-ctl): the switch is a .rd-seg, the data windows sit next to it */
-.nv-hw{max-width:100%;box-sizing:border-box}
 /* round 2 C2: phones get a compact header so the verdict is on the first screen; E10: focus never under the sticky nav */
 @media (min-width:768px) and (min-height:501px){html{scroll-padding-top:260px}}
 @media (max-width:767px){header .sub,#hdrSub,.ux-built{display:none}header h1{font-size:var(--fs-heading);line-height:1.25;margin:2px 0}
@@ -95,160 +92,148 @@ JS = r"""
 <script>
 (function(){
   {const m=location.hash.match(/^#pr[:\/](\d+)$/);if(m)history.replaceState(null,'','#e/pr/'+m[1]);}   // round 2: #pr:N / #pr/N = the PR Inspector
+  // content plan 2026-11-29: 11 destinations in 5 groups. [tab id, EN name, VI name]; the view / tab ids are the old ones
   const TABS={
-    obs:[['today','Today','0','Decide'],['hist','History','1','Decide'],['weekly','Weekly full build','7','Decide'],['release','Releases','2','Release'],['coming','Next release','3','Release'],['cost','CI cost','4','CI cost'],['impact','CI impact','8','CI cost'],['overlap','Rebase risk','5','Merge safety'],['research','Research','6','Research']],
-    gates:[['guide','Gates guide','0a–1'],['tiers','Tiers & impact','2–5']],
-    cpu:[['overview','CPU overview','1–2'],['tiers','Coverage','3–5 · 8'],['cost','Cost & findings','6–7']],
-    gpu:[['overview','GPU overview','1–2 · 7'],['tiers','Workloads & cost','3–6'],['explore','Map','8']],
-    r1130:[['baseline','GPU · CPU usage','1–2','Usage'],['flow','Merge flow','3–6','Flow'],['method','Method','7–8','Method']]
+    obs:[['today','Triage','Phân loại'],['coming','Next rc','rc tiếp theo'],['weekly','Weekly full build','Weekly full build'],['release','Shipped','Đã phát hành'],['overlap','Changes','Thay đổi'],['impact','CI optimization','Tối ưu CI']],
+    r1130:[['baseline','Usage','Tiêu thụ'],['flow','Speed','Tốc độ'],['method','Method & data','Phương pháp & dữ liệu']],
+    gates:[['tiers','Gates & tests','Gate & test']],
+    cpu:[['tiers','Test explorer','Tra cứu test']]
   };
-  // merged tabs (2026-11-24, approved table): a tab shows every section whose data-tab is in its member list.
-  // Sections keep their own data-view / data-tab (builders use them); only the nav groups them.
-  const MEMBERS={r1130:{baseline:['baseline','cpu'],flow:['green','retry','prs','track'],method:['repro','quality']},obs:{release:['release','trace'],cost:['opt_cpu','opt_gpu']},cpu:{tiers:['tiers','explore'],cost:['cost','findings']},gpu:{overview:['overview','findings'],tiers:['tiers','cost']}};
+  // merged tabs: a tab shows every section whose data-tab is in its member list. A member 'view/tab' is a section that still
+  // carries another view's tags (sections keep their own data-view / data-tab: builders use them; only the nav groups them).
+  // Cut tabs (obs/research, cpu/cost, gpu/overview, gpu/explore) are in no list: their sections show only under #vAll.
+  // obs.cost is no tab any more: the entry stays for ux_ui.py, which asks for the members of the old CI cost tab.
+  const MEMBERS={obs:{release:['release','trace','hist'],impact:['impact','cpu/findings','gpu/findings'],cost:['opt_cpu','opt_gpu']},
+    r1130:{baseline:['baseline','cpu','retry','prs','obs/opt_cpu','obs/opt_gpu'],flow:['green','track'],method:['repro','quality']},
+    gates:{tiers:['guide','tiers','cpu/overview','gpu/tiers','gpu/cost']},cpu:{tiers:['tiers','explore']}};
   const mem=(v,t)=>(MEMBERS[v]&&MEMBERS[v][t])||[t];
-  // old tab -> element to scroll to inside the merged tab ('@gpu' / '@cpu' = CI cost hardware switch)
-  const SUBT={'obs/trace':'obsTracer','obs/tracer':'obsTracer','obs/opt_gpu':'@gpu','obs/gpuload':'@gpu','obs/gpu':'@gpu','obs/opt_cpu':'@cpu','obs/ci':'@cpu','obs/optimal':'@cpu','obs/publicci':'@cpu',
-    'r1130/cpu':'@r11cpu','cpu/explore':'exQ','cpu/findings':'ffg','cpu/failfast':'ffg','gpu/findings':'gfind','gpu/cost':'bars'};
-  let hw='cpu';
-  const EXTRA={};   // round 3 (D_identity 3.6): no count / version chips on tabs
-  const EXP=['gates','cpu','gpu'],EXPN={gates:'Gates',cpu:'CPU tests',gpu:'GPU tests'};
+  const has=(s,v,t)=>mem(v,t).includes(s.dataset.view===v?s.dataset.tab:s.dataset.view+'/'+s.dataset.tab);
+  // what an old link opens inside its new tab: 'id|fallback id|...' = the first one that is on the page and visible;
+  // '@cpu' / '@gpu' = the Usage hardware switch. An id in ANCH is scrolled to as it is, any other id to its section.
+  const SUBT={'obs/trace':'obsTracer','obs/tracer':'obsTracer','obs/hist':'relHealth|dkHist','obs/cpufind':'proposals|ffg','obs/gpufind':'proposals|gfind',
+    'r1130/cpu':'@cpu','r1130/gpu':'@gpu','r1130/retry':'waste','r1130/prs':'perPr','r1130/limits':'dataLimits',
+    'gates/guide':'mergeGate|gJobs','gates/runners':'runners|ovl','gates/workloads':'workloads|wlm','gates/map':'changeImpact|impA','cpu/explore':'exQ'};
+  const ANCH=['relHealth','obsTracer','waste','perPr','proposals','dataLimits','mergeGate','runners','workloads','changeImpact','exQ'];
+  let hw='gpu';   // Usage: the GPU / CPU side. build_report1130.py draws the switch; the old CI cost sections follow it
   const top=v=>v==='obs'||v==='r1130'?v:'explore';
-  let lastHw='cpu';   // round 4: the CPU / GPU switch in the Library row remembers the last test kind
-  let lastExp='gates';try{const x=localStorage.getItem('ciMapExp');if(EXP.includes(x))lastExp=x;}catch(e){}
-  // v2 shell (REDESIGN_SPEC.md 4.5, approved 2026-11-29): 4 top items + Library. Each item owns existing tabs; the old
-  // TABS / MEMBERS / ALIAS / SUBT tables are untouched, so every old hash still lands where it did.
+  // header (content plan 2026-11-29, 3.1): Triage · Release · Changes · CI cost · Reference. Each group owns tabs of TABS.
   const T=(e,v)=>document.documentElement.lang==='vi'?v:e;
-  const IA={triage:[['obs','today']],release:[['obs','coming'],['obs','release'],['obs','weekly']],changes:[['obs','overlap']],cost:[['r1130','baseline'],['obs','cost'],['obs','impact']]};   // round 4: CI impact (before / after proof) sits with the cost it proves
-  const LIB=[['hist',[['obs','hist']]],['ci',[['r1130','flow'],['r1130','method'],['obs','research']]],
-    ['tests',[['gates','guide'],['gates','tiers'],['cpu','overview'],['cpu','tiers'],['cpu','cost'],['gpu','overview'],['gpu','tiers'],['gpu','explore']]]];
-  const LIBN={hist:['Release history','Lịch sử phát hành'],ci:['CI analysis','Phân tích CI'],tests:['Tests & gates','Test & gate']};
-  const IAH={triage:'obs/today',release:'obs/coming',changes:'obs/overlap',cost:'r1130/baseline',library:'obs/hist'};   // short hashes, read only (the URL keeps the #view/tab form)
-  const owner=(v,t)=>{for(const k in IA)if(IA[k].some(x=>x[0]===v&&x[1]===t))return k;return 'library';};
-  const nameOf=(v,t)=>((TABS[v]||[]).find(x=>x[0]===t)||[])[1]||t;
-  const flat=()=>{const o=owner(st.v,st.t);return o==='library'?LIB.flatMap(x=>x[1]):IA[o];};
-  const SUB={
-    obs:"Release owner's view: releases, release trace, the next release, CI cost and the rebase risk of open PRs after the last 24 h of merges. Data comes from local runs only.",
-    r1130:"PR CI telemetry & baseline synced from raw GitHub Actions and Buildkite data",
-    gates:'Architecture guide, merge and release gates, test tiers and change impact. Terms: MP = multiprocess GPU end-to-end CI · k3 = Buildkite GPU cluster · L0–L2 = test tiers, fast → full.',
-    cpu:'Unit tests: 540 files in 28 areas, coverage, and CPU vs. GPU runners (commit 05d8eb84). Terms: MP = multiprocess GPU end-to-end CI · k3 = Buildkite GPU cluster · L0–L2 = test tiers, fast → full.',
-    gpu:'Multiprocess (MP) GPU end-to-end CI: workloads, cost (3,099 GPU-h / 30 d) and the plan. Terms: MP = multiprocess GPU end-to-end CI · k3 = Buildkite GPU cluster · L0–L2 = test tiers, fast → full.'
-  };
-  const ACC={gates:'var(--text-secondary)',gpu:'var(--series-1)',cpu:'var(--series-3)',obs:'var(--series-2)',r1130:'var(--series-3)'};
+  const IA={triage:[['obs','today']],release:[['obs','coming'],['obs','weekly'],['obs','release']],changes:[['obs','overlap']],
+    cost:[['r1130','baseline'],['r1130','flow'],['obs','impact']],reference:[['gates','tiers'],['cpu','tiers'],['r1130','method']]};
+  const IAH={triage:'obs/today',release:'obs/coming',changes:'obs/overlap',cost:'r1130/baseline',reference:'gates/tiers',library:'gates/tiers'};   // short hashes, read only (the URL keeps the #view/tab form)
+  const owner=(v,t)=>{for(const k in IA)if(IA[k].some(x=>x[0]===v&&x[1]===t))return k;return 'reference';};
+  const nameOf=(v,t)=>{const x=(TABS[v]||[]).find(y=>y[0]===t);return x?T(x[1],x[2]):t;};
+  const flat=()=>IA[owner(st.v,st.t)];
   // Releases & trace: decision first (verdict), then the release train, its health, then the trace (DOM order = display order)
   {const S=x=>{const e=document.getElementById(x);return e&&e.closest('section[data-view]');};
    const L=[S('relVerdict'),S('obsTrain'),document.querySelector('section[data-ops="ta-release"]'),S('obsTracer'),document.querySelector('section[data-ops="ta-trace"]')].filter(Boolean);
    if(L.length>1){const first=L.reduce((a,b)=>(a.compareDocumentPosition(b)&Node.DOCUMENT_POSITION_PRECEDING)?b:a);const ph=document.createComment('release-order');first.parentNode.insertBefore(ph,first);L.forEach(e=>ph.parentNode.insertBefore(e,ph));ph.remove();}}
-  // CI cost: one tab, CPU (GitHub Actions) / GPU (Buildkite) switch above the sections
-  {const f=document.querySelector('section[data-ops="oc-sum"]');
-   if(f&&!document.getElementById('nvHw')){const d=document.createElement('div');d.id='nvHw';d.className='nv-hw';d.dataset.view='obs';d.dataset.tab='opt_cpu';d.setAttribute('role','group');d.setAttribute('aria-label','CI cost');
-     d.className='nv-hw rd-ctl';d.innerHTML='<span class="rd-seg"><button type="button" data-hw="cpu">CPU · GitHub Actions</button><button type="button" data-hw="gpu">GPU · Buildkite</button></span><span class="sp"></span><span class="meta" id="nvHwMeta" data-ux="cost-asof"></span>';f.parentNode.insertBefore(d,f);}}
+  // Usage: the old CI cost sections (obs opt_cpu / opt_gpu) come after the usage sections, until they are retagged
+  {const last=[...document.querySelectorAll('section[data-view="r1130"]')].filter(s=>mem('r1130','baseline').includes(s.dataset.tab)).pop();
+   if(last)[...document.querySelectorAll('section[data-view="obs"][data-tab^="opt_"]')].reverse().forEach(s=>last.after(s));}
   const secs=[...document.querySelectorAll('[data-view]')];
   secs.forEach((s,i)=>{if(s.tagName==='SECTION'&&!s.id)s.id='sec-'+s.dataset.view+'-'+(s.dataset.tab||'x')+'-'+i;});
-  const pills=document.getElementById('vPills'), all=document.getElementById('vAll'), sub=document.getElementById('hdrSub');
+  const pills=document.getElementById('vPills'), all=document.getElementById('vAll');
   let st={v:'obs',t:'today'};   // landing tab: Today (decision inbox); a #view/tab hash still wins
 
   const ALIAS={
-    // retired tabs (2026-11-10) land on the closest new tab, so old links keep working
-    // merged tabs (2026-11-24): trace -> release, opt_cpu/opt_gpu -> cost, cpu explore -> tiers, cpu findings -> cost, gpu findings -> overview, gpu cost -> tiers
-    obs:{release:'release',now:'today',today:'today',desk:'today',hist:'hist',history:'hist',report:'release',trend:'release',trace:'release',tracer:'release',
-      coming:'coming',prs:'coming',fixed:'coming',merged:'coming',optimal:'cost',opt_cpu:'cost',opt_gpu:'cost',ci:'cost',gpuload:'cost',gpu:'cost',publicci:'cost',cost:'cost',
-      overlap:'overlap',flaky:'overlap',bug:'overlap','24h':'overlap',research:'research',intake:'research',
-      weekly:'weekly',full:'weekly','weekly-full':'weekly',weekly_full_build:'weekly',wfb:'weekly',   // 2026-11-26: Weekly full build tab
-      impact:'impact','ci-impact':'impact','before-after':'impact',beforeafter:'impact'},   // 2026-11-26: CI impact (before / after) tab
-    cpu:{matrix:'tiers',notrun:'tiers',failfast:'cost',findings:'cost',cost:'cost',explore:'tiers',overview:'overview',tiers:'tiers'},
-    gpu:{mindmap:'explore',tiers:'tiers',cost:'tiers',findings:'overview',overview:'overview',explore:'explore'},
-    // round 2 (B): 8 report tabs -> 3; the old tab scrolls to its own section inside the merged tab
-    r1130:{baseline:'baseline',cpu:'baseline',green:'flow',retry:'flow',prs:'flow',track:'flow',flow:'flow',repro:'method',quality:'method',method:'method'}
+    // old tab names inside the same view (2026-11-10, 2026-11-24, 2026-11-26), so old links keep working
+    obs:{now:'today',desk:'today',report:'release',trend:'release',trace:'release',tracer:'release',prs:'coming',fixed:'coming',merged:'coming',
+      flaky:'overlap',bug:'overlap','24h':'overlap',full:'weekly','weekly-full':'weekly',weekly_full_build:'weekly',wfb:'weekly',
+      'ci-impact':'impact','before-after':'impact',beforeafter:'impact'},
+    cpu:{matrix:'tiers',notrun:'tiers',explore:'tiers'},
+    r1130:{cpu:'baseline',green:'flow',track:'flow',repro:'method',quality:'method'}
   };
+  // cross-view redirects (content plan 2026-11-29, 3.2): old hash -> [view, tab, what to open there (a SUBT key)].
+  // Every target is a real tab, so a redirect never chains or loops.
+  const XALIAS={};
+  [['obs/release/hist','obs/hist obs/history'],['r1130/baseline/cpu','obs/cost obs/opt_cpu obs/optimal obs/ci obs/publicci'],
+   ['r1130/baseline/gpu','obs/cost/gpu obs/opt_gpu obs/gpuload obs/gpu'],['r1130/baseline/retry','r1130/retry'],['r1130/baseline/prs','r1130/prs'],
+   ['r1130/method/limits','obs/research obs/intake r1130/limits'],['obs/impact/cpufind','cpu/cost cpu/findings cpu/failfast'],['obs/impact/gpufind','gpu/overview gpu/findings'],
+   ['gates/tiers/guide','gates/guide'],['gates/tiers/runners','cpu/overview'],['gates/tiers/workloads','gpu/tiers gpu/cost'],['gates/tiers/map','gpu/explore gpu/mindmap'],
+   ['gates/tiers','gpu explore']].forEach(([to,from])=>from.split(' ').forEach(k=>XALIAS[k]=to.split('/')));
+  // one resolver for the hash and for show(): [view, tab, the old tab that was asked for] or null (not a view)
+  function resolve(v,t,x){
+    const X=XALIAS[v+'/'+t+'/'+x]||XALIAS[v+'/'+t]||(t?null:XALIAS[v]);
+    if(X) return [X[0],X[1],X[2]||null];
+    if(!TABS[v]) return null;
+    const a=(ALIAS[v]&&ALIAS[v][t])||t, tab=TABS[v].some(y=>y[0]===a)?a:TABS[v][0][0];
+    return [v,tab,t&&t!==tab?t:null];
+  }
   function parseHash(){
-    {const m=location.hash.match(/^#(triage|release|changes|cost|library)\/?$/i);if(m)history.replaceState(null,'','#'+IAH[m[1].toLowerCase()]);}
+    {const m=location.hash.match(/^#(triage|release|changes|cost|reference|library)\/?$/i);if(m)history.replaceState(null,'','#'+IAH[m[1].toLowerCase()]);}
     if(/^#weekly(?:[-_]full(?:[-_]build)?)?\/?$/i.test(location.hash))history.replaceState(null,'','#obs/weekly');   // short link #weekly
     if(/^#(?:ci[-_]?)?impact\/?$|^#before[-_]?after\/?$/i.test(location.hash))history.replaceState(null,'','#obs/impact');   // short links #impact #ci-impact #before-after
-    const h=location.hash.slice(1).split('/');
-    if(TABS[h[0]]){
-      st.v=h[0];
-      const target=(ALIAS[h[0]]&&ALIAS[h[0]][h[1]])||h[1];
-      st.t=TABS[h[0]].some(x=>x[0]===target)?target:TABS[h[0]][0][0];
-      if(st.v==='obs'&&st.t==='cost') hw=(h[2]==='gpu'||SUBT['obs/'+h[1]]==='@gpu')?'gpu':'cpu';
-      return h[1];
-    }
-    return null;
+    const h=location.hash.slice(1).split('/'), r=resolve(h[0],h[1],h[2]);
+    if(!r) return null;
+    st.v=r[0]; st.t=r[1];
+    return r[2];
   }
   const initSub=parseHash();
 
-  function count(v,t){return secs.filter(s=>s.dataset.view===v&&mem(v,t).includes(s.dataset.tab)&&s.tagName==='SECTION').length;}
-  const inTab=s=>s.dataset.view===st.v&&mem(st.v,st.t).includes(s.dataset.tab)&&(!(st.v==='obs'&&st.t==='cost')||s.id==='nvHw'||s.dataset.tab===(hw==='gpu'?'opt_gpu':'opt_cpu'));
+  // Usage shows one hardware side: an old CI cost section (data-view obs) only on its side of the switch
+  const inTab=s=>has(s,st.v,st.t)&&!(st.v==='r1130'&&st.t==='baseline'&&s.dataset.view==='obs'&&s.dataset.tab!==(hw==='gpu'?'opt_gpu':'opt_cpu'));
   function drawPills(){
-    pills.replaceChildren(); pills.style.removeProperty('--accent'); pills.parentNode.querySelectorAll('.lib-hw').forEach(x=>x.remove());   // round 3: one accent for every view
-    // v2: the sub-tabs are the tabs of the current top item (Library: grouped); a one-tab item shows no sub-tab row
-    const own=owner(st.v,st.t);
-    // round 4: Library = ONE row of tabs; the CPU / GPU test tabs share it behind a CPU / GPU switch (only one set shows)
-    const hwT=st.v==='gpu'||st.v==='cpu'?st.v:lastHw;
-    const rows=own==='library'?LIB.flatMap(([g,L])=>L.filter(([v])=>v!==(hwT==='gpu'?'cpu':'gpu')).map(([v,t])=>[v,t,v==='cpu'||v==='gpu'?nameOf(v,t).replace(/^(CPU|GPU) (\w)/,(m,a,b)=>b.toUpperCase()):nameOf(v,t),'',null])):IA[own].map(([v,t])=>[v,t,nameOf(v,t),'',null]);
+    pills.replaceChildren(); pills.style.removeProperty('--accent');   // round 3: one accent for every view
+    // the sub-tabs are the tabs of the current header group; a one-tab group shows no sub-tab row
+    const rows=flat();
     {const nv=document.querySelector('.vnav');if(nv)nv.classList.toggle('rd-solo',rows.length<2&&!all.checked);}
-    let grp=null,box=pills;
-    const sampleOnly=()=>{const cs=[...document.querySelectorAll('section[data-view="obs"][data-tab="research"] .rs-card')];return cs.length>0&&cs.every(c=>c.querySelector('.rs-badge'));};
-    rows.forEach(([v,id,name,nums,g])=>{ if(v==='obs'&&id==='research'&&!(st.v==='obs'&&st.t==='research')&&sampleOnly()) return;
-      if(g&&g!==grp){grp=g;box=document.createElement('span');box.className='pg';const s=document.createElement('span');s.className='grp';s.textContent=g;box.appendChild(s);pills.appendChild(box);}
+    rows.forEach(([v,id])=>{
       const on=v===st.v&&id===st.t;
       const b=document.createElement('button'); b.setAttribute('role','tab'); b.dataset.t=id; b.dataset.v=v; b.id='tab-'+v+'-'+id; b.setAttribute('aria-selected',String(on)); b.tabIndex=on?0:-1;
-      {const ids=secs.filter(s=>s.dataset.view===v&&mem(v,id).includes(s.dataset.tab)&&s.tagName==='SECTION').map(s=>s.id);if(ids.length)b.setAttribute('aria-controls',ids.join(' '));}
-      const k=document.createElement('span'); k.className='k'; k.textContent=nums; if(v==='obs'||v==='r1130'){b.append(k);b.append(document.createTextNode(' '));} b.append(document.createTextNode(name));
-      const ex=(EXTRA[v]||{})[id]; if(ex){const c=document.createElement('span');c.className='c';c.textContent=ex;b.append(document.createTextNode(' '));b.appendChild(c);}
-      b.addEventListener('click',()=>{show(v,id);const nb=document.getElementById('tab-'+v+'-'+id);if(nb)nb.focus({preventScroll:true});}); box.appendChild(b);
+      {const ids=secs.filter(s=>has(s,v,id)&&s.tagName==='SECTION').map(s=>s.id);if(ids.length)b.setAttribute('aria-controls',ids.join(' '));}
+      b.append(document.createTextNode(nameOf(v,id)));
+      b.addEventListener('click',()=>{show(v,id);const nb=document.getElementById('tab-'+v+'-'+id);if(nb)nb.focus({preventScroll:true});}); pills.appendChild(b);
     });
-    if(own==='library'&&(st.v==='cpu'||st.v==='gpu')){const sg=document.createElement('span');sg.className='rd-seg lib-hw';sg.setAttribute('role','group');sg.setAttribute('aria-label',T('Test kind','Loại test'));
-      [['cpu','CPU tests','Test CPU'],['gpu','GPU tests','Test GPU']].forEach(([h,en,vn])=>{const x=document.createElement('button');x.type='button';x.dataset.hw=h;x.textContent=T(en,vn);x.setAttribute('aria-pressed',String(st.v===h));
-        x.addEventListener('click',()=>{if(st.v===h)return;const i=TABS[st.v].findIndex(y=>y[0]===st.t);show(h,(TABS[h][i]||TABS[h][0])[0]);});sg.appendChild(x);});
-      pills.after(sg);}
   }
   function scrollToSub(target){
     if(!target) return;
     const sub=SUBT[st.v+'/'+target];
-    if(sub&&sub[0]==='@') return;   // CI cost switch: already applied, stay at the top of the tab
+    if(sub&&sub[0]==='@') return;   // Usage hardware switch: already applied, stay at the top of the tab
     setTimeout(()=>{
-      let el=sub?document.getElementById(sub):null;
-      if(el){if(sub!=='exQ'){const s=el.closest('section[data-view]');if(s)el=s;}}
+      let el=null;
+      for(const c of (sub||'').split('|')){let e=c&&document.getElementById(c);if(e&&!ANCH.includes(c))e=e.closest('section[data-view]')||e;if(e&&!e.closest('.vhide')){el=e;break;}}
+      if(el){for(let p=el;p;p=p.parentElement)if(p.tagName==='DETAILS')p.open=true;}   // an anchor inside a closed fold (trace archive): open it
       else if(target==='notrun') el=document.getElementById('nrSub')||document.getElementById('nr');
       else if(target==='matrix') el=document.getElementById('fm');
-      else if(target==='failfast') el=document.getElementById('ffg');
-      else if(target==='mindmap') el=document.getElementById('mmFit');
       else if(target!==st.t&&mem(st.v,st.t).includes(target)) el=document.querySelector('section[data-view="'+st.v+'"][data-tab="'+target+'"]');   // an old tab inside a merged tab: its own section (never the tab itself: that would scroll the page on every open)
       if(el) el.scrollIntoView({behavior:(matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'),block:'start'});
     },60);
   }
   function apply(scroll,targetSub){ lastSub=targetSub||null;
+    if(st.v==='r1130'&&st.t==='baseline'&&targetSub) hw=targetSub==='cpu'?'cpu':'gpu';   // the same rule as the switch (build_report1130.py)
     const showAll=all.checked;
     secs.forEach(s=>{const on=showAll||inTab(s); const was=!s.classList.contains('vhide'); s.classList.toggle('vhide',!on); if(on&&!was){s.classList.remove('vshow'); void s.offsetWidth; s.classList.add('vshow');}});
     secs.forEach(s=>{if(s.tagName!=='SECTION')return;const act=!showAll&&inTab(s);if(act){s.setAttribute('role','tabpanel');s.setAttribute('aria-labelledby','tab-'+st.v+'-'+st.t);}else{s.removeAttribute('role');s.removeAttribute('aria-labelledby');}});
     document.querySelectorAll('.seg [data-v]').forEach(b=>{const on=b.dataset.v===top(st.v); b.setAttribute('aria-selected',String(on)); b.tabIndex=on?0:-1;});
-    pills.hidden=showAll; drawPills(); if(sub) sub.textContent=SUB[st.v];
-    document.body.dataset.v=st.v; document.body.dataset.all=showAll?'1':'0'; document.querySelectorAll('#nvHw [data-hw]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.hw===hw)));
+    pills.hidden=showAll; drawPills();
+    document.body.dataset.v=st.v; document.body.dataset.all=showAll?'1':'0';
     dispatchEvent(new CustomEvent('viewchange',{detail:{v:st.v,t:st.t,members:mem(st.v,st.t),hw,sub:lastSub}}));
-    {const h='#'+st.v+'/'+st.t+(st.v==='obs'&&st.t==='cost'&&hw==='gpu'?'/gpu':''); if(!/^#(e\/|ux$|decision$|docs$)/.test(location.hash)){if(PUSH&&location.hash!==h) history.pushState(null,'',h); else history.replaceState(null,'',h);} PUSH=false;} /* #e/<kind>/<id> = entity card route (build_entity_ui.py) */ try{localStorage.setItem('ciMapView7',JSON.stringify(st));}catch(e){}
+    {const h='#'+st.v+'/'+st.t; if(!/^#(e\/|ux$|decision$|docs$)/.test(location.hash)){if(PUSH&&location.hash!==h) history.pushState(null,'',h); else history.replaceState(null,'',h);} PUSH=false;} /* #e/<kind>/<id> = entity card route (build_entity_ui.py) */ try{localStorage.setItem('ciMapView7',JSON.stringify(st));}catch(e){}
     /* round 2 C9: no auto "Fit" on open (it shrank labels to 6-7 px); the map opens at its readable default, Fit stays a button */
     if(targetSub) scrollToSub(targetSub);
     else if(scroll){const nav=document.querySelector('.vnav'),hd=document.getElementById('rdTop'); const y=nav.getBoundingClientRect().top+scrollY-(hd&&getComputedStyle(hd).position==='sticky'?hd.offsetHeight:0); if(scrollY>y) scrollTo({top:y,behavior:(matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth')});}
   }
-  let lastSub=null;   // v2: the old tab a link asked for inside a merged tab (r1130/cpu opens GPU · CPU usage on CPU)
+  let lastSub=null;   // the old tab a link asked for inside a merged tab (r1130/cpu and obs/cost open Usage on CPU)
   let PUSH=false;   // round 2 (D): a tab change by the user adds a history entry, so Back returns to the previous tab
-  function show(v,t,scroll=true,targetSub=null){ PUSH=true; if(v==='explore'){v=lastExp;t=null;}
-    if(!TABS[v]) return;   // not a view (e.g. a section-local data-goto such as next_release.js 'nr-scope')
-    if(t&&TABS[v]&&!TABS[v].some(x=>x[0]===t)){const a=ALIAS[v]&&ALIAS[v][t];const o=t;t=a&&TABS[v].some(x=>x[0]===a)?a:TABS[v][0][0];
-      if(SUBT[v+'/'+o]){if(v==='obs'&&t==='cost')hw=SUBT[v+'/'+o]==='@gpu'?'gpu':'cpu';if(!targetSub)targetSub=o;}
-      else if(o!==t&&mem(v,t).includes(o)&&!targetSub)targetSub=o;} if(v==='cpu'||v==='gpu')lastHw=v; if(EXP.includes(v)){lastExp=v;try{localStorage.setItem('ciMapExp',v);}catch(e){}} if(v!==st.v){st.v=v; st.t=t||TABS[v][0][0];} else if(t){st.t=t;} apply(scroll,targetSub); }
-  window.vizNav={show,members:mem,owner,IA,LIB,LIBN,name:nameOf,get state(){return {v:st.v,t:st.t,hw,sub:lastSub};}};
-  addEventListener('langchange',()=>drawPills());   // Library group labels are written in the current language
+  function show(v,t,scroll=true,targetSub=null){
+    const r=resolve(v,t||undefined);
+    if(!r) return;   // not a view (e.g. a section-local data-goto such as next_release.js 'nr-scope')
+    PUSH=true;
+    if(!t&&r[0]===st.v) r[1]=st.t;   // a view without a tab: stay on the current tab of that view
+    st.v=r[0]; st.t=r[1]; apply(scroll,targetSub||r[2]); }
+  window.vizNav={show,resolve,members:mem,inTab,owner,IA,name:nameOf,get state(){return {v:st.v,t:st.t,hw,sub:lastSub};}};
+  addEventListener('langchange',()=>drawPills());   // tab names are written in the current language
   window.addEventListener('hashchange',()=>{if(/^#(e\/|ux$|decision$|docs$)/.test(location.hash))return; const subT=parseHash(); apply(true,subT);});
   document.querySelectorAll('.seg [data-v]').forEach(b=>b.addEventListener('click',()=>show(b.dataset.v)));
   all.addEventListener('change',()=>apply(false));
-  document.addEventListener('click',e=>{const g=e.target.closest('[data-goto]'); if(g){const [v,t]=g.dataset.goto.split('/'); if(TABS[v]||v==='explore') show(v,t);}});
-  document.addEventListener('click',e=>{const b=e.target.closest('#nvHw [data-hw]'); if(b){hw=b.dataset.hw; apply(false);}});
+  document.addEventListener('click',e=>{const g=e.target.closest('[data-goto]'); if(g){const [v,t]=g.dataset.goto.split('/'); if(resolve(v,t)) show(v,t);}});
+  document.addEventListener('click',e=>{const b=e.target.closest('.r11-hw [data-k^="hw"]'); if(b){const h=b.dataset.k==='hwcpu'?'cpu':'gpu'; if(h!==hw){hw=h; apply(false);}}});   // Usage GPU / CPU switch
   document.addEventListener('keydown',e=>{
     const tg=e.target&&e.target.closest?e.target:document.body;
     if(tg.closest('input,select,textarea,summary')||e.ctrlKey||e.metaKey||e.altKey) return;
     const k=e.key.toLowerCase();
-    if(k==='m') show('gates','guide'); else if(k==='t') show('gates','overview'); else if(k==='g'||k==='e') show('gpu'); else if(k==='c'||k==='u') show('cpu'); else if(k==='o') show('obs','today'); else if(k==='r') show('obs','trace');
+    if(k==='o') show('obs','today');   // the other single-key view shortcuts pointed at views that are merged or cut
     else if((e.key==='ArrowRight'||e.key==='ArrowLeft')&&tg.closest('.seg')){ const V=[...document.querySelectorAll('.seg [data-v]')], i=V.findIndex(b=>b.dataset.v===top(st.v)), j=(i+(e.key==='ArrowRight'?1:-1)+V.length)%V.length; e.preventDefault(); show(V[j].dataset.v); V[j].focus(); }
     else if(e.key==='ArrowRight'||e.key==='ArrowLeft'){ if(!tg.closest('.pills')&&tg!==document.body) return;
       const L=flat(), i=L.findIndex(x=>x[0]===st.v&&x[1]===st.t), j=(i+(e.key==='ArrowRight'?1:-1)+L.length)%L.length; e.preventDefault(); show(L[j][0],L[j][1]); pills.querySelector('[aria-selected="true"]').focus(); }
@@ -287,8 +272,13 @@ SHELL = r"""<script>
   // the rule engine's words (release_gate.py summary), the same in the context bar and the Triage hero
   const VW={no_go:['NO-GO','KHÔNG CẮT RC','fail','x'],unknown:['CANNOT TELL','CHƯA RÕ','attn','help'],go_with_items:['GO WITH ITEMS','CẮT RC ĐƯỢC · CÒN VIỆC','attn','alert'],go:['GO','CẮT RC ĐƯỢC','pass','check']};
   window.RDV={VW,IC};
-  const NAV=[['triage','Triage','Phân loại','#obs/today','flag'],['release','Release','Phát hành','#obs/coming','pkg'],['changes','Changes','Thay đổi','#obs/overlap','pr'],
-    ['cost','Baseline & cost','Baseline & chi phí','#r1130/baseline','gauge','Cost','Chi phí']];
+  // content plan 2026-11-29 (3.1): [id, EN, VI, hash, icon, short EN, short VI] (short = phone bottom bar)
+  const NAV=[['triage','Triage','Phân loại','#obs/today','flag'],['release','Release','Bản phát hành','#obs/coming','pkg','Release','Phát hành'],['changes','Changes','Thay đổi','#obs/overlap','pr'],
+    ['cost','CI cost','Chi phí CI','#r1130/baseline','gauge']];
+  const REF=['Reference','Tham khảo'];
+  // Reference menu: a plain list, one line per page on what it answers
+  const REFH={'gates/tiers':['What must pass before merge and release','Điều kiện để merge và phát hành'],'cpu/tiers':['Which tests cover a file or an area','Test nào phủ một file hoặc một area'],
+    'r1130/method':['Sources, definitions, known data limits','Nguồn, định nghĩa, giới hạn dữ liệu đã biết']};
   const el=(tag,cls)=>{const e=document.createElement(tag);if(cls)e.className=cls;return e;};
   const PHONE=matchMedia('(max-width:767px)');
   let top=null,hdr=null,nav=null,tools=null,ctx=null,fresh=null,libBtn=null,libMenu=null,moreBtn=null,moreMenu=null;
@@ -314,21 +304,21 @@ SHELL = r"""<script>
     if(!nav)return;const st=window.vizNav?vizNav.state:{v:'obs',t:'today'},own=window.vizNav?vizNav.owner(st.v,st.t):'triage';
     nav.setAttribute('aria-label',T('Main','Điều hướng chính'));
     nav.innerHTML=NAV.map(([id,en,vn,h,ic,se,sv])=>`<a href="${h}" data-ia="${id}"${own===id?' aria-current="page"':''}>${IC[ic].replace('class="g"','class="g ic"')}<span class="lb-long">${esc(T(en,vn))}</span><span class="lb-short">${esc(T(se||en,sv||vn))}</span></a>`).join('')+
-      `<div class="rd-lib${own==='library'?' on':''}"><button type="button" aria-haspopup="true" aria-expanded="false" aria-controls="rdLibMenu" data-ia="library">${IC.lib.replace('class="g"','class="g ic"')}<span class="lb-long">${T('Library','Thư viện')}</span><span class="lb-short">${T('Library','Thư viện')}</span>${IC.chev}</button><div class="rd-menu" id="rdLibMenu" hidden role="group" aria-label="${T('Library','Thư viện')}"></div></div>`;
+      `<div class="rd-lib${own==='reference'?' on':''}"><button type="button" aria-haspopup="true" aria-expanded="false" aria-controls="rdLibMenu" data-ia="reference">${IC.lib.replace('class="g"','class="g ic"')}<span class="lb-long">${T(...REF)}</span><span class="lb-short">${T(...REF)}</span>${IC.chev}</button><div class="rd-menu" id="rdLibMenu" hidden role="group" aria-label="${T(...REF)}"></div></div>`;
     libBtn=nav.querySelector('.rd-lib>button');libMenu=nav.querySelector('#rdLibMenu');menu(libBtn,libMenu);
-    if(window.vizNav){const nm=(v,t)=>{const n=vizNav.name(v,t);return window.I18N?I18N.t(n):n;};
-      // round 5 (visual): 3 balanced columns - history + CI analysis | gates + CPU tests | GPU tests
-      const grp=(lbl,L)=>L.length?`<div class="grp"><div class="gh">${esc(lbl)}</div>${L.map(([v,t])=>`<a href="#${v}/${t}"${st.v===v&&st.t===t?' aria-current="page"':''}>${esc(nm(v,t))}</a>`).join('')}</div>`:'';
-      const G=Object.fromEntries(vizNav.LIB),TS=G.tests||[],by=k=>TS.filter(([v])=>v===k);
-      libMenu.innerHTML=`<div class="col">${grp(T(...vizNav.LIBN.hist),G.hist||[])}${grp(T(...vizNav.LIBN.ci),G.ci||[])}</div>`+
-        `<div class="col">${grp(T('Gates','Gate'),by('gates'))}${grp(T('CPU tests','Test CPU'),by('cpu'))}</div><div class="col">${grp(T('GPU tests','Test GPU'),by('gpu'))}</div>`;
-      libMenu.addEventListener('click',e=>{if(e.target.closest('a'))closeMenus(null);});}}
+    if(window.vizNav){
+      // on phones the menu is a bottom sheet with a title, a close button and a scrim (.rd-lib::before)
+      libMenu.innerHTML=`<div class="rd-sheet-hd"><b>${T(...REF)}</b><button type="button" class="rd-btn sm ghost icon rd-sheet-x" aria-label="${T('Close','Đóng')}"><svg class="g" viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg></button></div>`+
+        vizNav.IA.reference.map(([v,t])=>`<a href="#${v}/${t}"${st.v===v&&st.t===t?' aria-current="page"':''}><span>${esc(vizNav.name(v,t))}</span><small>${esc(T(...REFH[v+'/'+t]))}</small></a>`).join('');
+      libMenu.addEventListener('click',e=>{if(e.target.closest('a'))closeMenus(null);else if(e.target.closest('.rd-sheet-x')){e.stopPropagation();closeMenus(null);libBtn.focus();}});
+      libMenu.parentNode.addEventListener('click',e=>{if(e.target===e.currentTarget)closeMenus(null);});}}   // a tap on the scrim closes the sheet
   function drawMore(){
     if(!moreMenu)return;moreBtn.setAttribute('aria-label',T('More: settings and views','Thêm: cài đặt và chế độ xem'));moreBtn.title=moreBtn.getAttribute('aria-label');
     const k=document.getElementById('uxKeys');if(k&&k.parentNode!==moreMenu)moreMenu.prepend(k);
-    ['vDesc','vAll'].forEach(id=>{const i=document.getElementById(id),l=i&&i.closest('label');if(l&&l.parentNode!==moreMenu)moreMenu.appendChild(l);});
+    ['vDesc'].forEach(id=>{const i=document.getElementById(id),l=i&&i.closest('label');if(l&&l.parentNode!==moreMenu)moreMenu.appendChild(l);});
     let lk=moreMenu.querySelector('.rd-links');if(!lk){moreMenu.appendChild(el('hr'));lk=el('div','rd-links');moreMenu.appendChild(lk);}
-    lk.innerHTML=`<a href="#decision">${T('Print / share view','Bản in / chia sẻ')}</a><a href="#docs">${T('Area guides & PR briefs','Hướng dẫn area & tóm tắt PR')}</a><a href="#ux">${T('Design system','Design system')}</a>`+
+    // content plan 2026-11-29: #docs, #ux and "show all sections" (#vAll) keep their routes but are not menu items
+    lk.innerHTML=`<a href="#decision">${T('Print / share view','Bản in / chia sẻ')}</a>`+
       `<details class="rd-fold rd-terms" data-ux="terms"><summary>${T('Terms','Thuật ngữ')}</summary><dl>`+TERMS.map(([en,me,tv,mv])=>`<dt><b>${esc(T(en,tv))}</b>${vi()&&tv!==en?` <span class="obsraw">${esc(en)}</span>`:''}</dt><dd>${esc(T(me,mv))}</dd>`).join('')+`</dl></details>`;}
   function drawCtx(){
     if(!ctx)return;let O={};try{O=JSON.parse(document.getElementById('deskData').textContent).overview||{};}catch(e){}
@@ -350,11 +340,26 @@ SHELL = r"""<script>
     // round 4: phones keep a one-line context bar; build stamp, data age and refresh live in the "more" menu there
     let fh=fresh;if(PHONE.matches&&moreMenu){fh=moreMenu.querySelector('.rd-mfresh');if(!fh){fh=el('div','rd-mfresh');moreMenu.prepend(fh);}}
     ['hdrBuilt','uxAge','hdrRefresh','hdrRefreshSt','hdrRefreshMore','rdRfPop'].forEach(id=>mv(document.getElementById(id),fh));
-    drawMore();}
+    drawMore();degr();pillIntoView();}
+  // phones: the one-line bar shows a compact "Data · N" chip only when a source FAILED in this sync; it opens the more menu.
+  // Known data limits are standing facts, not an alarm: on phones they stay in the more menu ("N known data limits") and
+  // do not take room from the rc name. Counts come from ux_ui.py drawAge (data-fail / data-limits on #uxAge).
+  let degrObs=null;
+  function degr(){if(!ctx)return;let b=ctx.querySelector('.rd-degr');const ag=document.getElementById('uxAge');
+    if(ag&&!degrObs&&window.MutationObserver){degrObs=new MutationObserver(degr);degrObs.observe(ag,{attributes:true,attributeFilter:['data-fail'],childList:true});}
+    const f=ag?+ag.dataset.fail||0:0;
+    if(!(PHONE.matches&&f)){if(b)b.hidden=true;return;}
+    if(!b){b=el('button','rd-chip attn rd-degr');b.type='button';b.addEventListener('click',e=>{e.stopPropagation();if(moreBtn)moreBtn.click();});ctx.appendChild(b);}
+    const s=((ag.querySelector('summary')||{}).textContent||'').replace(/\s*▸\s*$/,'');
+    b.hidden=false;b.title=s;b.setAttribute('aria-label',s);b.innerHTML=IC.alert+`<span aria-hidden="true">${T('Data','Dữ liệu')} · ${f}</span>`;}
   function sync(){if(!nav)return;const st=vizNav.state,own=vizNav.owner(st.v,st.t);
     nav.querySelectorAll('a[data-ia]').forEach(a=>{if(a.dataset.ia===own)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current');});
-    const lb=nav.querySelector('.rd-lib');if(lb)lb.classList.toggle('on',own==='library');
-    if(libMenu)libMenu.querySelectorAll('a').forEach(a=>{if(a.getAttribute('href')==='#'+st.v+'/'+st.t)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current');});}
+    const lb=nav.querySelector('.rd-lib');if(lb)lb.classList.toggle('on',own==='reference');
+    if(libMenu)libMenu.querySelectorAll('a').forEach(a=>{if(a.getAttribute('href')==='#'+st.v+'/'+st.t)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current');});
+    setTimeout(pillIntoView,60);}
+  // phones: the sub-tab row scrolls sideways; keep the active tab in view (it was off-screen on "Gates guide")
+  function pillIntoView(){document.querySelectorAll('.vnav .pills').forEach(s=>{if(s.scrollWidth<=s.clientWidth+1)return;const p=[...s.querySelectorAll('button[aria-selected="true"]')].find(b=>b.offsetParent);if(!p)return;
+    const r=p.getBoundingClientRect(),sr=s.getBoundingClientRect();if(r.left<sr.left||r.right>sr.right)s.scrollLeft+=r.left-sr.left-(sr.width-r.width)/2;});}
   function all(){if(!build())return;drawNav();place();drawCtx();sync();}
   if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',all);else all();
   addEventListener('load',()=>{place();drawCtx();});[300,1200,3000].forEach(ms=>setTimeout(place,ms));
@@ -391,10 +396,10 @@ def tag_sections(page):
     page = re.sub(r"<title>.*?</title>", "<title>Release Desk</title>", page, count=1)
     # v2 (spec 4.2): the product name only; the project name moves to the switcher slot (project.toml `title`)
     page = re.sub(r"<h1>.*?</h1>", "<h1>Release Desk</h1>", page, count=1)
-    # v2 (spec P6 / slice 6): no internal file paths in the product chrome; the trust note about the numbers stays
-    page = re.sub(r'<p class="note" style="margin-top:18px">Plan folder:.*?</p>',
-                  '<p class="note rd-foot">Numbers are from read-only analysis of Buildkite/GitHub; the proposed path is an estimate from replaying past PRs, not a measured result.</p>',
-                  page, count=1, flags=re.S)
+    # content plan 2026-11-29 (1.3 row 29): no page-wide footer disclaimer. A limit is stated where its number is, and in
+    # Method & data. Both forms of the old footer are removed (the first build wrote the second one).
+    page = re.sub(r'\s*<p class="note" style="margin-top:18px">Plan folder:.*?</p>', '', page, count=1, flags=re.S)
+    page = re.sub(r'\s*<p class="note rd-foot">Numbers are from read-only analysis.*?</p>', '', page, count=1, flags=re.S)
     return page
 
 

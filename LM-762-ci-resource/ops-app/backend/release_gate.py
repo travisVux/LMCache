@@ -136,15 +136,34 @@ def after(g):
     word = {"unknown": ("CANNOT TELL", "CHƯA RÕ"), "go_with_items": ("GO with open items", "CẮT RC ĐƯỢC · CÒN VIỆC"), "go": ("GO", "CẮT RC ĐƯỢC")}[v]
     en, vi = [], []
     if u["n"]:
+        # round 3 wording: one plain sentence, no arrow syntax ("k3-unit-tests and k3-comprehensive-test have no build for 18 days")
         xs, tail = g["unknown"][:3], (" …" if len(g["unknown"]) > 3 else "")
-        en.append(", ".join(f"{x['slug']} {_age(x['age_d'])}" + (" (required)" if x.get("required") else "") for x in xs) + tail + " unproven")
-        vi.append(", ".join(f"{x['slug']} {_age(x['age_d']).replace('no build', 'chưa có build').replace(' d', ' ngày')}" + (" (bắt buộc)" if x.get("required") else "")
-                            for x in xs) + tail + " chưa kiểm chứng")
+        days = [None if x["age_d"] is None else max(1, round(x["age_d"])) for x in xs]
+        same = len(set(days)) == 1
+        nm = lambda f, a: (", ".join(f(x, d) for x, d in zip(xs[:-1], days[:-1])) + f" {a} " + f(xs[-1], days[-1]) if len(xs) > 1 else f(xs[0], days[0])) + tail
+        de = lambda d: f" for {d} day{'s' if d != 1 else ''}" if d else ""
+        dv = lambda d: f" trong {d} ngày" if d else ""
+        en.append(nm(lambda x, d: x["slug"] + ("" if same else f" ({d} d)" if d else ""), "and")
+                  + (" has" if len(xs) == 1 else " have") + " no build" + (de(days[0]) if same else " recently"))
+        vi.append(nm(lambda x, d: x["slug"] + ("" if same else f" ({d} ngày)" if d else ""), "và")
+                  + " không có build" + (dv(days[0]) if same else " gần đây"))
     if rc["n"]:
         en.append(f"{rc['n']} blocker{'s' if rc['n'] != 1 else ''} to re-check")
         vi.append(f"{rc['n']} blocker cần kiểm lại")
-    return dict(verdict=v, en=f"After these → {word[0]}" + (": " + "; ".join(en) if en else ""),
-                vi=f"Sau khi sửa → {word[1]}" + (": " + "; ".join(vi) if vi else ""))
+    # WP-B (content plan 4.1): the row "Then, to reach GO" = one verb-first action per thing the page cannot prove yet. The
+    # owner is added by the caller (model.overview: CODEOWNERS of the pipeline file); an action without one says so on screen.
+    acts = []
+    if u["n"]:
+        acts.append(dict(kind="dev_build", slugs=[x["slug"] for x in g["unknown"]], goto=None,
+                         en="Run " + nm(lambda x, d: x["slug"], "and") + " on dev" + (f": no build{de(days[0])}" if same and days[0] else ": no recent build"),
+                         vi="Chạy " + nm(lambda x, d: x["slug"], "và") + " trên dev" + (f": không có build{dv(days[0])}" if same and days[0] else ": không có build gần đây")))
+    if rc["n"]:
+        acts.append(dict(kind="recheck", slugs=[], goto="obs/today", en=f"Re-check {rc['n']} blocker{'s' if rc['n'] != 1 else ''} that rest{'s' if rc['n'] == 1 else ''} on old evidence",
+                         vi=f"Kiểm lại {rc['n']} blocker chỉ dựa trên bằng chứng cũ"))
+    if re.search(r"rc\d+$", str(g.get("latest") or "")):   # rc gates G1-G8 are recorded by hand (Runbook Phase 3): the page cannot read them
+        acts.append(dict(kind="rc_gates", slugs=[], goto="obs/coming", en=f"Record rc gates G1–G8 for {g['latest']}", vi=f"Ghi kết quả gate rc G1–G8 cho {g['latest']}"))
+    return dict(verdict=v, actions=acts, en=f"Once fixed: {word[0]}" + (". " + "; ".join(en) if en else ""),   # R3-1 word budget: compact, no arrow
+                vi=f"Sau khi sửa, kết luận sẽ là {word[1]}" + (": " + "; ".join(vi) if vi else ""))
 
 
 # singular / plural English nouns for the summary (Vietnamese has no plural)
@@ -186,19 +205,23 @@ def next_action(b, others=()):
     k = b.get("kind")
     if k == "artifact" and b.get("decide_cmd") and not b.get("decided"):
         return dict(en="Choose: publish a fix release (.post1), upload the missing file, or accept as a known issue", vi="Chọn: phát hành bản sửa (.post1), upload file còn thiếu, hoặc chấp nhận là vấn đề đã biết")
+    # round 3 (decision 3): one imperative, naming the tag and the artifact; the owner is added by the page
+    tm = re.match(r"(v\d[\w.]*)", str(b.get("title") or ""))
+    tag_en, tag_vi = (f" for {tm.group(1)}", f" cho {tm.group(1)}") if tm else ("", "")
     s = same_run_error(b, others) if k == "publish" and b.get("cmd") and not has_error_line(b) else None
     if s:
-        job = re.sub(r"^Build ", "", str(s.get("code") or "other").split(" / ")[0])
+        code = str(s.get("code") or "other")
+        what = re.sub(r"^Build ", "", code.split(" / ")[-1]) if " / " in code else re.sub(r"^Build ", "", code) + " job"
         if s.get("gating", True) is False:
-            return dict(en=f"No error line here; same run's {job} job failed (known issue, not gating): check if publish needs it",
-                        vi=f"Không có dòng lỗi; job {job} cùng run lỗi (known issue, không chặn): publish có cần nó không?")
-        return dict(en=f"No error line here; same run's {job} job failed: fix it, then re-run publish",
-                    vi=f"Không có dòng lỗi; job {job} cùng run lỗi: sửa nó, rồi chạy lại publish")
+            return dict(en=f"Re-run the publish job{tag_en} after checking it does not need the {what}",
+                        vi=f"Chạy lại job publish{tag_vi} sau khi kiểm tra nó không cần {what}")
+        return dict(en=f"Fix the {what} build, then re-run the publish job{tag_en}",
+                    vi=f"Sửa build {what}, rồi chạy lại job publish{tag_vi}")
     if k == "publish" and b.get("cmd") and not has_error_line(b):
-        return dict(en="Read the failed job log, fix, then re-run the publish job",
-                    vi="Đọc log job lỗi, sửa, rồi chạy lại job publish")
+        return dict(en=f"Read the failed job log, fix it, then re-run the publish job{tag_en}",
+                    vi=f"Đọc log job lỗi, sửa, rồi chạy lại job publish{tag_vi}")
     if k == "publish" and b.get("cmd"):
-        return dict(en="Fix the build error, then re-run the publish job", vi="Sửa lỗi build, rồi chạy lại job publish")
+        return dict(en=f"Fix the build error, then re-run the publish job{tag_en}", vi=f"Sửa lỗi build, rồi chạy lại job publish{tag_vi}")
     if b.get("next"):
         return dict(en=b["next"]["en"], vi=b["next"].get("vi") or b["next"]["en"])
     if k == "ci":

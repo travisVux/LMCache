@@ -635,6 +635,7 @@ def target_summary(coming, rm, ta, stable, prep):
           f"Không còn phát hiện 'blocks-release' của Trace Agent" + (": " + "; ".join(("Cần kiểm lại (bằng chứng cũ hơn 7 ngày): " if old_ev(x.get('run_at')) else "") + f"#{x['num']} đã ship trong {x['tag']}, phát hiện {(x.get('run_at') or '')[:10]}: kiểm tra lại dev còn đỏ không" for x in blocks) if blocks else "")]),
         ("ok" if not ready_open else "warn", [f"Approved open PRs decided (merge or drop): {len(ready_open)} pending", f"PR mở đã duyệt được quyết định (merge hay bỏ): còn {len(ready_open)}"]),
     ]
+    own = [chk[-4], chk[-3], chk[-1]]   # WP-B: release notes, breaking changes, approved PRs. The other rows repeat the gate (Triage)
     if prep:
         dd = "".join(f" ({d['id']} is the breaking-change row above)" for d in dup_dec)
         ddv = "".join(f" ({d['id']} chính là dòng thay đổi không tương thích ở trên)" for d in dup_dec)
@@ -646,7 +647,7 @@ def target_summary(coming, rm, ta, stable, prep):
     gate = dict(verdict=g.get("verdict"), hard=(g.get("counts") or {}).get("hard"), next_rc=g.get("next_rc"),
                 why={k: (((g.get("summary") or [{}])[0].get(k) or "").split(": ", 1) + [""])[1] for k in ("en", "vi")}) if g else None   # the gate's own line 1
     return dict(ver=ver, stable=stable, n_scope=len(mg), n_user=len(user), n_internal=len(mg) - len(user), by_type=dict(bt), breaking=brk,
-                gate=gate, checks=[dict(lvl=c[0], t=c[1]) for c in chk], prep=prep, blocks=[dict(num=x["num"], tag=x["tag"], title=x["title"]) for x in blocks],
+                gate=gate, checks=[dict(lvl=c[0], t=c[1], own=any(c is o for o in own)) for c in chk], prep=prep, blocks=[dict(num=x["num"], tag=x["tag"], title=x["title"]) for x in blocks],
                 n_listed=len(lst))
 
 
@@ -976,6 +977,7 @@ def stage_costs_30d():
         d0, d1 = datetime.fromisoformat(lo[:10]).date(), datetime.fromisoformat(hi[:10]).date()
         days = [str(d0 + timedelta(days=i)) for i in range((d1 - d0).days)]
         cells = collections.defaultdict(collections.Counter)
+        gcells = collections.defaultdict(collections.Counter)
         runs = collections.defaultdict(list)
         for r in csv.DictReader(open(os.path.join(base, "gh_jobs_30d.csv"), encoding="utf-8")):
             if r["event"] not in ("pull_request", "pull_request_target"):
@@ -988,6 +990,7 @@ def stage_costs_30d():
         for r in csv.DictReader(open(os.path.join(base, "jobs_all_30d.csv"), encoding="utf-8")):
             k = ("approve|GPU" if r["pipeline"] == "k3-multiprocess-test" else "created|GPU") if r["is_pr"] == "1" else "merge|GPU"
             cells[k][(r["started_at"] or "")[:10]] += float(r["wall_min"] or 0)
+            gcells[k][(r["started_at"] or "")[:10]] += float(r.get("gpu_min") or 0) / 60   # round 3: GPU-h (run min x GPUs of the job)
     except (OSError, KeyError, ValueError):
         _S30["v"] = None
         return None
@@ -1006,6 +1009,11 @@ def stage_costs_30d():
         if n > 2:
             save[L[0][0]] += sum(x[2] for x in L) * (n - 2) / n
     cs = {k: summ(c) for k, c in cells.items()}
+    for k, c in gcells.items():   # the same day rule in GPU-h/day, one decimal (P1_full has gpu_min per job)
+        if sum(c.values()) > 0:
+            s = [c.get(d, 0.0) for d in days]
+            r7 = [sum(s[i:i + 7]) / 7 for i in range(len(s) - 6)] or [sum(s) / max(1, len(s))]
+            cs[k]["gpu_h"] = dict(mean=r1(sum(s) / len(s)), lo=r1(min(r7)), hi=r1(max(r7)))
     if "created|GPU" in cs:
         cs["created|GPU"]["scope"] = ["k3-unit-tests only; the sample also has the accelerator suites", "chỉ k3-unit-tests; mẫu có thêm các bộ accelerator"]
     out = dict(window=[days[0], days[-1]], n_days=len(days), src=src, cells=cs,
@@ -1059,7 +1067,7 @@ def opportunities(cost, O, open_prs, files, snap_nodes):
     if rr:
         tot_rr = sum(r["rerun"] for r in rr)
         top = sorted(rr, key=lambda r: -r["rerun"])[:3]
-        add("rerun", "CPU+GPU", "PR + nightly" if any(r["push"] for r in top) else "Open PR", ["Cut re-runs of the same commit (PR / nightly retries)", "Giảm chạy lại cùng commit (retry ở PR / nightly)"],
+        add("rerun", "CPU+GPU", "PR + nightly" if any(r["push"] for r in top) else "Open PR", ["Cut re-runs of the same commit (PR / nightly retries)", "Giảm chạy lại cùng commit (ở PR / nightly)"],
             ["Re-run job-min: " + ", ".join(f"{r['name']} {round(r['rerun'])}" for r in top) + f" (total {round(tot_rr)}).",
              "Phút job chạy lại: " + ", ".join(f"{r['name']} {round(r['rerun'])}" for r in top) + f" (tổng {round(tot_rr)})."],
             tot_rr * k, ["= job-min of earlier attempts / retried jobs, scaled to 24 h", "= phút job của các lần thử trước / job retry, quy về 24 giờ"],
@@ -1099,9 +1107,10 @@ def opportunities(cost, O, open_prs, files, snap_nodes):
     if mp and mp["runs"]:
         per = mp["total"] / mp["runs"]
         add("mp-split", "GPU", "Open PR", ["Split k3-multiprocess-test into a PR smoke tier and a nightly heavy tier", "Tách k3-multiprocess-test thành tầng smoke cho PR và tầng nặng chạy nightly"],
-            [f"{mp['runs']} builds, {round(mp['total'])} job-min ({round(100 * mp['total'] / max(1, cost['tot'].get('GPU_total', 1)))}% of k3), about {round(per)} job-min per build.",
-             f"{mp['runs']} build, {round(mp['total'])} phút job ({round(100 * mp['total'] / max(1, cost['tot'].get('GPU_total', 1)))}% của k3), khoảng {round(per)} phút job mỗi build."],
-            None, ["saving depends on the smoke tier; GPU tab section 6 estimates −80% of PR GPU-min", "tiết kiệm phụ thuộc tầng smoke; tab GPU mục 6 ước tính −80% GPU-phút của PR"],
+            # round 3: the same unit and scale as its "now" tracking figure (job hours per day, the sample scaled to 24 h)
+            [f"{mp['runs']} builds in the {cost.get('span_h', '?')} h sample = {round(mp['total'] * k / 60, 1)} job-h/day ({round(100 * mp['total'] / max(1, cost['tot'].get('GPU_total', 1)))}% of k3), about {round(per / 60, 1)} job-h per build.",
+             f"{mp['runs']} build trong mẫu {cost.get('span_h', '?')} giờ = {round(mp['total'] * k / 60, 1)} giờ job/ngày ({round(100 * mp['total'] / max(1, cost['tot'].get('GPU_total', 1)))}% của k3), khoảng {round(per / 60, 1)} giờ job mỗi build."],
+            None, ["saving depends on the smoke tier; GPU tab section 6 estimates −80% of PR GPU-min", "tiết kiệm phụ thuộc tầng smoke; tab GPU mục 6 ước tính −80% phút GPU của PR"],
             ["It is the largest GPU cost per PR and runs every workload for any code change. A small smoke tier gives the PR signal; the heavy matrix can run nightly.",
              "Đây là chi phí GPU lớn nhất mỗi PR và chạy mọi workload cho mọi thay đổi code. Tầng smoke nhỏ cho tín hiệu PR; ma trận nặng chạy nightly."],
             "info")
@@ -1425,12 +1434,12 @@ def optimal_v3(base, prs_a, open_prs, ops, rm, sc, G, coming, cost):
                 # round 2 G2: headline = 30-day range; the 24 h sample stays as a secondary figure
                 w0, w1 = s30["window"]
                 smp = acts[-1]["benefit"]
-                acts[-1]["benefit"] = [f"frees ≈{m30['mean']:,} job-min/day (30-day mean {w0} → {w1}; quietest to busiest week {m30['lo']:,}–{m30['hi']:,})",
-                                       f"giải phóng ≈{m30['mean']:,} phút job/ngày (trung bình 30 ngày {w0} → {w1}; tuần vắng nhất tới bận nhất {m30['lo']:,}–{m30['hi']:,})"]
+                acts[-1]["benefit"] = [f"frees ≈{m30['mean']:,} job-min/day ({s30['n_days']}-day mean {w0} → {w1}; quietest to busiest week {m30['lo']:,}–{m30['hi']:,})",
+                                       f"giải phóng ≈{m30['mean']:,} phút job/ngày (trung bình {s30['n_days']} ngày {w0} → {w1}; tuần vắng nhất tới bận nhất {m30['lo']:,}–{m30['hi']:,})"]
                 acts[-1]["save"] = m30["mean"]
                 ev = acts[-1].get("evidence") or ["", ""]
-                acts[-1]["evidence"] = [ev[0] + f" 30 d: {m30['runs']:,} PR runs, {m30['legs_per_run']} version legs per run ({', '.join(m30['versions'])}), ≈{m30['leg_min']} job-min per leg.",
-                                        ev[1] + f" 30 ngày: {m30['runs']:,} lần chạy PR, {m30['legs_per_run']} nhánh phiên bản mỗi lần ({', '.join(m30['versions'])}), ≈{m30['leg_min']} phút job mỗi nhánh."]
+                acts[-1]["evidence"] = [ev[0] + f" {s30['n_days']} d: {m30['runs']:,} PR runs, {m30['legs_per_run']} version legs per run ({', '.join(m30['versions'])}), ≈{m30['leg_min']} job-min per leg.",
+                                        ev[1] + f" {s30['n_days']} ngày: {m30['runs']:,} lần chạy PR, {m30['legs_per_run']} nhánh phiên bản mỗi lần ({', '.join(m30['versions'])}), ≈{m30['leg_min']} phút job mỗi nhánh."]
         elif i == "rerun":
             act(o, 1, "A+B", "create", benefit=[f"frees ≈{o['save']} job-min/day", f"giải phóng ≈{o['save']} phút job/ngày"])
         elif i in ("pregate", "docs-gpu", "create-feedback"):
@@ -1467,7 +1476,7 @@ def optimal_v3(base, prs_a, open_prs, ops, rm, sc, G, coming, cost):
                  evidence=[f"{len(unc)} of {len(feats)} roadmap features have no test change in their PRs: " + "; ".join(f"{f['text']} (#{', #'.join(map(str, f['prs']))})" for f in unc[:4]) + ".",
                            f"{len(unc)} / {len(feats)} feature trong roadmap không có thay đổi test trong PR: " + "; ".join(f"{f['text']} (#{', #'.join(map(str, f['prs']))})" for f in unc[:4]) + "."],
                  why=["These features ship in the next release. Without a test, an optimized CI has nothing that fails if they break.",
-                      "Các feature này ship trong release tới. Không có test thì CI đã tối ưu không có gì báo lỗi nếu chúng hỏng."]),
+                      "Các feature này ship trong bản phát hành tiếp theo. Không có test thì CI đã tối ưu không có gì báo lỗi nếu chúng hỏng."]),
             2, "A", "create", benefit=[f"{len(unc)} feature" + ("" if len(unc) == 1 else "s") + " without tests", f"{len(unc)} feature chưa có test"])
     nr_ = G.get("nightly_runs") or []
     nf_ = sum(1 for r in nr_ if r.get("conclusion") == "failure")
@@ -1486,10 +1495,85 @@ def optimal_v3(base, prs_a, open_prs, ops, rm, sc, G, coming, cost):
               "feat-tests": dict(kind="extra", key="feat_tests_pct", unit="%", better="up", label=["feature PRs with tests (30 d, %)", "PR feature có test (30 ngày, %)"]),
               "roadmap-cov": dict(kind="extra", key="roadmap_uncovered", unit="", label=["roadmap features without tests", "feature roadmap chưa có test"]),
               "merge-green": dict(kind="extra", key="green_wait", unit="PRs", label=["PRs with green CI still waiting to merge", "PR xanh CI vẫn chờ merge"])}
+    # round 3 (decision 2): owner of each proposal = CODEOWNERS of the workflow / pipeline file it changes; target date only if
+    # the data has one (optimal_solutions.json "target"), never invented
+    try:
+        import build_pr_inspector as BPI
+        co_rules = BPI.codeowners()
+    except Exception:  # noqa: BLE001
+        BPI, co_rules = None, []
+    wf_files = {}
+    for fp in sorted((LMC / ".github" / "workflows").glob("*.y*ml")) if (LMC / ".github" / "workflows").is_dir() else []:
+        try:
+            m_ = re.search(r"^name:\s*['\"]?(.+?)['\"]?\s*$", fp.read_text(encoding="utf-8", errors="replace"), re.M)
+        except OSError:
+            m_ = None
+        if m_:
+            wf_files[m_.group(1)] = f".github/workflows/{fp.name}"
+    OWNFILE = {"pregate": ".buildkite/k3_tests/unit/pipeline.yml", "docs-gpu": ".buildkite/k3_tests/unit/pipeline.yml", "create-feedback": ".buildkite/k3_tests/unit/pipeline.yml",
+               "mp-split": ".buildkite/k3_tests/multiprocess/pipeline.yml", "merge-green": ".buildkite/k3_tests/multiprocess/pipeline.yml",
+               "nightly-fix": ".github/workflows/nightly_build.yml", "feat-tests": ".github/PULL_REQUEST_TEMPLATE.md", "roadmap-cov": "tests/",
+               "rerun": ".github/workflows/"}
+    sol_target = {s.get("id"): s.get("target") for s in (load(SOL_FILE) or []) if isinstance(s, dict) and s.get("target")}
     for a in acts:
         a["cell"] = next((v for k_, v in CELL.items() if a["id"].startswith(k_)), ("created", "-"))
         if a["id"] in XTRACK:
             a["track"] = XTRACK[a["id"]]
+        i_ = a["id"]
+        f_ = OWNFILE.get(i_) or (wf_files.get(i_.split("-", 1)[1], ".github/workflows/") if i_.startswith(("matrix-", "sup-")) else None)
+        a["owner_file"] = f_
+        a["owners"] = BPI.owners_of([f_], co_rules) if (BPI and f_) else []
+        a["target"] = sol_target.get(i_)
+        if a.get("benefit"):   # round 3 (decision 1): hours, not job-min, on screen
+            hr = lambda m: f"{int(m.group(1).replace(',', '')) / 60:,.1f}"
+            a["benefit"] = [re.sub(r"(?<=week )([\d,]+)–([\d,]+)", lambda m: f"{int(m.group(1).replace(',', '')) / 60:,.1f}–{int(m.group(2).replace(',', '')) / 60:,.1f}",
+                                   re.sub(r"(?<=≈)([\d,]+)(?= job-min/day)", hr, a["benefit"][0])).replace("job-min/day", "job-h/day"),
+                            re.sub(r"(?<=nhất )([\d,]+)–([\d,]+)", lambda m: f"{int(m.group(1).replace(',', '')) / 60:,.1f}–{int(m.group(2).replace(',', '')) / 60:,.1f}",
+                                   re.sub(r"(?<=≈)([\d,]+)(?= phút job/ngày)", hr, a["benefit"][1])).replace("phút job/ngày", "giờ job/ngày")]
+    # WP-C (content plan 4.8): the CPU / GPU test findings that are proposals join the ONE backlog (CI optimization, #proposals).
+    # "calc" = how the page computes the hours a day from the Usage window (build_report1130.py R11X); no calc = no hours claim.
+    # Not carried over: the fast-fail replay and the GPU "findings by layer" (evidence window 2026-10-05 -> 11-04, before the
+    # multiprocess split, cannot be recomputed), and "--maxfail" (same lever as the 2-version matrix).
+    backlog = [
+        dict(id="x-unit-split", calc="unit_split", unit="GPU", owner_file=".buildkite/k3_tests/unit/pipeline.yml",
+             title=["Run the CPU-portable unit tests off the GPU pod (split k3-unit-tests)", "Chạy các unit test không cần GPU ở ngoài GPU pod (tách k3-unit-tests)"],
+             evidence=["8,981 of the tests in k3-unit-tests need no GPU: 12.5 of the 23.9 min job. A GPU job with only the GPU tests takes about 11 min instead of 24.",
+                       "8.981 test trong k3-unit-tests không cần GPU: chiếm 12,5 trên 23,9 phút của job. Job GPU chỉ còn test GPU sẽ mất khoảng 11 phút thay vì 24 phút."],
+             basis=["= GPU-h a day of k3-unit-tests × (1 − 11/24)", "= giờ GPU mỗi ngày của k3-unit-tests × (1 − 11/24)"],
+             window=["one build (k3-unit-tests #14829, 2026-11-06) × the Usage window", "một build (k3-unit-tests #14829, 2026-11-06) × khung của Mức dùng"]),
+        dict(id="x-no-retry", calc="nonretry", unit="GPU", owner_file=".buildkite/k3_tests/multiprocess/pipeline.yml",
+             title=["Stop the automatic retry when the log shows a config or test failure", "Tắt tự động chạy lại khi log cho thấy lỗi config hoặc lỗi test"],
+             evidence=["A config error or a failing test fails the same way on every try; only infrastructure failures (git, lost agent, network) can pass on a retry.",
+                       "Lỗi config hoặc test lỗi thì lần nào cũng lỗi y như vậy; chỉ lỗi hạ tầng (git, mất agent, mạng) mới có thể đạt khi chạy lại."],
+             basis=["= GPU-h of work items retried 2+ times that never passed, with a config or test signature, per day", "= giờ GPU của các việc thử 2+ lần không lần nào đạt, có dấu hiệu lỗi config hoặc test, tính mỗi ngày"],
+             window=["the Usage window", "khung của Mức dùng"]),
+        dict(id="x-sleep-5s", calc="sleep", unit="CPU", owner_file="lmcache/cli/commands/bench/",
+             title=["Remove the fixed 5 s sleep from 14 bench tests", "Bỏ lệnh sleep cố định 5 giây trong 14 test bench"],
+             evidence=["_EVICTION_SETTLE_SECONDS = 5.0 is slept in warmup(): 14 tests × 5 s = 70 s for each Python version of the Test job.",
+                       "_EVICTION_SETTLE_SECONDS = 5.0 được sleep trong warmup(): 14 test × 5 giây = 70 giây cho mỗi phiên bản Python của job Test."],
+             basis=["= Test runs a day × 4 Python versions × 70 s (upper bound: a draft PR runs one version)", "= số lượt chạy Test mỗi ngày × 4 phiên bản Python × 70 giây (mức tối đa: PR draft chỉ chạy một phiên bản)"],
+             window=["one job log (commit 05d8eb84) × the Usage window", "một log job (commit 05d8eb84) × khung của Mức dùng"]),
+        dict(id="x-gate-327", calc=None, unit=None, owner_file=".github/workflows/test.yml",
+             title=["Put the 327 vLLM-connector unit tests behind a merge gate", "Đưa 327 unit test của vLLM connector vào một gate merge"],
+             evidence=["They need vLLM. k3-unit-tests installs none, so they run only in the GitHub Actions Test job, which does not block a merge.",
+                       "Chúng cần vLLM. k3-unit-tests không cài vLLM, nên chúng chỉ chạy ở job Test của GitHub Actions, vốn không chặn merge."],
+             basis=["no hours freed: it closes a coverage gap", "không giải phóng giờ nào: việc này lấp một lỗ hổng bao phủ"],
+             window=["the same commit on both runners, 2026-11-06", "cùng một commit trên cả hai runner, 2026-11-06"]),
+        dict(id="x-device-guard", calc=None, unit=None, owner_file="tests/v1/",
+             title=["Let about 6,500 lines of storage-logic tests run on CPU", "Cho khoảng 6.500 dòng test logic lưu trữ chạy được trên CPU"],
+             evidence=["test_l1_manager, test_prefetch_controller, test_distributed_storage_manager and test_store_controller skip when no accelerator is present; the skip guard is their only use of the device.",
+                       "test_l1_manager, test_prefetch_controller, test_distributed_storage_manager và test_store_controller bị skip khi không có accelerator; lệnh skip là chỗ duy nhất chúng dùng tới thiết bị."],
+             basis=["no hours freed: these tests then fail early, on CPU", "không giải phóng giờ nào: các test này sẽ báo lỗi sớm hơn, trên CPU"],
+             window=["static check of the test files (commit 05d8eb84)", "kiểm tra tĩnh các file test (commit 05d8eb84)"]),
+        dict(id="x-net-call", calc=None, unit=None, owner_file="tests/",
+             title=["Mock the tokenizer download in test_create_workload.py", "Dùng mock cho bước tải tokenizer trong test_create_workload.py"],
+             evidence=["The unit test sends 13 live requests to huggingface.co. It passes today and will fail when the network does.",
+                       "Unit test này gửi 13 request thật tới huggingface.co. Hôm nay nó đạt, và sẽ lỗi khi mạng lỗi."],
+             basis=["no hours freed: it removes a cause of re-runs", "không giải phóng giờ nào: việc này bỏ một nguyên nhân phải chạy lại"],
+             window=["one job log (commit 05d8eb84)", "một log job (commit 05d8eb84)"]),
+    ]
+    for b_ in backlog:
+        b_["owners"] = BPI.owners_of([b_["owner_file"]], co_rules) if BPI else []
     extras = dict(nightly_fail=sum(1 for r in (G.get("nightly_runs") or []) if r.get("conclusion") == "failure"),
                   feat_tests_pct=next((r["now"] for r in g2 if r["key"] == "feat_tests"), None),
                   roadmap_uncovered=sum(1 for f in feats if not f["covered"]), green_wait=len(green))
@@ -1516,7 +1600,7 @@ def optimal_v3(base, prs_a, open_prs, ops, rm, sc, G, coming, cost):
         return "better" if "better" in sts else "same"
     return dict(goals=[dict(id=1, name=["Goal 1 · More PRs merged", "Mục tiêu 1 · Merge được nhiều PR hơn"], verdict=gv(g1), rows=g1),
                        dict(id=2, name=["Goal 2 · CI keeps covering features as they change", "Mục tiêu 2 · CI vẫn bao phủ feature khi feature thay đổi"], verdict=gv(g2), rows=g2)],
-                actions=acts, features=feats, extras=extras, public=dict(rows=pub, nightly10=nightly10,
+                actions=acts, backlog=backlog, features=feats, extras=extras, public=dict(rows=pub, nightly10=nightly10,
                 triggers=[["publish.yml: every push to dev / release-**, tags v*, published releases. A dev push cancels the previous dev run.",
                            "publish.yml: mỗi push vào dev / release-**, tag v*, release được publish. Push dev mới huỷ lần chạy dev trước."],
                           ["nightly_build.yml: every day 07:30 UTC (cron) and by hand.", "nightly_build.yml: mỗi ngày 07:30 UTC (cron) và chạy tay."]]))
@@ -1638,11 +1722,15 @@ def analyze():
     GATE = desk_gate()
     if GATE:   # the gate's rows win: the same red set as the Desk and the Today strip, with the age rule applied
         dev_red = [dict(pipeline=r["slug"], build=r["number"], url=r["url"], at=r["as_of"]) for r in GATE["dev"] if r["state"] == "red"]
+    # WP-B (content plan 4.2): the rc decision needs the second range: PRs merged after the newest rc tag of the line
+    _lt = (GATE or {}).get("latest")
+    _rc = git_scope(_lt) if _lt and _lt != stable and re.search(r"rc\d+$", _lt) else None
+    since_rc = dict(tag=_lt, n=sum(1 for p in _rc["prs"] if p["num"]), tag_sha=_rc["tag_sha"]) if _rc else None
     coming = dict(stable=stable, merged=merged, by_type=collections.Counter(m["type"] for m in merged),
                   candidates=cand[:40], n_cand=len(cand), open_ci_fail=sum(1 for p in open_prs if p["sub"] == "ci_fail"),
                   n_open=len(open_prs), dev_red=dev_red, dev_gate=(GATE or {}).get("dev"), gate_src="gate" if GATE else "snapshot", roadmap=rm,
                   scope=dict(src="git" if sc else "snapshot", tag_sha=(sc or {}).get("tag_sha"), head=(sc or {}).get("head"),
-                             end=(sc or {}).get("end"), shipped_tag=shipped_tag,
+                             end=(sc or {}).get("end"), shipped_tag=shipped_tag, since_rc=since_rc,
                              head_at=(sc or {}).get("head_at"), repo=(sc or {}).get("repo")))
 
     # ---- 30-day baselines (report days: 60 days -> last 30 vs previous 30)
@@ -1672,7 +1760,7 @@ def analyze():
           "Số build GPU unit bắt buộc (đạt hoặc lỗi) một PR cần trước khi merge. 1 = merge ngay lần chạy đầu.", "report days.pr_ci_runs"),
         m("retry_waste", "k3-unit fail share", "Tỉ lệ build k3-unit lỗi", "%", failed_share(cur), failed_share(prev), None, None, "down",
           "Failed builds / all k3-unit builds of merged PRs. Includes real bugs caught, so it is an upper bound of retry waste.",
-          "Build lỗi / tổng build k3-unit của các PR đã merge. Có cả lần bắt bug thật, nên là cận trên của lãng phí do retry.", "report days.pr_ci_runs / pr_ci_ok_runs"),
+          "Build lỗi / tổng build k3-unit của các PR đã merge. Có cả lần bắt bug thật, nên là cận trên của lãng phí do chạy lại.", "report days.pr_ci_runs / pr_ci_ok_runs"),
         m("queue", "k3-unit queue wait (p50)", "Thời gian chờ queue k3-unit (p50)", "min", r1(pct(flat(cur, "k3u_wait"), .5)), r1(pct(flat(prev, "k3u_wait"), .5)),
           [r1(pct(d.get("k3u_wait") or [], .9)) or 0 for d in cur], r1(pct(flat(cur, "k3u_wait"), .9)), "down",
           "Minutes a k3-unit job waits for a GPU pod. The median hides the spikes, so read p90 (chart = daily p90).",
@@ -2171,7 +2259,7 @@ def analyze():
              f"Danh sách ngoài {rm['src']['rel']}: {rm['n_items']} mục, {rm['n_listed']} PR. {s_.get('in_scope', 0)} nằm trong {stable}..dev, {s_.get('in_tag', 0)} đã có trong {stable}, {s_.get('open', 0)} còn mở, {s_.get('not_found', 0)} không tìm thấy.")
         if s_.get("in_tag") or s_.get("open") or s_.get("not_found"):
             rule("coming", "bad", "Some listed PRs will not ship in the next release as written: see the status chips in 3B.",
-                 "Một số PR trong danh sách sẽ không vào release tới như đã ghi: xem trạng thái ở 3B.")
+                 "Một số PR trong danh sách sẽ không vào bản phát hành tiếp theo như đã ghi: xem trạng thái ở 3B.")
         rule("coming", "warn" if rm["n_missing_user"] else "good", f"The list covers {rm['n_user_listed']} of {rm['n_user']} user-facing PRs in scope; {rm['n_missing_user']} user-facing PRs are not in it ({sum(1 for x in rm['missing'] if not x['internal'] and not x['mentioned'])} not even in the review notes).",
              f"Danh sách có {rm['n_user_listed']} / {rm['n_user']} PR người dùng thấy được trong phạm vi; {rm['n_missing_user']} PR người dùng thấy được chưa có ({sum(1 for x in rm['missing'] if not x['internal'] and not x['mentioned'])} PR chưa có cả trong phần review).")
         if rm["breaking"]:
@@ -2242,7 +2330,6 @@ def analyze():
 # ------------------------------------------------------------------ page blocks
 HTML = r"""
 <!-- OPS:HTML:START -->
-<section class="card ops" data-view="obs" data-tab="release" data-ops="ta-release"></section>
 <section class="card ops" data-view="obs" data-tab="trace" data-ops="ta-trace"></section>
 <section class="card ops" data-view="obs" data-tab="coming" data-ops="nr-ck"></section>
 <section class="card ops" data-view="obs" data-tab="coming" data-ops="nr-ev"></section>
@@ -2252,14 +2339,6 @@ HTML = r"""
 <section class="card ops" data-view="obs" data-tab="coming" data-ops="nr-cut"></section>
 <section class="card ops" data-view="obs" data-tab="coming" data-ops="summary"></section>
 <section class="card ops" data-view="obs" data-tab="coming" data-ops="coming"></section>
-<section class="card ops" data-view="obs" data-tab="opt_cpu" data-ops="oc-sum"></section>
-<section class="card ops" data-view="obs" data-tab="opt_cpu" data-ops="oc-stages"></section>
-<section class="card ops" data-view="obs" data-tab="opt_cpu" data-ops="oc-res"></section>
-<section class="card ops" data-view="obs" data-tab="opt_cpu" data-ops="oc-more"></section>
-<section class="card ops" data-view="obs" data-tab="opt_gpu" data-ops="og-sum"></section>
-<section class="card ops" data-view="obs" data-tab="opt_gpu" data-ops="og-stages"></section>
-<section class="card ops" data-view="obs" data-tab="opt_gpu" data-ops="og-res"></section>
-<section class="card ops" data-view="obs" data-tab="opt_gpu" data-ops="og-more"></section>
 <section class="card ops" data-view="obs" data-tab="overlap" data-ops="overlap"></section>
 <!-- OPS:HTML:END -->
 """
@@ -2362,6 +2441,8 @@ tr.ops-flash td{background:color-mix(in oklab,var(--warning) 25%,transparent)!im
 .ops-sol:hover{text-decoration:underline}
 .ops-apply{margin-top:4px;padding:6px 8px;border:1px dashed var(--warning);border-radius:8px;font-size:12px}
 .ops-apply code{font-size:var(--fs-label);word-break:break-all}
+.bl-hl{margin:0 0 6px;font:var(--fs-body-lg,16px)/1.45 var(--font);color:var(--text-1);max-width:100ch}.bl-more{margin:10px 0}.bl-src{margin:0 0 10px;max-width:120ch;font-size:var(--fs-label);color:var(--text-3)}
+section[data-ops="proposals"] .oc-t td.oc-gain{min-width:150px;max-width:230px;text-align:left}section[data-ops="proposals"] .oc-t td.oc-chg{min-width:190px}section[data-ops="proposals"] .oc-t td.oc-ev{min-width:240px}section[data-ops="proposals"] .oc-t td.oc-state{min-width:170px}section[data-ops="proposals"] .oc-t td.oc-own{white-space:nowrap}
 .ops-amx td{font-size:12px;vertical-align:top;min-width:150px}
 .ops-amx td.hit{background:color-mix(in oklab,var(--warning) 10%,transparent)}
 .ops-cnt{display:inline-block;font-weight:700;font-size:var(--fs-label);padding:0 6px;border-radius:999px;background:var(--surface-2);margin-bottom:3px}
@@ -2381,6 +2462,7 @@ tr.ops-flash td{background:color-mix(in oklab,var(--warning) 25%,transparent)!im
   .card.ops{overflow-x:hidden}
 }
 .ops-narrow{display:none;margin:4px 0}@media (max-width:760px){.ops-narrow{display:block}}
+.rv-lead{margin:0 0 4px;font-size:var(--fs-body);color:var(--text-1)}.rv-grp th{text-align:left;padding:14px 8px 6px;background:none;border-bottom:1px solid var(--border)}
 .rv-strip{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:10px;margin:8px 0 14px}
 .rv-box{border:1px solid var(--border);border-radius:var(--r-box);padding:10px 12px;background:var(--surface-1)}
 .rv-box.warn{border-color:var(--border)}
@@ -2399,6 +2481,7 @@ tr.ops-flash td{background:color-mix(in oklab,var(--warning) 25%,transparent)!im
 /* Next release cockpit (3A–3E, next_release.js) — same tokens as the ops cards */
 /* v2 (REDESIGN_SPEC.md 5.2): one panel per region; phase stepper by glyph + text; items / gates as .rd-table; dividers, no boxes */
 section[data-ops="nr-ck"] .head h2{display:flex;align-items:baseline;flex-wrap:wrap;gap:4px 0}
+.nr-vlink{display:inline-flex;align-items:center;gap:6px;margin-left:12px;text-decoration:none}.nr-vlink:hover .rd-meta{color:var(--accent-text);text-decoration:underline}
 .nr-sum b{color:var(--text-1);font-weight:600}
 .nr-step{list-style:none;margin:4px 0 16px;padding:0;display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:0}
 .nr-step li{position:relative;min-width:0}
@@ -2465,19 +2548,23 @@ tr.nr-arow{cursor:pointer}tr.nr-arow:hover td,tr.nr-arow.sel td{background:var(-
 .nr-node{all:unset;box-sizing:border-box;cursor:pointer;display:flex;flex-direction:column;gap:6px;min-width:128px;max-width:176px;border:1px solid var(--border);border-radius:var(--r-box);padding:10px 12px;background:var(--surface-1);box-shadow:var(--shadow-1);transition:border-color var(--dur-1) var(--ease-out),box-shadow var(--dur-1) var(--ease-out);--hit:var(--accent)}
 .nr-node:hover{border-color:var(--border-strong)}
 .nr-node .t{font-weight:600;font-size:var(--fs-body-sm);line-height:18px;color:var(--text-1)}
-.nr-node:is(.ch,.warn,.bad,.bug){border-color:var(--accent);box-shadow:inset 0 0 0 1px var(--accent);--hit:var(--accent)}
+.nr-node{flex:none}
+.nr-node:not(.ch,.warn,.bad,.bug){box-shadow:none;background:var(--surface-2)}.nr-node:not(.ch,.warn,.bad,.bug) .t{color:var(--text-3);font-weight:500}
+.nr-node:is(.ch,.warn,.bad,.bug){border-color:var(--border-strong);--hit:var(--text-3)}
 .nr-node:is(.warn,.bad) .t::after{content:"";display:inline-block;width:6px;height:6px;border-radius:50%;margin-left:6px;vertical-align:middle;background:var(--warn)}
 .nr-node.bad .t::after{background:var(--bad)}
 .nr-cpbar{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;margin:8px 0}
+.nr-t .ops-feat{border-radius:var(--r-xs)}
+@media (max-width:767px){.nr-t td{min-width:200px}.nr-t td:first-child{min-width:0}}   /* phone: the feature table scrolls with readable columns */
 .nr-cpbar .rd-seg button .n{margin-left:2px}
 section[data-ops="nr-cp"] .ent-i{display:none}
 .nr-prl a{white-space:nowrap}
 .nr-ckl td.st{width:1%;white-space:nowrap}
-.nr-node.sel{box-shadow:inset 0 0 0 1px var(--accent),0 0 0 2px var(--focus)}.nr-node:focus-visible{outline:2px solid var(--focus);outline-offset:2px}
+.nr-node.sel{border-color:var(--accent);box-shadow:inset 0 0 0 1px var(--accent)}.nr-node:focus-visible{outline:2px solid var(--focus);outline-offset:2px}
 .nr-fs{display:flex;flex-wrap:wrap;gap:3px}.nr-f{font:500 var(--fs-label)/16px var(--mono);border:1px solid var(--border);border-radius:var(--r-xs);padding:0 4px;color:var(--text-2);background:var(--surface-1)}
 .nr-conn{position:relative;flex:0 0 30px;align-self:center;height:2px;margin:0 3px;background:var(--border-strong);border-radius:2px}
 .nr-conn::after{content:"";position:absolute;right:-2px;top:-4px;border-style:solid;border-width:5px 0 5px 7px;border-color:transparent transparent transparent var(--border-strong)}
-.nr-conn.to-hit{background:var(--accent)}.nr-conn.to-hit::after{border-left-color:var(--accent)}
+.nr-conn.to-hit{background:var(--text-3)}.nr-conn.to-hit::after{border-left-color:var(--text-3)}
 .nr-seq.nr-pre .nr-node,.nr-seq.nr-pre .nr-conn{opacity:0}
 .nr-seq.nr-play .nr-node{animation:nrIn var(--dur-3) var(--ease-out) calc(var(--i) * 140ms) both}
 .nr-seq.nr-play .nr-node:is(.ch,.warn,.bad,.bug){animation:nrIn var(--dur-3) var(--ease-out) calc(var(--i) * 140ms) both,nrHit 900ms var(--ease-out) calc(var(--n) * 140ms + 150ms) 1}
@@ -2538,26 +2625,20 @@ JS = r"""
   // review 3 (finding 1): ONE verdict and ONE blocking count, from release_gate.py (S.gate = desk_gate()); the checklist items below do not gate
   const GW={no_go:['NO-GO','KHÔNG CẮT RC','critical'],unknown:['CANNOT TELL','CHƯA RÕ','warning'],go_with_items:['GO WITH ITEMS','CẮT RC ĐƯỢC · CÒN VIỆC','warning'],go:['GO','CẮT RC ĐƯỢC','good']};
   function rSummary(){const s=sec('summary');if(!s)return;const C=D.coming,S=C.summary;if(!S){s.remove();return;}
-    const G=S.gate,v=G&&GW[G.verdict],bt=S.by_type;
-    s.replaceChildren(head('',`Automatic RC checklist · ${S.ver}`,`Checklist cắt RC tự động · ${S.ver}`));
-    const go=el('button',{type:'button','data-goto':'obs/today'},T('Triage','Triage')+' →');
-    s.append(el('div',{class:'ops-verdict','data-gate':G?G.verdict:'none'},
-      el('div',{},v?el('b',{},T(v[0],v[1])+(G.next_rc?' · '+G.next_rc:'')):el('b',{},T('No gate export: verdict unknown','Không có gate export: chưa rõ kết luận')),
-        v&&G.hard?T(` · ${G.hard} blocking`,` · ${G.hard} đang chặn`):'',
-        v&&G.why&&G.why.en?el('span',{class:'meta'},' ('+T(G.why.en,G.why.vi)+')'):'',
-        ' ',el('span',{class:'meta'},T('· release_gate.py, same as ','· release_gate.py, giống ')),go),
-      el('div',{style:'margin-top:4px'},T(`${S.ver} = everything merged into dev after ${S.stable} (${C.scope.tag_sha||'?'}) up to origin/dev ${C.scope.head||'?'} (${day(C.scope.head_at)}): ${S.n_scope} PRs. ${S.n_user} are user-facing (${bt.feature||0} features, ${bt.bug||0} bug fixes, ${bt.perf||0} perf, ${bt.other||0} without a type prefix${(r=>r>0?`, ${r} other types (refactor / docs / CI) already in the notes`:'')(S.n_user-(bt.feature||0)-(bt.bug||0)-(bt.perf||0)-(bt.other||0))}); ${S.n_internal} are internal (refactor, tests, CI, docs).${S.breaking.length?' Possibly breaking: '+S.breaking.map(n=>'#'+n).join(', ')+'.':''}`,
-        `${S.ver} = mọi thứ merge vào dev sau ${S.stable} (${C.scope.tag_sha||'?'}) tới origin/dev ${C.scope.head||'?'} (${day(C.scope.head_at)}): ${S.n_scope} PR. ${S.n_user} PR người dùng thấy được (${bt.feature||0} feature, ${bt.bug||0} sửa bug, ${bt.perf||0} perf, ${bt.other||0} không có tiền tố loại${(r=>r>0?`, ${r} loại khác (refactor / docs / CI) đã có trong note`:'')(S.n_user-(bt.feature||0)-(bt.bug||0)-(bt.perf||0)-(bt.other||0))}); ${S.n_internal} PR nội bộ (refactor, test, CI, docs).${S.breaking.length?' Có thể không tương thích (breaking): '+S.breaking.map(n=>'#'+n).join(', ')+'.':''}`))));
-    const ICON={ok:'✓',warn:'•',bad:'!'},CL={ok:'s-ok',warn:'s-run',bad:'s-fail'};
-    // the checklist does not gate: an open item is "check" (amber), never a second red blocking list
-    const CK={ok:['pass','Done','Xong'],warn:['attn','Check','Cần xem']};
-    s.append(el('h3',{},T('Checklist (does not gate)','Checklist (không chặn)')),el('table',{class:'rd-table rd-list nr-ckl'},el('tbody',{},...S.checks.map(c=>{const k=c.lvl==='ok'?'ok':'warn';return el('tr',{class:'lv-'+k},el('td',{class:'st'},el('span',{class:'rd-chip '+CK[k][0]},T(CK[k][1],CK[k][2]))),el('td',{class:'wide'},L(c.t)));}))));
-    const P=S.prep;
-    if(P){const od=P.decisions.filter(d=>d.open),ob=P.blockers.filter(b=>b.open);
-      // the decisions and carry-over blockers are decided in Now · Release Desk (dkDecide / dkBlock); here only their ids + a link (merged 2026-11-24)
-      if(od.length||ob.length){const go=el('button',{type:'button','data-goto':'obs/today'},T('Now · Release Desk','Bây giờ · Release Desk')+' →');
-        s.append(el('div',{class:'ops-src'},T(`Open decisions and carry-over blockers (${od.length+ob.length}) from `,`Quyết định còn mở và blocker tồn (${od.length+ob.length}) từ `),el('code',{},P.rel),': ',el('span',{class:'obsraw'},[...od,...ob].map(x=>x.id).join(', ')),T(' · decided in ',' · quyết tại '),go));}}
-    s.append(el('p',{class:'ops-src'},T('The verdict and the blocking count come from release_gate.py only. Checklist items are reminders: they do not change the verdict. Inputs: git range (local clone), PR snapshot, Trace Agent proposals, the release list and RELEASE_PREP.md of the target release folder.','Kết luận và số mục chặn chỉ lấy từ release_gate.py. Các mục checklist là lời nhắc: không đổi kết luận. Đầu vào: khoảng git (clone local), snapshot PR, đề xuất Trace Agent, danh sách release và RELEASE_PREP.md trong thư mục release mục tiêu.')));}
+    // WP-B (content plan 4.2): this card answers "what is in it". The verdict and the dev gates have one home (Triage): the plan
+    // header above carries the verdict chip with a link; the checklist rows that repeated them are gone.
+    const bt=S.by_type,SR=C.scope.since_rc,G=S.gate,nrc=(G&&G.next_rc)||T('the next rc','rc tiếp theo');
+    s.id='nrScopeSum';s.dataset.gate=G&&G.verdict?G.verdict:'none';
+    s.replaceChildren(head('','Scope of the next release','Phạm vi bản phát hành tiếp theo'));
+    s.append(el('p',{class:'rv-lead','data-ux':'scope-lead'},el('b',{},T(`Since ${S.stable}: ${S.n_scope} PRs`,`Từ ${S.stable}: ${S.n_scope} PR`)),
+        T(` ship in ${/^v\d/.test(S.ver)?S.ver:'the next release'} (${S.n_user} user-facing, ${S.n_internal} internal)`,` sẽ vào ${/^v\d/.test(S.ver)?S.ver:'bản phát hành tiếp theo'} (${S.n_user} người dùng thấy được, ${S.n_internal} nội bộ)`),
+        SR?[' · ',el('b',{},T(`since ${SR.tag}: ${SR.n} PRs`,`từ ${SR.tag}: ${SR.n} PR`)),T(` are new in ${nrc}`,` là phần mới của ${nrc}`)]:null,'.'),
+      el('p',{class:'meta'},T(`User-facing: ${bt.feature||0} features, ${bt.bug||0} bug fixes, ${bt.perf||0} perf, ${bt.other||0} without a type prefix.${S.breaking.length?' Possibly breaking: '+S.breaking.map(n=>'#'+n).join(', ')+'.':''}`,
+        `Người dùng thấy được: ${bt.feature||0} feature, ${bt.bug||0} sửa bug, ${bt.perf||0} perf, ${bt.other||0} không có tiền tố loại.${S.breaking.length?' Có thể không tương thích (breaking): '+S.breaking.map(n=>'#'+n).join(', ')+'.':''}`)),
+      el('p',{class:'ux-srcl','data-ux':'scope-source'},T(`Source: git, local clone · ${S.stable} (${C.scope.tag_sha||'?'})..origin/dev (${C.scope.head||'?'}) · ${day(C.scope.head_at)}`,`Nguồn: git, clone local · ${S.stable} (${C.scope.tag_sha||'?'})..origin/dev (${C.scope.head||'?'}) · ${day(C.scope.head_at)}`)));
+    const CK={ok:['pass','Done','Xong'],warn:['attn','To do','Cần làm']},own=S.checks.filter(c=>c.own);
+    if(own.length)s.append(el('h3',{class:'label-caps',style:'margin-top:14px'},T('Before the release notes go out','Trước khi gửi release note'),' ',el('span',{class:'meta'},T('· owner: release manager','· phụ trách: release manager'))),
+      el('table',{class:'rd-table rd-list nr-ckl'},el('tbody',{},...own.map(c=>{const k=c.lvl==='ok'?'ok':'warn';return el('tr',{class:'lv-'+k},el('td',{class:'st'},el('span',{class:'rd-chip '+CK[k][0]},T(CK[k][1],CK[k][2]))),el('td',{class:'wide'},L(c.t)));}))));}
 
   const ORIG={listed:['In notes','Đã có trong note'],suggested:['Suggested','Đề xuất thêm'],open:['Open PR','PR đang mở']};
   const NOTE={ok:'s-ok',bad:'s-fail',warn:'s-run',info:'s-none'};
@@ -2574,7 +2655,7 @@ JS = r"""
   const picked=()=>{try{return JSON.parse(localStorage.getItem(PICK_KEY)||'null');}catch(e){return null;}};
   const savePick=m=>{try{localStorage.setItem(PICK_KEY,JSON.stringify(m));}catch(e){}};
   const LVO={none:0,unit:1,conditional:2,required:3};
-  function rComing(){const s=sec('coming');if(!s)return;const C=D.coming,R=C.roadmap,CA=C.cands||[],FL=C.flow||[],ver=R&&R.src.version?'v'+R.src.version:T('next release','release tới');
+  function rComing(){const s=sec('coming');if(!s)return;const C=D.coming,R=C.roadmap,CA=C.cands||[],FL=C.flow||[],ver=R&&R.src.version?'v'+R.src.version:T('next release','bản phát hành tiếp theo');
     s.replaceChildren(head('',`Release-note PRs by feature · ${ver}`,`PR cho release note theo feature · ${ver}`,
       `Pick the PRs for the release notes. Scope = git ${C.stable} (${C.scope.tag_sha||'?'})..origin/dev (${C.scope.head||'?'}, ${day(C.scope.head_at)}).`,
       `Chọn PR cho release note. Phạm vi = git ${C.stable} (${C.scope.tag_sha||'?'})..origin/dev (${C.scope.head||'?'}, ${day(C.scope.head_at)}).`));
@@ -2638,7 +2719,7 @@ JS = r"""
     // round 3 (C_ia 3G, A_visual 5.5): a work tool, not status: one summary line, the picker opens on demand; the shared reason is said here once
     {const kids=[...s.children].slice(1),np=Object.keys(P).length;const det=el('details',{class:'ops-picker','data-ux':'notes-picker'});
       det.append(el('summary',{},el('b',{},T('Release-note picker','Bộ chọn release note')),' · ',T(`${np} picked`,`${np} đã chọn`),' · ',
-        sug.length?T(`${sug.length} PRs merged after ${C.stable} ship in ${ver} but are not in the notes`,`${sug.length} PR merge sau ${C.stable} sẽ ship trong ${ver} nhưng chưa có trong release note`):T('every user-facing PR is in the notes','mọi PR người dùng thấy được đã có trong note'),
+        sug.length?T(`${sug.length} PRs merged after ${C.stable} will ship in ${/^v\d/.test(ver)?ver:'the '+ver}. They are not in the release notes yet.`,`${sug.length} PR merge sau ${C.stable} sẽ có trong ${ver}. Các PR này chưa có trong release note.`):T('every user-facing PR is in the notes','mọi PR người dùng thấy được đã có trong note'),
         ' · ',el('span',{class:'ops-open'},T('open picker ▸','mở bộ chọn ▸'))));det.append(...kids);s.append(det);}}
 
   function rBase(){const s=document.getElementById('optBase');if(!s)return;s.replaceChildren(head('','30-day baseline','Baseline 30 ngày',`Shared baseline for every CI task: ${D.window?D.window.join(' → '):''}, compared with the 30 days before.`,`Baseline chung cho mọi task CI: ${D.window?D.window.join(' → '):''}, so với 30 ngày trước đó.`),
@@ -2685,7 +2766,10 @@ JS = r"""
       `Tạo PR = các lần chạy do PR kích hoạt (GitHub Actions, k3-unit và bộ accelerator). Review → duyệt = k3-multiprocess-test trên PR, chạy sau khi gắn nhãn 'full'. Sau merge = các lần chạy khi push dev, theo lịch và tag. Số lớn: baseline 30 ngày ${(S30()||{window:['?','?']}).window.join(' → ')}, trung bình 7 ngày thấp nhất–cao nhất. Mẫu: ${smpTxt(SC)}, khung ${SC.span_h} giờ, quy về 24 giờ.`)));}
 
   const applied=()=>{try{return JSON.parse(localStorage.getItem('opsApplied')||'{}');}catch(e){return {};}};
-  function applyBox(a_){const S=a_.solution,R=a_.result||{},u=U(R.unit),loc=applied()[a_.id];
+  function applyBox(a_){const S=a_.solution,R0=a_.result||{},hm=R0.unit==='job-min/day',hv_=x=>x==null?x:Math.round(x/6)/10,   // round 3: job-min shown as job hours
+    R=hm?Object.assign({},R0,{now:hv_(R0.now),before:hv_(R0.before),after:hv_(R0.after),metric:R0.metric&&[String(R0.metric[0]).replace('k3 GPU job-min/day','all k3 GPU jobs').replace(/^cancelled job-min\/day of /,'cancelled runs of ').replace(/^job-min\/day of /,'').replace(' re-run job-min/day',' re-runs').replace(' job-min/day',''),
+      String(R0.metric[1]).replace('phút job GPU k3 / ngày','mọi job GPU k3').replace(/^phút job bị huỷ \/ ngày của /,'lượt bị huỷ của ').replace(/^phút job \/ ngày của /,'').replace('phút job CPU chạy lại / ngày','lần chạy lại CPU').replace(/^phút job (\S+) \/ ngày$/,'$1')]}):R0,
+    gpuU=hm&&/GPU|k3-/.test(String((R0.metric||[])[0]||'')),u=hm?(gpuU?T('GPU-h a day','giờ GPU mỗi ngày'):T('CPU-h a day','giờ CPU mỗi ngày')):U(R.unit),loc=applied()[a_.id];   // WP-C: one unit per row (GPU-h or CPU-h)
     if(S&&S.applied){const ch=R.change_pct,good=ch==null?null:(R.better==='up'?ch>0:ch<0);
       return el('div',{},el('span',{class:'rd-chip pass'},T('Applied','Đã áp dụng')),` ${S.applied}`,el('div',{},T('before ','trước '),el('b',{},`${fmt(R.before)} ${u}`),' → ',R.after!=null?el('b',{},`${fmt(R.after)} ${u}`):T('waiting for data','chờ dữ liệu'),
         ch!=null?el('b',{style:`color:var(--${good?'good':'critical'})`},` (${ch>0?'+':''}${ch}%)`):null),el('div',{class:'meta'},L(R.metric)));}
@@ -2722,6 +2806,10 @@ JS = r"""
   const smpAge=SC=>{const a=SC&&SC.stamp&&SC.stamp.at;return a?Math.round((Date.now()-Date.parse(a))/864e5):null;};
   const smpTxt=SC=>{const s=(SC&&SC.stamp)||{},g=smpAge(SC);return T(`one 24 h sample to ${s.date||'?'} (${(s.wd||['?'])[0]}${g!=null?`, ${g} d old`:''})`,`một mẫu 24 giờ tới ${s.date||'?'} (${(s.wd||['?','?'])[1]}${g!=null?`, cũ ${g} ngày`:''})`);};
   const range30=c=>c?`${fmt(c.lo)}–${fmt(c.hi)}`:'';
+  // round 3 (decision 1): a stage cell in hours: [mean, range, unit]. GPU: GPU-h/day when the baseline has GPUs per job, else job hours (labelled)
+  const h1=m=>m==null?null:Math.round(m/6)/10;
+  const SH=(hw,c)=>!c?null:hw==='GPU'&&c.gpu_h?[c.gpu_h.mean,`${fmt(c.gpu_h.lo)}–${fmt(c.gpu_h.hi)}`,T('GPU-h/day','GPU-h/ngày')]
+    :[h1(c.mean),`${fmt(h1(c.lo))}–${fmt(h1(c.hi))}`,hw==='GPU'?T('job-h/day (GPUs per job unknown)','giờ job/ngày (chưa biết số GPU mỗi job)'):T('CPU job-h/day','giờ job CPU/ngày')];
   function hwActs(hw,st){return (((D.opt||{}).v3)||{}).actions.filter(a=>a.cell&&a.cell[0]===st&&(a.cell[1]===hw||a.cell[1]==='-'));}
   // v2 (5.4): real tables with numbers right-aligned, priority as a neutral tag with a priority square, proposals count as a chip
   const rdT=(cols,rows)=>{const t=el('table',{class:'rd-table oc-t'});t.append(el('thead',{},el('tr',{},cols.map(c=>el('th',{class:c[1]==='r'?'num':''},c[0])))));const b=el('tbody');rows.forEach(r=>b.append(r));t.append(b);return el('div',{class:'obs-scroll'},t);};
@@ -2730,24 +2818,27 @@ JS = r"""
   function rOptHW(hw){const I=HWI[hw],V=((D.opt||{}).v3)||{},SC=V.stage_costs,n=I.n;
     // A: goals + cost per stage
     const sA=sec(I.p+'-sum');if(sA){sA.classList.add('oc-v2');sA.replaceChildren(head('',hw==='CPU'?'Where CI time goes · CPU (GitHub Actions)':'Where CI time goes · GPU (Buildkite)',hw==='CPU'?'Thời gian CI đi đâu · CPU (GitHub Actions)':'Thời gian CI đi đâu · GPU (Buildkite)',
-        hw==='CPU'?'CPU runner job-min per PR stage, the proposed changes for each stage, and what each applied change saved.':'Buildkite job-min (GPU and accelerator agents) per PR stage, the proposed changes for each stage, and what each applied change saved.',
-        hw==='CPU'?'Phút job runner CPU theo từng giai đoạn PR, thay đổi đề xuất cho mỗi giai đoạn, và mỗi thay đổi đã áp dụng tiết kiệm được bao nhiêu.':'Phút job Buildkite (agent GPU và accelerator) theo từng giai đoạn PR, thay đổi đề xuất cho mỗi giai đoạn, và mỗi thay đổi đã áp dụng tiết kiệm được bao nhiêu.'));
+        hw==='CPU'?'CPU runner hours (job time) per PR stage, the proposed changes for each stage, and what each applied change saved.':'Buildkite GPU hours (GPU and accelerator agents) per PR stage, the proposed changes for each stage, and what each applied change saved.',
+        hw==='CPU'?'Giờ job runner CPU theo từng giai đoạn PR, thay đổi đề xuất cho mỗi giai đoạn, và mỗi thay đổi đã áp dụng tiết kiệm được bao nhiêu.':'Giờ GPU Buildkite (agent GPU và accelerator) theo từng giai đoạn PR, thay đổi đề xuất cho mỗi giai đoạn, và mỗi thay đổi đã áp dụng tiết kiệm được bao nhiêu.'));
       if(!SC)sA.append(goalBox());
       if(SC){const tot=STG3.reduce((x,[st])=>x+((SC.cells[`${st}|${hw}`]||{}).total||0),0),M=S30(),nD=(M&&M.n_days)||30;
         sA.append(el('div',{class:'ops-flow'},STG3.map(([st,nm])=>{const c=SC.cells[`${st}|${hw}`]||{},c30=M&&M.cells[`${st}|${hw}`],k=hwActs(hw,st).length,pc=x=>c.total?Math.round(100*x/c.total):0;
-          return el('div',{class:'ops-fstep'},el('div',{class:'oc-sh'},el('div',{class:'t'},L(nm).replace(/^\d+ · /,'')),nProp(k)),el('div',{class:'v'},c30?fmt(c30.mean):c.total?fmt(c.total):'—',el('span',{class:'unit'},c30||c.total?L(I.unit):'')),
+          // round 3 (decision 1): hours only. GPU cells in GPU-h/day (gpu_min of the baseline); a cell without GPUs per job says
+          // "job hours (GPUs per job unknown)"; CPU cells in CPU job-h/day
+          const hv=SH(hw,c30),u=hv?hv[2]:c.total?(hw==='GPU'?T('job-h (GPUs per job unknown)','giờ job (chưa biết số GPU mỗi job)'):T('CPU job-h','giờ job CPU')):'';
+          return el('div',{class:'ops-fstep'},el('div',{class:'oc-sh'},el('div',{class:'t'},L(nm).replace(/^\d+ · /,'')),nProp(k)),el('div',{class:'v'},hv?fmt(hv[0]):c.total?fmt(h1(c.total)):'—',el('span',{class:'unit'},u)),
             c30&&c30.scope?el('div',{class:'meta'},L(c30.scope)):null,
             // round 2 (decision #5): the mean is over the main window (M.n_days, the same days as the cost cards above); the 24 h sample is in Method
-            el('div',{class:'meta'},c30?T(`job-min/day, ${nD} days to ${M.window[1]} · quietest to busiest week ${range30(c30)}`,`phút job/ngày, ${nD} ngày tới ${M.window[1]} · tuần vắng nhất tới bận nhất ${range30(c30)}`):c.total?T('one 24 h sample: no data for the main window','một mẫu 24 giờ: không có dữ liệu của khung chính'):T('no separate run','không có lần chạy riêng')),
+            el('div',{class:'meta'},hv?T(`per day, ${nD} days to ${M.window[1]} · quietest to busiest week ${hv[1]}`,`mỗi ngày, ${nD} ngày tới ${M.window[1]} · tuần vắng nhất tới bận nhất ${hv[1]}`):c.total?T('per day, one 24 h sample: no data for the main window','mỗi ngày, một mẫu 24 giờ: không có dữ liệu của khung chính'):T('no separate run','không có lần chạy riêng')),
             null,
             null);}).flatMap((x,i)=>i?[el('span',{class:'ops-farr','aria-hidden':'true'},'→'),x]:[x])));
         const w=M?M.window:['?','?'];
         {const ge=D.window?D.window[1]:'?',ga=D.window?Math.floor((Date.now()-Date.parse(D.window[1])-864e5)/864e5):null;
           sA.append(el('details',{class:'rd-fold oc-goals'},el('summary',{class:'label-caps oc-gh'},T('Goals','Mục tiêu'),' ',el('span',{class:'meta'},T(`· daily PR report to ${ge}${ga!=null?`, ${ga} d old`:''}`,`· báo cáo PR hằng ngày tới ${ge}${ga!=null?`, cũ ${ga} ngày`:''}`))),goalBox()));}
-        sA.append(el('p',{class:'ops-src'},T(`Headline: job-min per day from the baseline ${w[0]} → ${w[1]} (${(S30()||{}).src||'P1'} CSVs), shown as the mean per day; the small range is the quietest to busiest 7-day mean. Secondary: ${smpTxt(SC)}, window ${SC.span_h} h, scaled to 24 h. ${hw==='GPU'?'30-day GPU cells cover the k3 pipelines only (accelerator suites are in the sample only). GPUs per job are not applied: job-min, not GPU-min.':'Post-merge GitHub Actions runs are not in the 30-day files: that cell is the sample only.'}`,
-          `Số chính: phút job mỗi ngày từ baseline ${w[0]} → ${w[1]} (CSV ${(S30()||{}).src||'P1'}), ghi dạng trung bình mỗi ngày; khoảng nhỏ là trung bình 7 ngày từ tuần vắng nhất tới bận nhất. Số phụ: ${smpTxt(SC)}, khung ${SC.span_h} giờ, quy về 24 giờ. ${hw==='GPU'?'Ô GPU 30 ngày chỉ gồm pipeline k3 (bộ accelerator chỉ có trong mẫu). Chưa nhân số GPU mỗi job: đây là phút job, không phải GPU-phút.':'File 30 ngày không có lần chạy GitHub Actions sau merge: ô đó chỉ có mẫu.'}`)));}}
+        sA.append(el('p',{class:'ops-src'},T(`Headline: hours per day from the shared baseline ${w[0]} → ${w[1]} (${(S30()||{}).src||'P1'} CSVs), the same window as the cards above, shown as the mean per day; the small range is the quietest to busiest 7-day mean. ${hw==='GPU'?'GPU cells are GPU-h (run time × GPUs of each job) and cover the k3 pipelines only; a cell from the 24 h sample has no GPUs per job, so it shows job hours.':'CPU cells are job hours. Post-merge GitHub Actions runs are not in the baseline files: that cell is the 24 h sample only.'} Sample: ${smpTxt(SC)}, window ${SC.span_h} h, scaled to 24 h.`,
+          `Số chính: số giờ mỗi ngày từ baseline chung ${w[0]} → ${w[1]} (CSV ${(S30()||{}).src||'P1'}), cùng khung với các thẻ ở trên, ghi dạng trung bình mỗi ngày; khoảng nhỏ là trung bình 7 ngày từ tuần vắng nhất tới bận nhất. ${hw==='GPU'?'Ô GPU là GPU-h (thời gian chạy × số GPU của mỗi job) và chỉ gồm pipeline k3; ô lấy từ mẫu 24 giờ không có số GPU mỗi job, nên ghi giờ job.':'Ô CPU là giờ job. File baseline không có lần chạy GitHub Actions sau merge: ô đó chỉ có mẫu 24 giờ.'} Mẫu: ${smpTxt(SC)}, khung ${SC.span_h} giờ, quy về 24 giờ.`)));}}
     // B: per stage: what runs, where the time goes, the agent's solutions with Apply
-    const sB=sec(I.p+'-stages');if(sB){sB.classList.add('oc-v2');sB.replaceChildren(head('','Proposed changes by PR stage','Thay đổi đề xuất theo giai đoạn PR','For each stage: what runs, where the job-min go, and the proposed CI changes with evidence and rationale. Mark a change as applied to start tracking it.','Mỗi giai đoạn: chạy gì, phút job đi đâu, và thay đổi CI đề xuất kèm bằng chứng và lý do. Đánh dấu đã áp dụng để bắt đầu theo dõi.'));
+    const sB=sec(I.p+'-stages');if(sB){sB.classList.add('oc-v2');sB.replaceChildren(head('','Proposed changes by PR stage','Thay đổi đề xuất theo giai đoạn PR','For each stage: what runs, where the hours go, and the proposed CI changes with evidence and rationale. Mark a change as applied to start tracking it.','Mỗi giai đoạn: chạy gì, số giờ đi đâu, và thay đổi CI đề xuất kèm bằng chứng và lý do. Đánh dấu đã áp dụng để bắt đầu theo dõi.'));
       const M=S30(),GF=el('span',{class:'rd-seg oc-gf',role:'group','aria-label':T('Filter by goal','Lọc theo mục tiêu')});
       const gf=g=>{GF.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.g===g)));sB.querySelectorAll('tr[data-goal]').forEach(r=>{r.hidden=g!=='all'&&r.dataset.goal!==g;});};
       [['all',T('All goals','Mọi mục tiêu')],['1',T('Goal 1 · more PRs merged','Mục tiêu 1 · merge nhiều PR hơn')],['2',T('Goal 2 · CI keeps covering features','Mục tiêu 2 · CI vẫn bao phủ feature')]].forEach(([g,lab])=>GF.append(el('button',{type:'button','data-g':g,'aria-pressed':String(g==='all'),onclick:()=>gf(g)},lab)));
@@ -2755,13 +2846,18 @@ JS = r"""
       sB.append(el('p',{class:'ops-src'},T(`Data age: open-PR counts ("now") from the snapshot of ${String(D.snap_at||'?').slice(0,16).replace('T',' ')} UTC; 30-day figures ${M?M.window.join(' → '):'—'}; per-workflow minutes and "frees" figures without a 30-day range: ${smpTxt(SC)}.`,
         `Tuổi dữ liệu: số PR đang mở ("hiện tại") từ snapshot lúc ${String(D.snap_at||'?').slice(0,16).replace('T',' ')} UTC; số 30 ngày ${M?M.window.join(' → '):'—'}; số phút theo workflow và số "giải phóng" không có khoảng 30 ngày: ${smpTxt(SC)}.`)));
       STG3.forEach(([st,nm])=>{const c=(SC&&SC.cells[`${st}|${hw}`])||{},c30=M&&M.cells[`${st}|${hw}`],A=hwActs(hw,st);
-        sB.append(el('h3',{class:'oc-stage'},L(nm).replace(/^\d+ · /,''),' ',nProp(A.length),c30?el('span',{class:'meta'},` · ${fmt(c30.mean)} ${L(I.unit)} `+T(`(${M.n_days||30}-day mean)`,`(trung bình ${M.n_days||30} ngày)`)+(c.total?T(` · sample ${fmt(c.total)}`,` · mẫu ${fmt(c.total)}`):'')):c.total?el('span',{class:'meta'},` · ${fmt(c.total)} ${L(I.unit)} `+T('(sample)','(mẫu)')):null),
+        const hv=SH(hw,c30);
+        sB.append(el('h3',{class:'oc-stage'},L(nm).replace(/^\d+ · /,''),' ',nProp(A.length),hv?el('span',{class:'meta'},` · ${fmt(hv[0])} ${hv[2]} `+T(`(${M.n_days||30}-day mean)`,`(trung bình ${M.n_days||30} ngày)`)):c.total?el('span',{class:'meta'},` · ${fmt(h1(c.total))} ${hw==='GPU'?T('job-h/day (GPUs per job unknown)','giờ job/ngày (chưa biết số GPU mỗi job)'):T('CPU job-h/day','giờ job CPU/ngày')} `+T('(24 h sample)','(mẫu 24 giờ)')):null),
           el('p',{class:'obs-note'},L(STGWHAT[hw][st]),(c.top||[]).length?el('span',{},T(' · largest in the sample: ',' · lớn nhất trong mẫu: '),el('span',{class:'obsraw'},c.top.map(x=>`${x[0]} ${T(fmt(x[1]),fmt(x[1]).replace(/,/g,'.'))}`).join(' · '))):''));
         if(!A.length){sB.append(el('div',{class:'ops-empty'},T('No proposed change for this stage yet.','Chưa có thay đổi đề xuất cho giai đoạn này.')));return;}
-        sB.append(rdT([[T('Change','Thay đổi')],[T('Evidence · rationale','Bằng chứng · lý do')],[T('Expected gain','Lợi ích dự kiến')],[T('State · tracking','Trạng thái · theo dõi')]],A.map(a_=>el('tr',{id:actAnchor(hw+'-'+a_.id),'data-goal':String(a_.goal)},
+        // round 3 (decision 2): owner = CODEOWNERS of the file the change touches (first name, the rest in the tooltip); target only when recorded
+        const ownTd=a_=>{const o=(a_.owners||[]).map(x=>String(x).replace(/^@/,''));return el('td',{class:'oc-own'},o.length?el('span',{title:`${a_.owner_file||''} (CODEOWNERS): ${o.join(', ')}`},'@'+o[0],o.length>1?el('span',{class:'meta'},` +${o.length-1}`):null):el('span',{title:T('No CODEOWNERS rule for this change','Không có luật CODEOWNERS cho thay đổi này')},'—'),
+          el('div',{class:'meta'},T('target','hạn'),': ',a_.target||'—'));};
+        sB.append(rdT([[T('Change','Thay đổi')],[T('Evidence · rationale','Bằng chứng · lý do')],[T('Expected gain','Lợi ích dự kiến')],[T('Owner · target','Phụ trách · hạn')],[T('State · tracking','Trạng thái · theo dõi')]],A.map(a_=>el('tr',{id:actAnchor(hw+'-'+a_.id),'data-goal':String(a_.goal)},
           el('td',{class:'oc-chg'},el('div',{class:'ttl'},L(a_.title)),el('div',{class:'oc-tags'},el('span',{class:'rd-chip'},T(`Goal ${a_.goal}`,`Mục tiêu ${a_.goal}`)),pri(a_.lvl),a_.cell[1]==='-'?el('span',{class:'sub'},T('PR flow (CPU and GPU)','luồng PR (CPU và GPU)')):null)),
           el('td',{class:'oc-ev'},el('div',{class:'sub'},L(a_.evidence)),el('div',{class:'ops-why'},el('b',{},T('Rationale: ','Lý do: ')),L(a_.why)),a_.guard?el('div',{class:'ops-why oc-guard'},L(a_.guard)):null),
           el('td',{class:'oc-gain'},a_.benefit?el('b',{},L(a_.benefit)):'—'),
+          ownTd(a_),
           el('td',{class:'oc-state'},applyBox(a_))))));});}
     // C: did it work (this hardware only)
     const sC=sec(I.p+'-res');if(sC){const A=(V.actions||[]).filter(a_=>a_.solution&&a_.solution.applied&&a_.cell&&(a_.cell[1]===hw||a_.cell[1]==='-'));
@@ -2788,7 +2884,7 @@ JS = r"""
             (V.features||[]).length?table([[T('Feature (roadmap)','Feature (roadmap)')],['PR'],[T('Test in PR?','Có test trong PR?')]],V.features.map(f=>el('tr',{},el('td',{},el('span',{class:'obsraw'},f.text)),el('td',{},f.prs.map(n_=>a(GH+n_,'#'+n_+' '))),el('td',{},el('span',{class:'gch '+(f.covered?'s-ok':'s-fail')},f.covered?T('yes','có'):T('no','không')))))):el('div',{class:'ops-empty'},T('No roadmap file found.','Không thấy file roadmap.'))));}
       sD.append(el('details',{},el('summary',{},T('Words used on this tab','Thuật ngữ trên tab này')),el('ul',{class:'ops-why'},
         [['k3','the Buildkite GPU cluster that runs the required GPU checks','cụm GPU Buildkite chạy các check GPU bắt buộc'],['k3-multiprocess-test (MP)','required end-to-end GPU tests; on PRs it starts only after a maintainer adds the label "full"','test GPU end-to-end bắt buộc; ở PR chỉ chạy sau khi maintainer gắn nhãn "full"'],
-         ['job-min','wall-clock minutes one CI job runs, on a GitHub runner or a Buildkite agent (one job = one machine). Not GPU-min: GPUs per job are not in the 24 h data','số phút một job CI chạy, trên runner GitHub hoặc agent Buildkite (một job = một máy). Không phải GPU-phút: dữ liệu 24 giờ không có số GPU mỗi job'],['p50 / p90','half / 9 in 10 of the values are at or below this number','một nửa / 9 trên 10 giá trị bằng hoặc dưới số này'],
+         ['job-min','wall-clock minutes one CI job runs, on a GitHub runner or a Buildkite agent (one job = one machine). Not GPU-min: GPUs per job are not in the 24 h data','số phút một job CI chạy, trên runner GitHub hoặc agent Buildkite (một job = một máy). Không phải phút GPU: dữ liệu 24 giờ không có số GPU mỗi job'],['p50 / p90','half / 9 in 10 of the values are at or below this number','một nửa / 9 trên 10 giá trị bằng hoặc dưới số này'],
          ['superseded run','a run cancelled because a newer push started the same workflow','lần chạy bị huỷ vì một push mới hơn chạy lại cùng workflow']].map(([k_,en,vi])=>el('li',{},el('b',{},k_),': ',T(en,vi))))),
         el('details',{},el('summary',{},T('How marking and tracking work','Đánh dấu và theo dõi hoạt động thế nào')),el('p',{class:'ops-why'},T('"Mark as applied" marks the date in this browser and shows one command. Running it writes the change to ','"Đánh dấu đã áp dụng" ghi ngày trong trình duyệt này và hiện một lệnh. Chạy lệnh đó sẽ ghi thay đổi vào '),el('code',{},O.sol_file||'optimal_solutions.json'),
           T(' with today’s value as the baseline. Keep the collectors running daily; each build then shows before → after.',' với giá trị hôm nay làm baseline. Tiếp tục chạy collector mỗi ngày; mỗi lần build sẽ hiện trước → sau.'))));}}
@@ -2853,7 +2949,7 @@ JS = r"""
     s.append(el('p',{class:'obs-note'},T(`Sample: the ${SM.n} non-draft dev PRs among the 100 most recently updated (of about ${fmt(SM.total)} open non-draft PRs). Every required check must be present and green; a missing one counts as "not run".`,`Mẫu: ${SM.n} PR dev không nháp trong 100 PR cập nhật gần nhất (trên khoảng ${fmt(SM.total)} PR mở không nháp). Mọi check bắt buộc phải có và xanh; thiếu check tính là "chưa chạy".`)));
     s.append(el('h3',{},T('Could merge without human approval','Có thể merge không cần người duyệt')),
       P.skip.length?table([['PR'],['CPU'],['GPU']],P.skip.map(p=>el('tr',{},el('td',{},el('div',{class:'ttl'},a(p.url,'#'+p.num),' ',el('span',{class:'obsraw'},p.title))),el('td',{},st(p.cpu)),el('td',{},st(p.gpu))))):el('div',{class:'ops-empty'},T('None right now.','Hiện không có.')),
-      el('p',{class:'ops-src'},T('Rule (proposal): docs-only PRs with every required check green may merge without a human approval. Tests-only PRs keep review: they can delete tests or change thresholds.','Luật (đề xuất): PR chỉ đổi docs, mọi check bắt buộc xanh, có thể merge không cần người duyệt. PR chỉ đổi test vẫn cần review: có thể xoá test hoặc đổi ngưỡng.')));}
+      el('p',{class:'ops-src'},T('Rule (proposal): docs-only PRs with every required check green may merge without a human approval. Tests-only PRs keep review: they can delete tests or change thresholds.','Quy tắc (đề xuất): PR chỉ đổi docs, mọi check bắt buộc xanh, có thể merge không cần người duyệt. PR chỉ đổi test vẫn cần review: có thể xoá test hoặc đổi ngưỡng.')));}
 
   // risk level = what the diff shows (short); the action is the verb chip (VB), decided per PR from level + CI status
   const OVL={p0:['P0 · Breaks on rebase','P0 · Vỡ khi rebase','s-fail','var(--critical)'],p1:['P1 · Same function','P1 · Cùng hàm','s-fail','var(--critical)'],
@@ -2872,23 +2968,24 @@ JS = r"""
     skipped:['done','Post-merge CI skipped (superseded)','CI sau merge bị bỏ qua (bị thay thế)','s-run']};
   const pst=sub=>{const x=PST[sub]||['open',sub,sub];return `${L(FAM[x[0]])} · ${V()?x[2]:x[1]}`;};
   function rOverlap(){const s=sec('overlap');if(!s)return;const O=D.overlap,G_=O.groups||[],C=O.gcount||{},ST=O.status||{},VC=C.verbs||{};
-    s.replaceChildren(head('6A','Rebase risk: open PRs vs merges of the last 24 h','Rủi ro rebase: PR đang mở so với các merge trong 24 giờ qua',
-      'Last 24 h of merges vs open PRs. Click a PR for its map.',
-      'Merge 24 giờ qua so với PR đang mở. Bấm PR để xem map.'));
+    s.replaceChildren(head('','Open PRs: what to act on now','PR đang mở: việc cần làm ngay',
+      'One table, grouped by action. Click a PR to see what it touches.',
+      'Một bảng, nhóm theo hành động. Bấm một PR để xem nó đụng tới đâu.'));
     // ===== reviewer view (top): decide merge / review / rebase, and cancel CI that tests stale code
-    const RV=O.review||{queue:[],running:[],by_merged:[],verbs:{}},RVB={merge:['MERGE','MERGE','s-ok'],full:["ADD 'full'","GẮN 'full'",'s-ok'],review:['REVIEW','REVIEW',''],
-      rebase:['REBASE FIRST','REBASE TRƯỚC','s-run'],red:['WAIT FIX','CHỜ SỬA','s-run'],dco:['FIX DCO','SỬA DCO','s-fail'],author:['WAIT AUTHOR','CHỜ TÁC GIẢ','s-none'],
-      cancel:['CANCEL CI','HUỶ CI','s-fail'],keep:['KEEP RUNNING','ĐỂ CHẠY','']};
+    const RV=O.review||{queue:[],running:[],by_merged:[],verbs:{}},RVB={merge:['MERGE','MERGE','s-ok'],full:["ADD 'full' LABEL","GẮN NHÃN 'full'",'s-ok'],review:['REVIEW','REVIEW',''],
+      rebase:['REBASE FIRST','REBASE TRƯỚC','s-run'],red:['WAIT FIX','CHỜ SỬA','s-run'],dco:['FIX DCO SIGN-OFF','SỬA CHỮ KÝ DCO','s-fail'],author:['WAIT AUTHOR','CHỜ TÁC GIẢ','s-none'],
+      cancel:['CANCEL CI','HUỶ CI','s-fail'],keep:['KEEP CI','GIỮ CI','']};
     const DV=(D.dec||{}).verbs||{},DR=(D.dec||{}).rules||{};
     // round 4: a verb is an ACTION (neutral .rd-act, urgency = priority square), the same tag as in Triage
     const sc_=s=>{s=String(s);return (s.charAt(0)+s.slice(1).toLowerCase()).replace(/(ci|dco|mp|pr|rc)/g,m=>m.toUpperCase());},PRI_={act:0,do:1};
-    const rchip=v=>DV[v]?el('span',{class:'tdy-v rd-act','data-p':String(PRI_[DV[v][2]]!=null?PRI_[DV[v][2]]:2),tabindex:'0','data-rule':T('Rule · ','Luật · ')+L(DR[v]||['',''])},el('i',{class:'p','aria-hidden':'true'}),sc_(V()?DV[v][1]:DV[v][0])):el('span',{class:'rd-act','data-p':'2'},el('i',{class:'p','aria-hidden':'true'}),sc_(V()?(RVB[v]||RVB.review)[1]:(RVB[v]||RVB.review)[0]));
+    const rchip=v=>DV[v]?el('span',{class:'tdy-v rd-act','data-p':String(PRI_[DV[v][2]]!=null?PRI_[DV[v][2]]:2),tabindex:'0','data-rule':T('Rule · ','Quy tắc · ')+L(DR[v]||['',''])},el('i',{class:'p','aria-hidden':'true'}),sc_(V()?DV[v][1]:DV[v][0])):el('span',{class:'rd-act','data-p':'2'},el('i',{class:'p','aria-hidden':'true'}),sc_(V()?(RVB[v]||RVB.review)[1]:(RVB[v]||RVB.review)[0]));
     const LVDEF={p0:['P0 · Breaks on rebase: the merge removed or renamed a symbol this PR still uses. It will not import or run after rebase.','P0 · Vỡ khi rebase: merge đã xoá hoặc đổi tên symbol mà PR này vẫn dùng. Sau rebase sẽ không import / chạy được.'],
       p1:['P1 · Same function: both PRs edit the same function or class. This PR\'s green CI says nothing about the code on dev now.','P1 · Cùng hàm: hai PR sửa cùng hàm hoặc class. CI xanh của PR này không còn nói gì về code đang có trên dev.'],
       p2:['P2 · Nearby lines: edits a few lines apart in the same file. Git may merge them, but the logic can clash.','P2 · Dòng gần nhau: hai chỗ sửa cách vài dòng trong cùng file. Git có thể tự merge, nhưng logic có thể đụng nhau.'],
       p3:['P3 · Same file, different code: low risk; this PR was tested without the merge.','P3 · Cùng file, khác đoạn: rủi ro thấp; PR này được test khi chưa có merge.'],
       p4:['P4 · No shared code.','P4 · Không chung code.']};
-    const lvchip=lv=>el('span',{class:'gch rv-lv '+OVL[lv][2],'data-tip':L(LVDEF[lv]),tabindex:'0'},lv.toUpperCase());
+    // WP-B: the level is said in words ("Same function"), the code p0-p4 stays in the tooltip
+    const lvchip=lv=>el('span',{class:'gch rv-lv '+OVL[lv][2],'data-tip':L(LVDEF[lv]),tabindex:'0'},L(OVL[lv]).replace(/^P\d · /,''));
     {const tp0=document.createElement('div');tp0.className='rv-tip';tp0.setAttribute('role','tooltip');s.append(tp0);}
     if(!window.__rvTip){window.__rvTip=1;const tpq=()=>document.querySelector('section[data-ops="overlap"] .rv-tip');
       const show=e=>{const tp=tpq();if(!tp)return;const t=e.target.closest&&e.target.closest('[data-tip]');if(!t){tp.style.display='none';return;}tp.textContent=t.getAttribute('data-tip');tp.style.display='block';
@@ -2906,43 +3003,58 @@ JS = r"""
     const ago=t=>{if(!t)return '';const m=Math.round((Date.parse(O.snap_at||O.at)-Date.parse(t))/60000);return m<60?`${m} min`:`${Math.round(m/6)/10} h`;};
     // decision strip
     const VV=RV.verbs||{},nq=RV.queue.length,nr=RV.running.length;
-    s.append(el('div',{class:'rv-strip'},
-      el('div',{class:'rv-box'},el('div',{class:'l'},T(`Ready for review · ${nq} PRs`,`Chờ review · ${nq} PR`)),el('div',{class:'rv-chips'},['merge','full','review','rebase','red','dco','author'].filter(v=>VV[v]).map(v=>el('span',{},rchip(v),' ',el('b',{},String(VV[v])))))),
-      el('div',{class:'rv-box'+(VV.cancel?' warn':'')},el('div',{class:'l'},T(`CI running now · ${nr} PRs`,`CI đang chạy · ${nr} PR`)),el('div',{class:'rv-chips'},['cancel','keep'].filter(v=>VV[v]).map(v=>el('span',{},rchip(v),' ',el('b',{},String(VV[v]))))),
-        RV.save?el('div',{class:'meta'},T(`Cancelling saves ≈${fmt(RV.save)} GPU-min (median GPU-min of one build, 30-day baseline).`,`Huỷ tiết kiệm ≈${fmt(RV.save)} GPU-phút (trung vị GPU-phút một build, baseline 30 ngày).`)):null),
-      el('div',{class:'rv-box'},el('div',{class:'l'},T(`Merged in 24 h · ${O.merged.length}`,`Merge trong 24 giờ · ${O.merged.length}`)),el('div',{class:'meta'},T(`${RV.by_merged.filter(m=>m.ready.length+m.running.length).length} touch code of an open PR. ${RV.n_inactive} open PRs have a conflict or are stale (not listed).`,`${RV.by_merged.filter(m=>m.ready.length+m.running.length).length} đụng code của PR đang mở. ${RV.n_inactive} PR đang xung đột hoặc cũ (không liệt kê).`)))));
+    // WP-B (content plan 4.5): headline with the number, then one source line with the sample limit; no tile row
+    const VORD=['merge','full','rebase','red','dco','author','review'],VTXT={merge:['to merge','merge được'],full:['ready for the full label','chờ gắn nhãn full'],rebase:['to rebase first','phải rebase trước'],
+      red:['waiting for a fix','chờ sửa'],dco:['missing a DCO sign-off','thiếu chữ ký DCO'],author:['waiting for the author','chờ tác giả'],review:['waiting for review','chờ review']};
+    const SMP=(window.TODAY||{}).pr_sample,nTouch=RV.by_merged.filter(m=>m.ready.length+m.running.length).length;
+    // open PRs and merged-not-released, with the change since the previous daily snapshot (ops.db history; the History tab is retired)
+    const KPI=(()=>{try{const k=(JSON.parse(document.getElementById('deskData').textContent).history||{}).kpi||[];const g=key=>{const r=k.filter(x=>x.key===key),l=r[r.length-1],p=r[r.length-2];return l?{v:Math.round(l.value),d:p?Math.round(l.value-p.value):null}:null;};
+      return {open:g('observe_history.prs.open'),unrel:g('observe_history.prs.merged_unreleased')};}catch(e){return {};}})();
+    const dl=x=>x&&x.d?` (${x.d>0?'+':'−'}${Math.abs(x.d)} ${T('since the day before','so với hôm trước')})`:'';
+    s.append(el('p',{class:'rv-lead','data-ux':'changes-lead'},el('b',{},T(`${nq} PRs ready for review`,`${nq} PR sẵn sàng để review`)),': ',VORD.filter(v=>VV[v]).map(v=>`${VV[v]} ${L(VTXT[v])}`).join(' · '),'.'),
+      el('p',{class:'meta','data-ux':'changes-context'},[KPI.open?T(`${fmt(KPI.open.v)} open PRs${dl(KPI.open)}`,`${fmt(KPI.open.v)} PR đang mở${dl(KPI.open)}`):null,KPI.unrel?T(`${fmt(KPI.unrel.v)} merged, not released yet${dl(KPI.unrel)}`,`${fmt(KPI.unrel.v)} đã merge, chưa phát hành${dl(KPI.unrel)}`):null,
+        T(`${O.merged.length} merged in the last 24 h, ${nTouch} touch an open PR`,`${O.merged.length} merge trong 24 giờ qua, ${nTouch} đụng PR đang mở`),T(`CI running on ${nr}`,`CI đang chạy ở ${nr} PR`),
+        T(`${RV.n_inactive} with a conflict or stale are not listed`,`${RV.n_inactive} PR xung đột hoặc cũ không liệt kê`)].filter(Boolean).join(' · ')+'.'),
+      el('p',{class:'ux-srcl','data-ux':'changes-source'},T(`Source: GitHub${SMP&&SMP.total>SMP.n?(SMP.days?` · the ${SMP.n} open PRs opened in the last ${SMP.days} days (of ${fmt(SMP.total)} open)`:` · the ${SMP.n} most recently updated of ${fmt(SMP.total)} open PRs`):''} · PR snapshot ${day(O.snap_at)} · merges on origin/dev ${day(O.w0)} → ${day(O.at)}. Owner = assignee, else author. Overlap is read from diff hunks: check “Breaks on rebase” and “Same function” by hand before you stop CI.`,
+        `Nguồn: GitHub${SMP&&SMP.total>SMP.n?(SMP.days?` · ${SMP.n} PR đang mở tạo trong ${SMP.days} ngày qua (trên ${fmt(SMP.total)} PR đang mở)`:` · ${SMP.n} PR cập nhật gần nhất trong ${fmt(SMP.total)} PR đang mở`):''} · snapshot PR ${day(O.snap_at)} · merge trên origin/dev ${day(O.w0)} → ${day(O.at)}. Phụ trách = người được giao, nếu không có thì là tác giả. Chồng lấn đọc từ hunk diff: kiểm tra tay mức “Vỡ khi rebase” và “Cùng hàm” trước khi dừng CI.`)));
     // A · merged PRs -> open PRs
     const BM=RV.by_merged.filter(m=>m.ready.length+m.running.length);
     const lvLegend=el('div',{class:'rv-leg'},T('Level (hover for the meaning): ','Mức (rê chuột để xem nghĩa): '),['p0','p1','p2','p3'].map(lv=>el('span',{},lvchip(lv),' ',L(LVDEF[lv]).split(':')[0].replace(/^P\d · /,''))),
-      el('span',{class:'meta'},T('Rule chip = diff rule; ✦ chip = Trace Agent (read both diffs).','Chip luật = luật diff; chip ✦ = Trace Agent (đã đọc cả hai diff).')));
+      el('span',{class:'meta'},T('Rule chip = diff rule; ✦ chip = Trace Agent (read both diffs).','Chip quy tắc = quy tắc diff; chip ✦ = Trace Agent (đã đọc cả hai diff).')));
     const taNote=!TA?el('div',{class:'rv-tanote'},T('Trace Agent has not reviewed these merges yet. Run (paid, read-only, ~10–20 min): ','Trace Agent chưa xem các merge này. Chạy (tốn phí, chỉ đọc, ~10–20 phút): '),el('code',{class:'obsraw'},'python -I -X utf8 LM-762-ci-resource/plan-2026-11/outputs/cpu_tests/trace_agent_dirs.py --dir rebase')):
       el('div',{class:'rv-tanote'+(TA.status!=='ok'?' warn':'')},TA.status==='ok'?T(`✦ Trace Agent ${day(TA.run_at)} · ${TA.covered}/${TA.pairs} pairs reviewed${TA.snap_at!==O.snap_at?' · from an older snapshot: re-run for the current merges':''}. `,`✦ Trace Agent ${day(TA.run_at)} · đã xem ${TA.covered}/${TA.pairs} cặp${TA.snap_at!==O.snap_at?' · từ snapshot cũ hơn: chạy lại cho các merge hiện tại':''}. `):T('Trace Agent run failed: ','Trace Agent chạy lỗi: ')+(TA.error||'').slice(0,160),TA.summary?el('span',{class:'meta'},L(TA.summary)):null);
-    s.append(el('h3',{},T('A · Each merge vs open PRs','A · Từng merge so với PR đang mở')),lvLegend,taNote,el('p',{class:'meta'},T('Which open PRs a merge of the last 24 h touched: ready for review (left) and CI running (right). Level = how close the code is (P1 same function … P3 same file).','Merge nào trong 24 giờ đụng PR đang mở nào: chờ review (trái) và CI đang chạy (phải). Mức = code gần nhau tới đâu (P1 cùng hàm … P3 cùng file).')));
-    s.append(BM.length?table([[T('Merged PR · post-merge CI','PR đã merge · CI sau merge')],[T('vs ready for review','so với PR chờ review')],[T('vs CI running','so với CI đang chạy')],[T('✦ Trace Agent final decision','✦ Quyết định cuối của Trace Agent')]],BM.map(m=>el('tr',{},
+    const sA=document.createDocumentFragment();
+    sA.append(el('h3',{},T(`Merges of the last 24 h vs open PRs (${BM.length} of ${O.merged.length} touch one)`,`Merge 24 giờ qua so với PR đang mở (${BM.length} / ${O.merged.length} đụng PR mở)`)),taNote,el('p',{class:'meta'},T('Which open PRs each merge touched: ready for review (left) and CI running (right). The chip says how close the code is; ✦ = read by the Trace Agent.','Mỗi merge đụng PR đang mở nào: chờ review (trái) và CI đang chạy (phải). Chip cho biết code gần nhau tới đâu; ✦ = Trace Agent đã đọc.')));
+    sA.append(BM.length?table([[T('Merged PR · post-merge CI','PR đã merge · CI sau merge')],[T('vs ready for review','so với PR chờ review')],[T('vs CI running','so với CI đang chạy')],[T('✦ Trace Agent final decision','✦ Quyết định cuối của Trace Agent')]],BM.map(m=>el('tr',{},
       el('td',{},el('div',{class:'ttl'},a(m.url,'#'+m.num),' ',el('span',{class:'obsraw'},m.title)),el('div',{class:'meta'},day(m.at),' ',m.ci&&MCI[m.ci]?el('span',{class:'gch '+MCI[m.ci][3]},V()?MCI[m.ci][2]:MCI[m.ci][1]):null)),
       el('td',{},m.ready.length?m.ready.map(x=>prRef(x,m.num)):el('span',{class:'meta'},'—')),el('td',{},m.running.length?m.running.map(x=>prRef(x,m.num)):el('span',{class:'meta'},'—')),
       el('td',{},(()=>{const f=TA&&TA.merged?TA.merged[String(m.num)]:null;return f?[tachip(f.d),el('div',{class:'ops-why'},L(f.r))]:el('span',{class:'meta'},TA?T('not reviewed','chưa xem'):T('pending: run Trace Agent','chờ: chạy Trace Agent'));})())))):el('div',{class:'ops-empty'},T('No merge of the last 24 h touches an open PR.','Không merge nào trong 24 giờ đụng PR đang mở.')));
     // B · review queue
-    s.append(el('h3',{style:'margin-top:14px'},T(`B · Ready for review: merge or not (${nq})`,`B · Chờ review: merge hay chưa (${nq})`)),el('p',{class:'meta'},T("Gates = the 4 required checks on the PR's last commit: DCO, Check code quality, k3-unit-tests, k3-multiprocess-test (runs after 'full'). Sorted: can merge first.","Gate = 4 check bắt buộc trên commit cuối của PR: DCO, Check code quality, k3-unit-tests, k3-multiprocess-test (chạy sau khi gắn 'full'). Sắp xếp: merge được lên đầu.")));
+    // (WP-B) no heading: this table IS the tab. Gates = the 4 required checks on the last commit (hover a chip for its name and state).
     // evidence in 1 click: each shared file opens at its diff in this PR and in the merged PR
     // per-PR detail (shared files with diff links) lives in the PR Inspector, view 5 (merged 2026-11-24): here a count + button
     const clashFiles=(x,c)=>(c.files||[]).length?el('div',{class:'rv-files'},el('button',{type:'button',class:'pi-btn','data-pi':'pr:'+x.num,'data-pi-view':'5'},`${c.files.length} ${T('shared files','file chung')} · ${T('Inspect','Xem chi tiết')} →`)):null;
     const clashCell=x=>x.clash.length?x.clash.map(c=>el('div',{class:'rv-cl'},lvchip(c.level),' ',a(`${GH_}/pull/${c.m}`,'#'+c.m),' ',el('span',{class:'meta'},L(c.same)),clashFiles(x,c))):el('span',{class:'meta'},T('no clash','không đụng'));
-    const QC=[[T('PR','PR')],[T('Gates','Gate')],[T('Clashes with merged','Đụng PR đã merge')],[T('Decision','Quyết định')]],qMain=RV.queue.filter(x=>x.verb!=='review'||x.clash.length),qRest=RV.queue.filter(x=>x.verb==='review'&&!x.clash.length);
+    const byV=(p,q)=>VORD.indexOf(p.verb)-VORD.indexOf(q.verb);
+    const QC=[[T('PR · owner','PR · phụ trách')],[T('Required checks','Check bắt buộc')],[T('Overlap with a merge','Chồng lấn với merge')],[T('Why','Vì sao')]],qMain=RV.queue.filter(x=>x.verb!=='review'||x.clash.length).sort(byV),qRest=RV.queue.filter(x=>x.verb==='review'&&!x.clash.length);
+    const fullCmd=n=>`gh pr edit ${n} --repo LMCache/LMCache --add-label full`;
+    // group headings in plain sentence case (plan 4.1 / 4.5: "Add the full label", "Fix DCO sign-off")
+    const GRPL={merge:['Merge','Merge'],full:['Add the full label','Gắn nhãn full'],rebase:['Rebase first','Rebase trước'],red:['Wait for a fix','Chờ sửa'],dco:['Fix DCO sign-off','Sửa chữ ký DCO'],author:['Wait for the author','Chờ tác giả'],review:['Review','Review']};
+    const gchip=v=>{const c=rchip(v);if(GRPL[v]&&c.lastChild)c.lastChild.textContent=L(GRPL[v]);return c;};
+    const grouped=rows=>{const out=[];let last=null;rows.forEach(x=>{if(x.verb!==last){last=x.verb;out.push(el('tr',{class:'rv-grp','data-grp':x.verb},el('th',{colspan:'4',scope:'colgroup'},gchip(x.verb),' ',el('span',{class:'meta'},String(rows.filter(y=>y.verb===x.verb).length)))));}out.push(qrow(x));});return out;};
     const qrow=x=>el('tr',{},
-      el('td',{},el('div',{class:'ttl'},a(x.url,'#'+x.num),' ',el('span',{class:'obsraw'},x.title)),el('div',{class:'meta'},`${x.author||''} · ${pst(x.sub)} · ${fmt(x.age_d)} ${T('d old','ngày')}`)),
-      el('td',{},gates(x.gates)),el('td',{},clashCell(x)),el('td',{},rchip(x.verb),el('div',{class:'ops-why'},L(x.why))));
-    s.append(qMain.length?table(QC,qMain.map(qrow)):el('div',{class:'ops-empty'},T('No PR needs a decision now.','Không PR nào cần quyết định ngay.')));
-    if(qRest.length)s.append(el('details',{style:'margin-top:8px'},el('summary',{},T(`+ ${qRest.length} more PRs waiting for review, no clash with the merges`,`+ ${qRest.length} PR khác chờ review, không đụng các merge`)),table(QC,qRest.map(qrow))));
+      el('td',{},el('div',{class:'ttl'},a(x.url,'#'+x.num),' ',el('span',{class:'obsraw'},x.title)),el('div',{class:'meta'},`${x.author||''} · ${(p=>V()?p[2]:p[1])(PST[x.sub]||['',x.sub,x.sub])} · ${Math.round(x.age_d)} ${T('d','ngày')}`)),
+      el('td',{},gates(x.gates)),el('td',{},clashCell(x)),el('td',{},el('div',{class:'ops-why'},L(x.why)),x.verb==='full'?el('button',{type:'button',class:'rd-btn sm ghost dk-copy','data-cmd':fullCmd(x.num),title:fullCmd(x.num)},T('Copy command','Chép lệnh')):null));
+    s.append(qMain.length?table(QC,grouped(qMain)):el('div',{class:'ops-empty'},T('No PR needs a decision now.','Không PR nào cần quyết định ngay.')));
+    if(qRest.length)s.append(el('details',{class:'ops-fold',style:'margin-top:8px'},el('summary',{},T(`${qRest.length} more PRs wait for review and overlap no merge`,`${qRest.length} PR khác chờ review và không chồng lấn merge nào`)),table(QC,qRest.map(qrow))));
+    s.append(sA);
     // C · running CI
-    s.append(el('h3',{style:'margin-top:14px'},T(`C · CI running now: cancel or keep (${nr})`,`C · CI đang chạy: huỷ hay để (${nr})`)),el('p',{class:'meta'},T('Cancel when the result will be thrown away: the PR must be rebased (a merge changed the same function) or DCO already failed. Cancel in Buildkite (build page → Cancel) or with gh run cancel for GitHub Actions.','Huỷ khi kết quả sẽ bị bỏ: PR phải rebase (một merge đã đổi cùng hàm) hoặc DCO đã lỗi. Huỷ trên Buildkite (trang build → Cancel) hoặc gh run cancel cho GitHub Actions.')));
+    s.append(el('h3',{style:'margin-top:14px'},T(`CI running now: cancel or keep (${nr}${VV.cancel?`, ${VV.cancel} to cancel`:''})`,`CI đang chạy: huỷ hay để (${nr}${VV.cancel?`, ${VV.cancel} nên huỷ`:''})`)),el('p',{class:'meta'},T('Cancel when the result will be thrown away: the PR must be rebased (a merge changed the same function) or DCO already failed. Cancel in Buildkite (build page → Cancel) or with gh run cancel for GitHub Actions.','Huỷ khi kết quả sẽ bị bỏ: PR phải rebase (một merge đã đổi cùng hàm) hoặc DCO đã lỗi. Huỷ trên Buildkite (trang build → Cancel) hoặc gh run cancel cho GitHub Actions.')+(RV.save?' '+T(`Cancelling saves about ${fmt(RV.save)} GPU-min.`,`Huỷ tiết kiệm khoảng ${fmt(RV.save)} phút GPU.`):'')));
     s.append(RV.running.length?table([[T('PR','PR')],[T('Running','Đang chạy')],[T('Gates','Gate')],[T('Clashes with merged','Đụng PR đã merge')],[T('Decision','Quyết định')]],RV.running.map(x=>el('tr',{},
       el('td',{},el('div',{class:'ttl'},a(x.url,'#'+x.num),' ',el('span',{class:'obsraw'},x.title)),el('div',{class:'meta'},x.author||'')),
       el('td',{},x.runs.length?x.runs.map(r=>el('div',{},a(r.url,r.pipe),' ',el('span',{class:'meta'},T(`for ${ago(r.started)}`,`đã ${ago(r.started)}`)))):el('span',{class:'meta'},T('GitHub Actions','GitHub Actions'))),
       el('td',{},gates(x.gates)),el('td',{},clashCell(x)),
-      el('td',{},rchip(x.verb),el('div',{class:'ops-why'},L(x.why)),x.save?el('div',{class:'meta'},T(`saves ≈${fmt(x.save)} GPU-min`,`tiết kiệm ≈${fmt(x.save)} GPU-phút`)):null)))):el('div',{class:'ops-empty'},T('No PR CI running at snapshot time.','Không có CI của PR đang chạy lúc chụp dữ liệu.')));
-    s.append(el('p',{class:'ops-src'},T(`Sources: git origin/dev ${day(O.w0)} → ${day(O.at)} · PR snapshot ${day(O.snap_at)} · open-PR diffs ${day(O.patches_at)}. Rule-based (diff hunks, ≈ line numbers): check P0 / P1 by hand before stopping CI.`,
-      `Nguồn: git origin/dev ${day(O.w0)} → ${day(O.at)} · snapshot PR ${day(O.snap_at)} · diff PR mở ${day(O.patches_at)}. Theo luật (hunk diff, số dòng ≈): kiểm tra tay P0 / P1 trước khi dừng CI.`)));
+      el('td',{},rchip(x.verb),el('div',{class:'ops-why'},L(x.why)),x.save?el('div',{class:'meta'},T(`saves ≈${fmt(x.save)} GPU-min`,`tiết kiệm ≈${fmt(x.save)} phút GPU`)):null)))):el('div',{class:'ops-empty'},T('No PR CI running at snapshot time.','Không có CI của PR đang chạy lúc chụp dữ liệu.')));
     // round 3 (C_ia 5A / P3): the decision strip stays open; each group A / B / C is a closed <details> whose summary is its heading
     {let det=null;[...s.children].forEach(ch=>{if(ch.tagName==='H3'){det=el('details',{class:'ops-fold','data-ux':'overlap-group'});ch.before(det);const sm=el('summary',{});sm.append(...ch.childNodes);ch.remove();det.append(sm);return;}
       if(det&&!ch.classList.contains('ops-src')&&!ch.classList.contains('rv-tip'))det.append(ch);else det=null;});}}
@@ -2987,7 +3099,54 @@ JS = r"""
       s.append(NE.length?table([[T('Release','Release')],['PR'],[T('Status','Trạng thái')]],NE.map(x=>el('tr',{},el('td',{},el('span',{class:'obsraw'},x.tag)),el('td',{},a(GH+x.num,'#'+x.num),' ',el('span',{class:'obsraw'},x.title||'')),el('td',{},x.status==='error'?T('agent run failed','agent chạy lỗi'):T('not run yet','chưa chạy'))))):el('div',{class:'ops-empty'},T('Every failing PR has a proposal.','Mọi PR lỗi đều đã có đề xuất.')));return;}
   }
 
-  function render(){rSummary();rComing();rOptHW('CPU');rOptHW('GPU');rBase();rPub();rOverlap();
+  // ================= CI optimization › Proposals (#proposals): the ONE backlog. Rows = the proposed CI changes (opt.v3.actions)
+  // + the test findings that are proposals (opt.v3.backlog), sorted by hours freed a day; owner = CODEOWNERS; "Mark as applied" per row.
+  const MEASURED={'mp-split':6731};   // already merged: its proof is the before / after section of the same tab
+  function rBacklog(){const s=sec('proposals');if(!s)return;const V=((D.opt||{}).v3)||{},X=window.R11X||null,SC=V.stage_costs,RK={bad:0,warn:1,info:2};
+    const UN=u=>u==='GPU'?T('GPU-h','giờ GPU'):T('CPU-h','giờ CPU'),r1=x=>x==null||isNaN(x)?null:Math.round(x*10)/10;
+    const hoursTxt=(t,u)=>String(t||'').replace(/(\d[\d,]*) job-min/g,(m,n)=>`${r1(+n.replace(/,/g,'')/60)} ${u==='GPU'?'GPU-h':'CPU-h'}`).replace(/(\d[\d,]*) phút job/g,(m,n)=>`${r1(+n.replace(/,/g,'')/60)} ${u==='GPU'?'giờ GPU':'giờ CPU'}`)
+      .replace(/job-h\/day/g,(u==='GPU'?'GPU-h':'CPU-h')+' a day').replace(/giờ job\/ngày/g,(u==='GPU'?'giờ GPU':'giờ CPU')+' mỗi ngày').replace(/job-h/g,u==='GPU'?'GPU-h':'CPU-h').replace(/giờ job/g,u==='GPU'?'giờ GPU':'giờ CPU').replace(/job-min/g,'job time').replace(/phút job/g,'thời gian job');
+    const CALC={unit_split:()=>X&&X.gpu.pipes['k3-unit-tests']?[X.gpu.pipes['k3-unit-tests'].gpu_h_day*(1-11/24),null]:[null,null],
+      nonretry:()=>{const N=X&&X.retry&&X.retry.never;return N?[N.nonretry_gpu_h/Math.max(1,X.days),T(` In the window: ${fmt(N.chains)} work items never passed (${fmt(N.gpu_h)} GPU-h), ${fmt(N.nonretry_chains)} of them with a config or test signature (${fmt(N.nonretry_gpu_h)} GPU-h).`,` Trong khung: ${fmt(N.chains)} việc không lần nào đạt (${fmt(N.gpu_h)} giờ GPU), trong đó ${fmt(N.nonretry_chains)} việc có dấu hiệu lỗi config hoặc test (${fmt(N.nonretry_gpu_h)} giờ GPU).`)]:[null,null];},
+      sleep:()=>{const w=X&&X.cpu.workflows.find(w=>w.name==='Test');return w?[w.runs/Math.max(1,X.days)*4*70/3600,null]:[null,null];}};
+    const rows=(V.actions||[]).map(a_=>{const u=/GPU/.test(a_.area||'')&&!/CPU/.test(a_.area||'')?'GPU':(a_.area?'CPU':((a_.cell||[])[1]==='GPU'?'GPU':'CPU'));
+        let ev=hoursTxt(L(a_.evidence),u);if(a_.id==='rerun')ev=ev.replace(/^Re-run job-min:/,'Re-run CPU-h in the sample:').replace(/^Phút job chạy lại:/,'Giờ CPU chạy lại trong mẫu:').replace(/\b(\d{2,})\b/g,m=>String(r1(m/60)));
+        return {id:a_.id,title:a_.title,h:a_.save!=null?r1(a_.save/60):null,unit:u,basis:MEASURED[a_.id]?T(`merged as #${MEASURED[a_.id]}: its measured change is in Before → after`,`đã merge ở #${MEASURED[a_.id]}: thay đổi đo được nằm ở mục Trước → sau`):a_.basis?hoursTxt(L(a_.basis),u):(a_.benefit?hoursTxt(L(a_.benefit),u):''),ev,
+          win:a_.save!=null?smpTxt(SC):T(`open-PR snapshot of ${String(D.snap_at||'?').slice(0,10)}`,`snapshot PR đang mở ngày ${String(D.snap_at||'?').slice(0,10)}`),owners:a_.owners||[],owner_file:a_.owner_file,lvl:a_.lvl,act:a_};})
+      .concat((V.backlog||[]).map(b=>{const c=b.calc&&CALC[b.calc]?CALC[b.calc]():[null,null];return {id:b.id,title:b.title,h:r1(c[0]),unit:b.unit||'CPU',basis:L(b.basis),ev:L(b.evidence)+(c[1]||''),
+          win:b.calc&&X?L(b.window).replace(/the Usage window|khung của Mức dùng/,X.W):L(b.window),owners:b.owners||[],owner_file:b.owner_file,lvl:b.calc?'warn':'info',x:b};}));
+    rows.sort((p,q)=>((q.h!=null&&q.h>0)-(p.h!=null&&p.h>0))||((q.h||0)-(p.h||0))||((RK[p.lvl]??3)-(RK[q.lvl]??3)));
+    const ownS=r=>{const o=(r.owners||[]).map(x=>String(x).replace(/^@/,''));return o.length?'@'+o[0]+(o.length>1?` +${o.length-1}`:''):'';};
+    const ownTd=r=>{const o=(r.owners||[]).map(x=>String(x).replace(/^@/,''));return el('td',{class:'oc-own'},o.length?el('span',{title:`${r.owner_file||''} (CODEOWNERS): ${o.join(', ')}`},ownS(r)):el('span',{},T('no owner set','chưa có người phụ trách')),
+      el('div',{class:'meta'},o.length?'CODEOWNERS':'',r.act&&r.act.target?` · ${T('target','hạn')}: ${r.act.target}`:''));};
+    const markBox=r=>{const box=el('div');const draw=()=>{const lc=applied()[r.id];box.replaceChildren(lc?el('div',{},el('span',{class:'rd-chip run'},T('Marked applied','Đã đánh dấu áp dụng')),` ${lc} `,
+        el('button',{type:'button',class:'rd-btn sm',onclick:()=>{const m=applied();delete m[r.id];try{localStorage.setItem('opsApplied',JSON.stringify(m));}catch(x){}draw();}},T('Undo','Bỏ')),
+        el('div',{class:'meta'},T('Marked in this browser. The hours in this row are recomputed from the Usage window at each build.','Đánh dấu trong trình duyệt này. Số giờ của dòng này được tính lại từ khung của Mức dùng ở mỗi lần build.')))
+      :el('button',{type:'button',class:'rd-btn sm ops-applybtn',onclick:()=>{const m=applied();m[r.id]=new Date().toISOString().slice(0,10);try{localStorage.setItem('opsApplied',JSON.stringify(m));}catch(x){}draw();}},T('Mark as applied','Đánh dấu đã áp dụng')));};draw();return box;};
+    const stateTd=r=>{const pr=MEASURED[r.id];if(pr)return el('td',{class:'oc-state'},el('span',{class:'rd-chip pass'},T('Applied','Đã áp dụng')),' ',a(GH+pr,'#'+pr),
+        el('div',{class:'meta'},el('a',{href:'#obs/impact',class:'ux-ev',onclick:e=>{e.preventDefault();const t=document.getElementById('imGpu');if(t)t.scrollIntoView({block:'start'});}},T('measured: before → after ↑','đã đo: trước → sau ↑'))));
+      return el('td',{class:'oc-state'},r.act?applyBox(r.act):markBox(r));};
+    const tr=r=>el('tr',{id:'bl-'+r.id.replace(/[^a-z0-9]+/gi,'-'),'data-bl':r.id},
+      el('td',{class:'oc-chg'},el('div',{class:'ttl'},L(r.title))),
+      el('td',{class:'oc-gain'},r.h!=null&&r.h>0?el('b',{},`≈ ${fmt(r.h)} ${UN(r.unit)}`):el('span',{class:'meta'},'—'),r.basis?el('div',{class:'meta'},r.basis):null),
+      el('td',{class:'oc-ev'},el('div',{class:'sub'},r.ev),el('div',{class:'meta'},T('Evidence window: ','Khung bằng chứng: '),r.win)),
+      ownTd(r),stateTd(r));
+    const cols=[[T('Change','Thay đổi')],[T('Frees, a day','Giải phóng, mỗi ngày'),'r'],[T('Evidence','Bằng chứng')],[T('Owner','Phụ trách')],[T('State','Trạng thái')]];
+    const top=rows[0],N=5,nh=rows.filter(r=>r.h!=null&&r.h>0).length,scr=d=>(d.classList.add('dk-scroll'),d.style.maxWidth='100%',d.style.overflowX='auto',d);
+    s.classList.add('oc-v2');
+    s.replaceChildren(el('div',{class:'head'},el('h2',{},T('Proposals: what to change next','Đề xuất: thay đổi gì tiếp theo'))),
+      el('p',{class:'bl-hl','data-bl':'headline'},T(`${rows.length} proposed CI changes, the one that frees the most hours first. `,`${rows.length} thay đổi CI được đề xuất, thay đổi giải phóng nhiều giờ nhất đứng đầu. `),
+        top&&top.h?el('b',{},T(`Largest: ${L(top.title)}, about ${fmt(top.h)} ${UN(top.unit)} a day.`,`Lớn nhất: ${L(top.title)}, khoảng ${fmt(top.h)} ${UN(top.unit)} mỗi ngày.`)):null),
+      el('p',{class:'meta bl-src','data-ux':'source'},el('b',{},T('Source: ','Nguồn: ')),T(`${smpTxt(SC)} for rows from the CI sample; the Usage window${X?` (${X.W})`:''} for rows computed from it; each row names its own window. The hours are estimates from past runs, not measured results, and do not add up: two changes can free the same hours. ${nh} of ${rows.length} rows have an hours estimate; the others change speed or coverage.`,
+        `${smpTxt(SC)} cho các dòng lấy từ mẫu CI; khung của Mức dùng${X?` (${X.W})`:''} cho các dòng tính từ đó; mỗi dòng ghi khung riêng. Số giờ là ước tính từ các lần chạy đã qua, không phải kết quả đo, và không cộng dồn được: hai thay đổi có thể giải phóng cùng một số giờ. ${nh} trên ${rows.length} dòng có ước tính số giờ; các dòng còn lại thay đổi tốc độ hoặc độ bao phủ.`)),
+      scr(rdT(cols,rows.slice(0,N).map(tr))),
+      rows.length>N?el('details',{class:'rd-fold bl-more'},el('summary',{},T(`${rows.length-N} more proposals`,`${rows.length-N} đề xuất nữa`)),scr(rdT(cols,rows.slice(N).map(tr)))):null,
+      el('details',{class:'rd-fold'},el('summary',{},T('How marking and tracking work','Đánh dấu và theo dõi hoạt động thế nào')),el('p',{class:'ops-why'},T('"Mark as applied" marks the date in this browser and shows one command. Running it writes the change to ','"Đánh dấu đã áp dụng" ghi ngày trong trình duyệt này và hiện một lệnh. Chạy lệnh đó sẽ ghi thay đổi vào '),el('code',{},(D.opt||{}).sol_file||'optimal_solutions.json'),
+        T(' with today’s value as the baseline. Keep the collectors running daily; each build then shows before → after.',' với giá trị hôm nay làm baseline. Tiếp tục chạy collector mỗi ngày; mỗi lần build sẽ hiện trước → sau.'))));
+    window.RDBACKLOG={n:rows.length,top:top&&top.h?{id:top.id,title:top.title,h:fmt(top.h),unit:[top.unit==='GPU'?'GPU-h':'CPU-h',top.unit==='GPU'?'giờ GPU':'giờ CPU'],owner:ownS(top)}:null};
+    dispatchEvent(new Event('rdbacklog'));}
+  addEventListener('r11range',()=>{try{rBacklog();}catch(_){}});
+  function render(){rSummary();rComing();rOptHW('CPU');rOptHW('GPU');rBase();rPub();rOverlap();rBacklog();
     rTA('release','1B');rTA('trace','2B');}
   render();addEventListener('langchange',render);
 })();

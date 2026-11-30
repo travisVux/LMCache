@@ -226,6 +226,8 @@ def build():
                 note=note or None, errors=[dict(job=n, events=e, line=err) for (n, err), e in jobs.items()],
                 src=src_at.get("registries") if drun else snap.get("at"))
             dec[f"release:{tag}"] = dict(verb="fix", short=rows[-1]["short"], by="rule")
+            if desk and tag == desk.get("latest"):   # WP-B: one home (Triage blockers); the entity card keeps the verdict
+                rows.pop()
     prep = ((ops.get("coming") or {}).get("nr") or {}).get("prep") or []
     carry = [r for r in prep if DEC.fix_carry_over(r)]
     if carry:   # one row for all open carry-over blockers: same rule, same place to act (the cockpit lists each one)
@@ -319,14 +321,19 @@ def build():
                 current=current, next=nxt, visible=VISIBLE, rows=rows, dec=dec,
                 counts=dict(decide=len(rows), by_verb=dict(vcount), watch=sum(watch.values()), watch_parts=watch,
                             done=mci.get("passed", 0), merged_24h=len(ov.get("merged_ci") or []),
-                            review_queue=sum(1 for x in rv.get("queue") or [] if x["verb"] == "review"),
+                            review_queue=sum(1 for x in rv.get("queue") or [] if x["verb"] == "review"), queue=len(rv.get("queue") or []),
                             author=sum(1 for x in rv.get("queue") or [] if x["verb"] in ("red", "dco", "author")),
                             release_decisions=decide_open),
                 known_red=known_red, known_pub=known_pub, releases=releases, next_release=nxt_row, gate=gate, ready=ready,
-                # review 3 (finding 5): the PR snapshot holds the N most recently updated of `total` open PRs; every PR count says so
-                pr_sample=dict(n=len(gql), total=((snap.get("gh") or {}).get("prs_gql") or {}).get("totalCount") or len(gql)) if gql else None,
+                # the PR snapshot holds every open PR opened in the last `days` days (days=None: an old snapshot, N most recently updated)
+                pr_sample=dict(n=len(gql), total=((snap.get("gh") or {}).get("prs_gql") or {}).get("totalCount") or len(gql),
+                               days=((snap.get("gh") or {}).get("prs_gql") or {}).get("window_days")) if gql else None,
                 desk=dict(releases=desk.get("releases") or {}, matrix=desk.get("matrix") or {}, focus=desk.get("focus") or [],
-                          good=desk.get("good"), core=desk.get("core")) if desk else None,
+                          good=desk.get("good"), core=desk.get("core"), checked=src_at.get("registries"),
+                          # WP-B: gating artifacts (config.GATING_ARTIFACTS) split a release's gaps into gating gaps and known issues
+                          gating=sorted(((desk.get("overview") or {}).get("policy") or {}).get("gating") or []),
+                          pub_owner=next((b.get("owner") for b in (desk.get("overview") or {}).get("blockers") or []
+                                          if b.get("kind") in ("artifact", "publish") and b.get("owner")), None)) if desk else None,
                 verbs={k: list(v) for k, v in DEC.VERBS.items()}, rules=DEC.RULE, order=DEC.TODAY)
 
 
@@ -339,10 +346,6 @@ HTML = r"""
 <section class="card" data-view="obs" data-tab="release" id="relVerdict">
   <div class="head"><h2 id="relH">Verdict per release</h2><p class="sub" id="relSub"></p></div>
   <div id="relBody"></div>
-</section>
-<section class="card" data-view="obs" data-tab="overlap" id="ovReady">
-  <div class="head"><h2 id="ovReadyH">PR queue · ready for 'full'</h2><p class="sub" id="ovReadySub"></p></div>
-  <div id="ovReadyBody"></div>
 </section>
 <!-- TODAY:HTML:END -->
 """
@@ -391,15 +394,18 @@ CSS = r"""
 /* v2 (REDESIGN_SPEC.md 3.9 / 5.2): Releases verdict = one .rd-table; chips with the .rd-chip metrics; quiet links */
 .rel-feats{list-style:none;margin:0;padding:0;display:flex;flex-wrap:wrap;align-items:baseline}
 .rel-t td.rel-tag{width:120px;white-space:nowrap}.rel-t td.rel-tag a,.rel-t td.rel-tag b{font:600 var(--fs-code)/20px var(--mono)}
-.rel-t td.rel-v{width:300px}
+.rel-t td.rel-v{width:1%;white-space:nowrap}
 .rel-reg{margin-top:4px;color:var(--text-3);font-size:var(--fs-label);line-height:var(--lh-label)}
+.rel-lead{margin:0 0 4px;font-size:var(--fs-body);color:var(--text-1)}.rel-next{margin:0 0 4px;color:var(--text-2)}
+.rel-defect{margin:12px 0 4px;padding:10px 12px;border:1px solid var(--border);border-radius:var(--r-box);background:var(--surface-2)}.rel-defect p{margin:4px 0 0}
+.rel-more>summary{cursor:pointer;color:var(--text-2);white-space:nowrap}.rel-t td.rel-n{white-space:nowrap;font-variant-numeric:tabular-nums}
 .viz-root .rel-t .tdy-v,.viz-root #relVerdict .mx .tdy-v{height:20px;padding:0 8px!important;font:500 var(--fs-label)/20px var(--font)!important;letter-spacing:0!important;margin:0 6px 0 0;cursor:help;white-space:nowrap}
 .viz-root .rel-t .tdy-v::before,.viz-root #relVerdict .mx .tdy-v::before{display:none!important}
 #relVerdict .rel-feat a,#relVerdict .rel-t td.rel-tag a,#relVerdict .rel-t td a[data-ent]{color:var(--text-1)!important;text-decoration:none!important}
 #relVerdict .rel-feat a:hover,#relVerdict .rel-t td a[data-ent]:hover{color:var(--accent-text)!important;text-decoration:underline!important}
 #relVerdict .rel-reg{display:flex;align-items:center;gap:6px;min-width:0;max-width:280px;white-space:nowrap}#relVerdict .rel-miss{overflow:hidden;text-overflow:ellipsis;min-width:0}
 .rel-feat{display:inline-flex;align-items:center;gap:4px;margin:0 10px 2px 0;white-space:nowrap}
-.rel-feat i{width:7px;height:7px;border-radius:50%;background:var(--text-muted)}.rel-feat i.green{background:var(--good)}.rel-feat i.red{background:var(--critical)}
+.rel-feat i{width:7px;height:7px;border-radius:50%;background:var(--text-muted)}.rel-feat i.green{background:var(--text-4)}.rel-feat i.red{background:var(--critical)}
 .rel-feat small,.rel-meta{color:var(--text-muted);font-size:12px}
 .gng{display:grid;grid-template-columns:minmax(0,2fr) repeat(3,minmax(0,1fr));gap:10px;margin:4px 0 12px;border:1px solid var(--border);border-radius:10px;padding:10px 12px;background:var(--surface-1)}
 .gng .l{font-size:12px;font-weight:700;letter-spacing:.05em;text-transform:uppercase;color:var(--text-muted);margin-bottom:4px}
@@ -467,19 +473,21 @@ JS = r"""
   let more=false;
   // one verb chip for the page: rule = solid, Trace Agent = dashed; the rule sentence is the tooltip (decisions.py)
   const chip=(verb,by)=>{const v=D.verbs[verb]||[verb,verb,'info'],rule=D.rules[verb];
-    const tip=(by==='agent'?'✦ Trace Agent · ':T('Rule · ','Luật · '))+(rule?L(rule):'');
-    return `<span class="tdy-v t-${v[2]}${by==='agent'?' agent':''}" data-verb="${esc(verb)}" tabindex="0" data-rule="${esc(tip)}">${by==='agent'?'✦ ':''}${esc((s=>s.charAt(0)+s.slice(1).toLowerCase())(String(T(v[0],v[1]))))}</span>`;};   // round 3: sentence case
+    const tip=(by==='agent'?'✦ Trace Agent · ':T('Rule · ','Quy tắc · '))+(rule?L(rule):'');
+    return `<span class="tdy-v t-${v[2]}${by==='agent'?' agent':''}" data-verb="${esc(verb)}" tabindex="0" data-rule="${esc(tip)}">${by==='agent'?'✦ ':''}${esc((s=>(s.charAt(0)+s.slice(1).toLowerCase()).replace(/\b(ci|dco|mp|pr|rc)\b/g,m=>m.toUpperCase()))(String(T(v[0],v[1]))))}</span>`;};   // round 3: sentence case
   window.TODAY.chip=chip;
   // v2 (REDESIGN_SPEC.md 3.6): in the inbox a verb is an ACTION, not a state - neutral tag, urgency by a priority square
   // (0 = blocks the rc, 1 = today, 2 = when you can), never by green / amber. The rule sentence stays the tooltip.
   const PRI={act:0,do:1};
-  const vlab=verb=>{const v=D.verbs[verb]||[verb,verb];return (s=>s.charAt(0)+s.slice(1).toLowerCase())(String(T(v[0],v[1])));};
+  const vlab=verb=>{const v=D.verbs[verb]||[verb,verb];return (s=>(s.charAt(0)+s.slice(1).toLowerCase()).replace(/\b(ci|dco|mp|pr|rc)\b/g,m=>m.toUpperCase()))(String(T(v[0],v[1])));};
   const act=(verb,by)=>{const v=D.verbs[verb]||[verb,verb,'info'],rule=D.rules[verb];
-    const tip=(by==='agent'?'✦ Trace Agent · ':T('Rule · ','Luật · '))+(rule?L(rule):'');
+    const tip=(by==='agent'?'✦ Trace Agent · ':T('Rule · ','Quy tắc · '))+(rule?L(rule):'');
     return `<span class="tdy-v rd-act${by==='agent'?' agent':''}" data-verb="${esc(verb)}" data-p="${PRI[v[2]]!=null?PRI[v[2]]:2}" tabindex="0" data-rule="${esc(tip)}"><i class="p" aria-hidden="true"></i>${esc(vlab(verb))}</span>`;};
   // evidence is labelled by what it is (Run, Build, Checks, Job, PR), quietly, never louder than the fact
   const evLab=s=>{const x=String(s||'');return /check/i.test(x)?'Checks':/build/i.test(x)?'Build':/\brun\b/i.test(x)?'Run':/\bjob\b/i.test(x)?'Job':/\bPR\b/.test(x)?'PR':x;};
   let filt=null;
+  // WP-B (one home per fact): PR actions live on the Changes tab; this inbox keeps the rows that change the release
+  const PRV=new Set(['rebase','merge','full','cancel']),ROWS=D.rows.filter(r=>!PRV.has(r.verb)),PRR=D.rows.filter(r=>PRV.has(r.verb));
   const taChip=t=>t?`<span class="tdy-v agent" tabindex="0" data-rule="${esc('✦ Trace Agent · '+(t.tag||'')+' · '+(t.impact||''))}">✦ ${esc(t.cls||'')}</span>`:'';
   const ent=(k,lab)=>k&&window.ENT?ENT.a(k,lab):`<b>${esc(lab)}</b>`;
   const ageH=()=>D.snap_at?(Date.now()-Date.parse(D.snap_at))/36e5:null;
@@ -498,17 +506,17 @@ JS = r"""
       (g.known&&g.known.length?`<div class="rel-meta" data-gate="known" title="${esc(g.known.map(k=>k.title||k.code).join('\n'))}">${T(g.known.length+' known issue'+(g.known.length>1?'s':'')+', not blocking: ',g.known.length+' vấn đề đã biết, không chặn: ')}<span class="obsraw">${esc(g.known.slice(0,3).map(k=>k.code).join(', '))}${g.known.length>3?' …':''}</span></div>`:'')+`</div>`+
       `<div class="gng-cell"><div class="l">${T('Latest tag','Tag mới nhất')}</div><div class="v">${ent('release:'+g.latest,g.latest)}</div><div class="s">${T('artifacts OK','artifact đạt')} <b>${art(g.latest_art)}</b></div></div>`+
       `<div class="gng-cell"><div class="l">${T('Stable (users have)','Stable (người dùng đang dùng)')}</div><div class="v">${ent('release:'+g.stable,g.stable)}</div><div class="s">${T('artifacts OK','artifact đạt')} <b>${art(g.stable_art)}</b>${g.stable_missing.length?'<br>'+T('missing','thiếu')+': <span class="obsraw">'+esc(g.stable_missing.join(', '))+'</span>':''}</div></div>`+
-      `<div class="gng-cell"><div class="l">${T('Rollback target ($GOOD)','Bản rollback ($GOOD)')}</div><div class="v">${gd?`<a href="${esc(gd.url)}" target="_blank" rel="noopener">${esc(gd.tag)}</a>`:'–'}</div>`+
-      `<div class="s" title="${esc(T('Rule: newest final/post tag whose core artifacts are present and correct: ','Luật: tag final/post mới nhất có đủ artifact lõi: ')+(g.core||[]).join(', '))}">${T('newest final/post with core artifacts OK','final/post mới nhất có đủ artifact lõi')} ⓘ${gd&&gd.gaps.length?'<br>'+T('not core, missing','ngoài lõi, thiếu')+': <span class="obsraw">'+esc(gd.gaps.join(', '))+'</span>':''}</div></div>`+
+      `<div class="gng-cell"><div class="l">${T('Rollback target','Bản rollback')}</div><div class="v">${gd?`<a href="${esc(gd.url)}" target="_blank" rel="noopener">${esc(gd.tag)}</a>`:'–'}</div>`+
+      `<div class="s" title="${esc(T('Rule: newest final/post tag whose core artifacts are present and correct: ','Quy tắc: tag final/post mới nhất có đủ artifact lõi: ')+(g.core||[]).join(', '))}">${T('newest final/post with core artifacts OK','final/post mới nhất có đủ artifact lõi')} ⓘ${gd&&gd.gaps.length?'<br>'+T('not core, missing','ngoài lõi, thiếu')+': <span class="obsraw">'+esc(gd.gaps.join(', '))+'</span>':''}</div></div>`+
       `<div class="gng-foot">${T('Registries checked','Kiểm tra registry lúc')} ${esc(ut(g.checked))} ${staleChip(g.checked)}</div></div>`;}
   function tiles(){const c=D.counts,h=ageH(),old=h!=null&&h>6;
     const src=(D.gate&&D.gate.sources)||[];
     const oldest=src.filter(s=>['snapshot','registries','trace_agent','release_prep'].includes(s.key)&&s.at).map(s=>({...s,h:hOf(s.at)})).sort((a,b)=>b.h-a.h)[0];
     const srcList=src.map(s=>{const sh=hOf(s.at);return `<div class="${sh!=null&&sh>48?'tdy-old':''}">${esc(T(s.en,s.vi))}: ${fmtAge(sh)}</div>`;}).join('');
-    const kinds=D.order.filter(v=>c.by_verb[v]).map(v=>`${c.by_verb[v]} ${T(D.verbs[v][0],D.verbs[v][1]).toLowerCase()}`).join(' · ');
+    const kinds=D.order.filter(v=>c.by_verb[v]&&!PRV.has(v)).map(v=>`${c.by_verb[v]} ${T(D.verbs[v][0],D.verbs[v][1]).toLowerCase()}`).join(' · ');
     const t=(l,v,s,cls)=>`<div class="tdy-tile${cls?' '+cls:''}"><div class="l">${l}</div><div class="v">${v}</div><div class="s">${s}</div></div>`;
     // round 3 (A_visual 4.5): one line of counts instead of 4 cards; the data-age card moved to the header "Data" item
-    return `<p class="tdy-kpi">`+[`<span title="${esc(kinds)}"><b>${c.decide}</b> ${T('to decide','cần quyết')}</span>`,
+    return `<p class="tdy-kpi">`+[`<span title="${esc(kinds)}"><b>${ROWS.length}</b> ${T('to decide','cần quyết')}</span>`,
       `<span title="${esc(T(`CI running ${c.watch_parts.ci_running} · post-merge CI ${c.watch_parts.post_merge} · known issues on dev ${c.watch_parts.known_red}`,`CI đang chạy ${c.watch_parts.ci_running} · CI sau merge ${c.watch_parts.post_merge} · vấn đề đã biết trên dev ${c.watch_parts.known_red}`))}"><b>${c.watch}</b> ${T('to watch','theo dõi')}</span>`,
       `<span title="${esc(T(`of ${c.merged_24h} merged in 24 h: post-merge CI green`,`trên ${c.merged_24h} PR merge trong 24 giờ: CI sau merge xanh`))}"><b>${c.done}</b> ${T('done today','xong hôm nay')}</span>`].join(' · ')+`</p>`;}
   function row(r){
@@ -524,45 +532,43 @@ JS = r"""
     if(navigator.clipboard)navigator.clipboard.writeText(c).then(done,()=>prompt('',c));else prompt('',c);}
   // PRs green on CPU + GPU unit whose MP suite has not run: a maintainer reviews, then adds 'full'. Not a rule verb (they are not approved).
   // review 3 (finding 5): one classifier (decisions.py verb of each PR) for every PR count, and the PR sample size beside it
-  const verbSplit=R=>{const c={};R.forEach(p=>{c[p.verb]=(c[p.verb]||0)+1;});return D.order.concat(['review']).filter((v,i,a)=>c[v]&&a.indexOf(v)===i).map(v=>`${c[v]} ${esc(vlab(v).toLowerCase())}`).join(' · ');};
-  const sample=()=>{const S=D.pr_sample;return S&&S.total>S.n?` <span class="rel-meta" data-ux="pr-sample" title="${esc(T('The PR snapshot holds the most recently updated open PRs only (pr_pages).','Snapshot PR chỉ giữ các PR mở cập nhật gần nhất (pr_pages).'))}">· ${T(`sample: ${S.n} of ${S.total} open PRs`,`mẫu: ${S.n} / ${S.total} PR đang mở`)}</span>`:'';};
+  const verbSplit=R=>{const c={};R.forEach(p=>{c[p.verb]=(c[p.verb]||0)+1;});return D.order.concat(['review']).filter((v,i,a)=>c[v]&&a.indexOf(v)===i).map(v=>`${c[v]} ${v==='full'?T('need the full label','cần gắn nhãn full'):esc(vlab(v).toLowerCase())}`).join(' · ');};
+  const sample=()=>{const S=D.pr_sample;return S&&S.total>S.n?(S.days?` <span class="rel-meta" data-ux="pr-sample" title="${esc(T(`Every open PR opened in the last ${S.days} days is analysed; ${S.total-S.n} older open PRs are out of scope.`,`Phân tích mọi PR đang mở được tạo trong ${S.days} ngày qua; ${S.total-S.n} PR mở cũ hơn nằm ngoài phạm vi.`))}">· ${T(`${S.n} PRs opened in the last ${S.days} days (of ${S.total} open)`,`${S.n} PR tạo trong ${S.days} ngày qua (trên ${S.total} PR đang mở)`)}</span>`:` <span class="rel-meta" data-ux="pr-sample" title="${esc(T('The PR snapshot holds the most recently updated open PRs only (pr_pages).','Snapshot PR chỉ giữ các PR mở cập nhật gần nhất (pr_pages).'))}">· ${T(`sample: ${S.n} of ${S.total} open PRs`,`mẫu: ${S.n} / ${S.total} PR đang mở`)}</span>`):'';};
   function readyBox(){const R=D.ready||[];if(!R.length)return '';
     const cmd=n=>`gh pr edit ${n} --repo LMCache/LMCache --add-label full`;
     // GitHub leaves 'mergeable' UNKNOWN until it computes it: say so once in the header, a dash in the row; no column when no row has a value
-    const hasM=R.some(p=>p.mergeable&&p.mergeable!=='UNKNOWN'),mCell=p=>hasM?`<td class="rel-meta">${p.mergeable&&p.mergeable!=='UNKNOWN'?esc(p.mergeable):'–'}</td>`:'';
+    const hasM=R.some(p=>p.mergeable&&p.mergeable!=='UNKNOWN'),mCell=p=>hasM?`<td class="rel-meta">${p.mergeable&&p.mergeable!=='UNKNOWN'?esc(p.mergeable==='MERGEABLE'?T('Yes','Có'):p.mergeable==='CONFLICTING'?T('Conflict','Xung đột'):p.mergeable):'–'}</td>`:'';
     const rowsH=R.map(p=>`<tr><td>${p.key?ent(p.key,'#'+p.num):'<b>#'+p.num+'</b>'}</td><td class="tdy-rt obsraw">${esc(p.title)}</td><td class="rel-meta">${p.assignees&&p.assignees.length?'<b>'+esc(p.assignees.join(', '))+'</b>':esc(p.author||'')+' <small>('+T('author','tác giả')+')</small>'}${p.review==='APPROVED'?' <span class="rd-chip pass">'+T('Approved','Đã duyệt')+'</span>':''}${p.verb==='rebase'?' <span class="rd-chip attn">'+T('Rebase first','Rebase trước')+'</span>':''}</td>`+
       `<td class="rel-meta">${p.age_d!=null?Math.round(p.age_d)+T(' d',' ngày'):''}</td>${mCell(p)}`+
       `<td class="cp">${cpBtn(cmd(p.num))}</td></tr>`).join('');
     return `<details class="tdy-ready"><summary><b>${R.length}</b> ${T("PRs have not run the required k3-multiprocess-test yet","PR chưa chạy k3-multiprocess-test (bắt buộc)")}: ${verbSplit(R)}${sample()}</summary>`+
-      `<div class="tdy-scroll"><table class="tdy-rtab"><thead><tr><th>PR</th><th>${T('Title','Tiêu đề')}</th><th>Owner</th><th>${T('Age','Tuổi')}</th>${hasM?`<th>Mergeable</th>`:''}<th></th></tr></thead><tbody>${rowsH}</tbody></table></div>`+
-      `<div class="rel-meta">${T('Approved first, then oldest. Owner = GitHub assignee; most PRs have none, then the author is shown.','PR đã duyệt lên trước, rồi cũ nhất. Owner = người được giao trên GitHub; đa số PR không có, khi đó hiện tác giả.')}${hasM?' '+T('Mergeable – = not computed by GitHub yet.','Mergeable – = GitHub chưa tính.'):''}</div></details>`;}
+      `<div class="tdy-scroll"><table class="tdy-rtab"><thead><tr><th>PR</th><th>${T('Title','Tiêu đề')}</th><th>${T('Owner','Phụ trách')}</th><th>${T('Age','Tuổi')}</th>${hasM?`<th>${T('Mergeable','Merge được')}</th>`:''}<th></th></tr></thead><tbody>${rowsH}</tbody></table></div>`+
+      `<div class="rel-meta">${T('Approved first, then oldest. Owner = GitHub assignee; most PRs have none, then the author is shown.','PR đã duyệt lên trước, rồi cũ nhất. Phụ trách = người được giao trên GitHub; đa số PR không có, khi đó hiện tác giả.')}${hasM?' '+T('Mergeable – = not computed by GitHub yet.','Merge được – = GitHub chưa tính.'):''}</div></details>`;}
   const redLine=x=>`${ent(x.key,x.slug+' #'+x.number)} <span class="rel-meta">(${x.green_at?T('last green','xanh cuối')+' '+(x.green_url?`<a href="${esc(x.green_url)}" target="_blank" rel="noopener">#${x.green_num}</a>`:'#'+x.green_num)+' '+esc(x.green_at.slice(0,10)):T('no green build since','không có build xanh từ')+' '+esc((x.history_from||'').slice(0,10))}${x.red_builds?' · '+x.red_builds+' '+T(x.red_builds===1?'red build after it':'red builds after it','build đỏ sau đó'):''})</span>`;
   function render(){
     const c=D.counts;
     H.textContent=T('Action inbox','Hộp việc hôm nay');   // v2: no section numbers in visible headings
-    SUB.textContent=T(`Most urgent first. Hover a chip for its rule. Snapshot ${ut(D.snap_at)}.`,`Gấp nhất ở trên. Rê chuột lên chip để xem luật. Snapshot ${ut(D.snap_at)}.`);   // round 3 (B_content #38)
+    SUB.textContent=T(`What changes the release, most urgent first. PR actions are on the Changes tab. Source: PR and CI snapshot ${ut(D.snap_at)}.`,`Việc làm thay đổi bản phát hành, gấp nhất ở trên. Hành động với PR nằm ở tab Thay đổi. Nguồn: snapshot PR và CI ${ut(D.snap_at)}.`);   // round 3 (B_content #38)
     const hd=`<thead><tr><th>${T('Action','Hành động')}</th><th>${T('Item','Đối tượng')}</th><th>${T('Why','Vì sao')}</th><th class="ev"><span class="ux-sr">${T('Evidence','Bằng chứng')}</span></th></tr></thead>`;
-    const R=filt?D.rows.filter(r=>r.verb===filt):D.rows;
+    const R=filt?ROWS.filter(r=>r.verb===filt):ROWS;
     const vis=more?R:R.slice(0,D.visible),rest=R.length-vis.length;
-    const cnt={};D.rows.forEach(r=>{cnt[r.verb]=(cnt[r.verb]||0)+1;});const used=D.order.filter(v=>cnt[v]);
-    const seg=used.length>1?`<div class="rd-seg tdy-seg" role="group" aria-label="${esc(T('Filter by action','Lọc theo hành động'))}"><button type="button" data-f="" aria-pressed="${!filt}">${T('All','Tất cả')} <span class="n">${D.rows.length}</span></button>`+
+    const cnt={};ROWS.forEach(r=>{cnt[r.verb]=(cnt[r.verb]||0)+1;});const used=D.order.filter(v=>cnt[v]);
+    const seg=used.length>1?`<div class="rd-seg tdy-seg" role="group" aria-label="${esc(T('Filter by action','Lọc theo hành động'))}"><button type="button" data-f="" aria-pressed="${!filt}">${T('All','Tất cả')} <span class="n">${ROWS.length}</span></button>`+
       used.map(v=>`<button type="button" data-f="${esc(v)}" aria-pressed="${filt===v}">${esc(vlab(v))} <span class="n">${cnt[v]}</span></button>`).join('')+`</div>`:'';
     // round 2 B4: built from the PR / CI snapshot; when it is old the rows may contradict the verdict banner above
     const sH=hOf(D.snap_at),stl=sH>48?`<div class="ux-stalebox" style="margin:0 0 8px"><b>${T(`Built from the snapshot of ${ut(D.snap_at)} (${fmtAge(sH)} old).`,`Dựng từ snapshot ${ut(D.snap_at)} (đã ${fmtAge(sH)}).`)}</b> ${T('Rows may be out of date: the verdict banner and the top blocker above use the current release data and win when they disagree.','Các dòng có thể đã cũ: banner kết luận và top blocker phía trên dùng dữ liệu release hiện tại và được ưu tiên khi hai bên khác nhau.')}</div>`:'';
-    const list=D.rows.length?`${stl}${seg}<div class="tdy-list tdy-scroll${sH>48?' tdy-old':''}"><table class="rd-table rd-list tdy-table">${hd}<tbody>${vis.map(row).join('')}</tbody></table></div>`+(rest>0?`<button type="button" class="tdy-more" id="tdyMore">${T(`Show ${rest} more`,`Hiện thêm ${rest}`)}</button>`:''):
-      `<div class="tdy-empty">${T('Nothing needs a decision now.','Hiện không có gì cần quyết.')}</div>`;
+    const list=ROWS.length?`${stl}${seg}<div class="tdy-list tdy-scroll${sH>48?' tdy-old':''}"><table class="rd-table rd-list tdy-table">${hd}<tbody>${vis.map(row).join('')}</tbody></table></div>`+(rest>0?`<button type="button" class="tdy-more" id="tdyMore">${T(`Show ${rest} more`,`Hiện thêm ${rest}`)}</button>`:''):
+      `<div class="tdy-empty">${T('Nothing here needs a decision now.','Ở đây hiện không có gì cần quyết.')}</div>`;
     const foot=`<div class="tdy-foot">`+
       (c.release_decisions.length?`<div>${T(`Release owner decisions still open: ${c.release_decisions.join(', ')}`,`Quyết định của Người phụ trách release còn mở: ${c.release_decisions.join(', ')}`)} · <button type="button" data-goto="obs/coming">${T('Release plan','Kế hoạch release')} →</button></div>`:'')+
-      `<div>${T(`${c.review_queue} PRs wait for a review; ${c.author} wait for their author`,`${c.review_queue} PR chờ review; ${c.author} PR chờ tác giả`)}${sample()} · <button type="button" data-goto="obs/overlap">${T('Rebase risk','Rủi ro rebase')} →</button></div>`+
-      (D.known_red.length?`<div>${T('Known issue on dev','Vấn đề đã biết trên dev')}: ${D.known_red.map(redLine).join(' · ')}</div>`:'')+
-      ((D.known_pub||[]).length?`<div>${T('Known issue, not gating','Vấn đề đã biết, không chặn')}: ${D.known_pub.map(k=>`${ent('release:'+k.tag,k.tag)} <span class="rel-meta">${esc(k.jobs.join(', '))}${k.url?` <a href="${esc(k.url)}" target="_blank" rel="noopener">${T('run','run')} ↗</a>`:''}</span>`).join(' · ')}</div>`:'')+
+      `<div data-tdy="to-changes"><b>${c.queue!=null?c.queue:PRR.length}</b> ${T('PRs ready for review','PR sẵn sàng để review')}${PRR.length?': '+verbSplit(PRR):''} · <button type="button" data-goto="obs/overlap">${T('Changes','Thay đổi')} →</button></div>`+
       `</div>`;
     const rules=`<details class="tdy-rules"><summary>${T('How each action label is chosen','Cách chọn từng nhãn hành động')}</summary><dl>`+
       Object.keys(D.rules).map(v=>`<dt>${chip(v,v==='block'?'agent':'rule')}</dt><dd>${esc(L(D.rules[v]))}</dd>`).join('')+`</dl><p class="rel-meta">${T('Source: decisions.py','Nguồn: decisions.py')}</p></details>`;
     // the Release Desk sections (build_desk.py) above already show verdict, $GOOD and blockers: no second Go/No-Go strip then
     // ready-for-'full' queue: one copy only, on Rebase risk (#ovReady, merged 2026-11-24); here a count + link
     const readyLine=()=>{const n=(D.ready||[]).length;return n?`<div class="tdy-foot"><div><b>${n}</b> ${T("PRs have not run the required k3-multiprocess-test yet","PR chưa chạy k3-multiprocess-test (bắt buộc)")}: ${verbSplit(D.ready)} · <button type="button" data-goto="obs/overlap">${T('Rebase risk','Rủi ro rebase')} →</button></div></div>`:'';};
-    body.innerHTML=(document.getElementById('dkWhere')?'':strip())+tiles()+list+(document.getElementById('ovReady')?readyLine():readyBox())+foot+rules;
+    body.innerHTML=(document.getElementById('dkWhere')?'':strip())+tiles()+list+foot+rules;
     const m=document.getElementById('tdyMore'); if(m) m.addEventListener('click',()=>{more=true;render();});
     body.querySelectorAll('.tdy-seg [data-f]').forEach(b=>b.addEventListener('click',()=>{filt=b.dataset.f||null;more=false;render();
       const nb=body.querySelector(`.tdy-seg [data-f="${filt||''}"]`);if(nb)nb.focus();}));
@@ -579,35 +585,63 @@ JS = r"""
   document.addEventListener('scroll',()=>{tip.style.display='none';},true);
   document.addEventListener('keydown',e=>{if(e.key==='Escape')tip.style.display='none';});
   // Releases tab: verdict per release, decision first (PRs -> features -> blockers -> evidence)
+  // WP-B (content plan 4.4): headline first, then the source line, the standing defect ONCE, the registry check, the table
+  const ownG=o=>{if(!o||!o.who)return T('no owner set','chưa có người phụ trách');const tk=String(o.who).split(/[\s,]+/).filter(Boolean),nm=tk.filter(x=>!/^\+\d+$/.test(x)),n=nm.length+tk.filter(x=>/^\+\d+$/.test(x)).reduce((a,x)=>a+(+x.slice(1)),0),g=/codeowners/.test(o.how||'');
+    return `<span data-own="${g?'group':'person'}" title="${esc(o.who+(g?T(' · nobody is assigned; these are the CODEOWNERS of publish.yml',' · chưa ai được giao; đây là CODEOWNERS của publish.yml'):''))}">${g?'CODEOWNERS: ':''}<span class="obsraw">@${esc(nm[0]||'')}${n>1?' +'+(n-1):''}</span></span>`;};
+  // registry detail text is data from collect_release.py: the three fixed phrases get a Vietnamese form, a wrong version shows the version
+  const dtl=d=>{const w=String(d||'').match(/^Wrong version on PyPI: (\S+)\.(?:\s|$)/);if(w)return T('is ','là ')+w[1];
+    return ({'no tag':T('no tag','chưa có tag'),'not on PyPI':T('not on PyPI','chưa có trên PyPI'),'per-arch tags only, no multi-arch tag':T('per-arch tags only, no multi-arch tag','chỉ có tag theo kiến trúc, chưa có tag multi-arch')})[d]||d;};
   function renderRel(){const sec=document.getElementById('relVerdict');if(!sec||!D.releases)return;
     const first=document.querySelector('section[data-view="obs"][data-tab="release"]:not(#relVerdict)');if(first&&sec.nextElementSibling!==first)first.before(sec);
-    document.getElementById('relH').textContent=T('Verdict per release','Kết luận từng release');   // v2: no section number
-    document.getElementById('relSub').textContent=T('Newest first. Verdict = rule from decisions.py (hover the chip). Features = areas changed by the PRs of the tag range; dot = their CPU tests now.',
-      'Mới nhất ở trên. Kết luận = luật trong decisions.py (rê chuột lên chip). Feature = nhóm bị đổi bởi các PR trong khoảng tag; chấm = test CPU của nhóm hiện tại.');
-    const hd=`<thead><tr class="rel-row hd"><th>${T('Release','Release')}</th><th>${T('Verdict','Kết luận')}</th><th>${T('Features changed (PRs)','Feature bị đổi (số PR)')}</th><th>${T('Blockers','Blocker')}</th><th class="ev">${T('Evidence','Bằng chứng')}</th></tr></thead>`;
-    const row=r=>`<tr class="rel-row"><td class="rel-tag">${ent(r.key,r.tag)}<span class="sub">${esc((r.at||'').slice(0,10))} · ${r.n_prs} PR</span></td>`+
-      `<td class="rel-v">${chip(r.verb,r.by)}<span class="sub">${esc(L(r.short))}</span>${regLine(r.tag)}</td>`+
-      `<td class="wide"><ul class="rel-feats">${r.feats.map(([k,c,s])=>`<li class="rel-feat"><i class="${esc(s||'')}"></i>${ent(k,k.split(':')[1])}<small>${c}</small></li>`).join('')}${r.n_feats>5?`<li class="rel-meta">+${r.n_feats-5}</li>`:''}</ul></td>`+
-      `<td>${r.blockers.length?r.blockers.map(b=>`<div>${ent('pr:'+b.num,'#'+b.num)} <span class="rel-meta">${b.fix_pr?T('fixed by','sửa bởi')+' '+ent('pr:'+b.fix_pr,'#'+b.fix_pr):T('open','còn mở')}</span></div>`).join(''):`<span class="rel-meta">–</span>`}</td>`+
-      `<td class="ev">${r.ev?`<a class="rd-ev" data-ev href="${esc(r.ev)}" target="_blank" rel="noopener">${esc(L(r.evl))} ↗</a>`:''}</td></tr>`;
-    const nx=D.next_release;
-    document.getElementById('relBody').innerHTML=`<div class="tdy-scroll"><table class="rd-table rd-list rel-t">${hd}<tbody>${D.releases.map(row).join('')}</tbody></table></div>`+
-      (nx&&nx.tag?`<div class="tdy-foot"><div>${T('Next','Tiếp theo')}: ${nx.key?ent(nx.key,nx.tag):esc(nx.tag)} · <button type="button" data-goto="obs/coming">${T('Next release','Release tới')} →</button></div></div>`:'')+matrixBox();}
-  // Registry facts (ops-app): what users really got per tag. A red publish run does not always mean nothing shipped.
-  function regLine(tag){const x=D.desk&&D.desk.releases[tag];if(!x||x.verdict==='no_data')return '';
-    const cls=x.n_ok===x.n_expected?'t-ok':x.n_ok?'t-do':'t-act';
-    return `<div class="rel-meta rel-reg"><span class="tdy-v ${cls}" data-rule="${esc(T('Checked in PyPI, GitHub Releases and Docker Hub (ops-app).','Kiểm tra trực tiếp PyPI, GitHub Releases, Docker Hub (ops-app).'))}" tabindex="0">${T('Registry','Registry')} ${x.n_ok}/${x.n_expected}</span>`+
-      `${x.missing.length?`<span class="obsraw rel-miss" title="${esc(x.missing.map(m=>m.label+(m.detail&&!/^(no tag|not on PyPI)$/.test(m.detail)?' ('+m.detail+')':'')).join('\n'))}">`+esc(T('missing ','thiếu ')+x.missing[0].label)+(x.missing.length>1?' '+esc(T(`+${x.missing.length-1} more`,`+${x.missing.length-1} mục`)):'')+'</span>':''}</div>`;}   // round 4: one line, the full list in the tooltip
+    const DK=D.desk||{releases:{}},GA=new Set(DK.gating||[]),RL=D.releases,X=t=>DK.releases[t];
+    // a wrong version that repeats on 3+ listed releases is ONE standing defect: shown once, not as a gap on every row (decision 1)
+    const WV=/^Wrong version on PyPI: (\S+)\.(?:\s|$)/,occ={};
+    RL.forEach(r=>((X(r.tag)||{}).missing||[]).forEach(m=>{if(WV.test(m.detail||''))(occ[m.code]=occ[m.code]||[]).push({tag:r.tag,ver:(m.detail.match(WV)||[])[1],label:m.label});}));
+    const REC=Object.entries(occ).filter(([,v])=>v.length>=3),isRec=m=>WV.test(m.detail||'')&&REC.some(([c])=>c===m.code);
+    const split=tag=>{const x=X(tag);if(!x||x.verdict==='no_data')return null;const ms=(x.missing||[]).filter(m=>!isRec(m));
+      return {x,gate:ms.filter(m=>GA.has(m.code)),known:ms.filter(m=>!GA.has(m.code)),all:(x.missing||[]).filter(m=>GA.has(m.code))};};
+    const nm=m=>esc(m.label)+(m.detail&&!WV.test(m.detail)?` <span class="rel-meta">(${esc(dtl(m.detail))})</span>`:'');
+    const RULE=T('Rule: a gap gates when the artifact is on the gating list (','Quy tắc: thiếu sót có tính chặn khi artifact nằm trong danh sách chặn (')+[...GA].join(', ')+T('). Any other gap is a known issue. Checked in PyPI, GitHub Releases and Docker Hub.','). Thiếu sót khác là vấn đề đã biết. Kiểm tra trực tiếp PyPI, GitHub Releases, Docker Hub.');
+    const stat=r=>{const s=split(r.tag),g=s?s.gate.length:0;
+      if(/^block/.test(r.verb))return ['t-act',(r.by==='agent'?'✦ ':'')+T('Blocked','Bị chặn')];
+      if(!s)return ['',T('No registry data','Chưa có dữ liệu registry')];
+      if(s.x.verdict==='in_progress')return ['t-do',g?T(`Publishing · ${g} gating gap${g>1?'s':''} so far`,`Đang publish · tạm thiếu ${g} artifact có tính chặn`):T('Publishing','Đang publish')];
+      if(g)return ['t-act',T(`Shipped with ${g} gating gap${g>1?'s':''}`,`Đã phát hành, thiếu ${g} artifact có tính chặn`)];
+      return ['t-ok',T('Shipped','Đã phát hành')];};
+    const hd=`<thead><tr class="rel-row hd"><th>${T('Release','Bản phát hành')}</th><th>${T('Status','Trạng thái')}</th><th>${T('Artifacts','Artifact')}</th><th>${T('Gating gaps','Thiếu sót có tính chặn')}</th><th>${T('Known issues','Vấn đề đã biết')}</th><th>${T('Changed','Thay đổi')}</th><th class="ev"><span class="ux-sr">${T('Evidence','Bằng chứng')}</span></th></tr></thead>`;
+    const row=r=>{const s=split(r.tag),st=stat(r),bl=r.blockers.map(b=>`${ent('pr:'+b.num,'#'+b.num)} <span class="rel-meta">${b.fix_pr?T('fixed by','sửa bởi')+' '+ent('pr:'+b.fix_pr,'#'+b.fix_pr):T('open, found by the Trace Agent','còn mở, do Trace Agent phát hiện')}</span>`);
+      return `<tr class="rel-row"><td class="rel-tag">${ent(r.key,r.tag)}<span class="sub">${esc((r.at||'').slice(0,10))} · ${r.n_prs} PR</span></td>`+
+      `<td class="rel-v"><span class="tdy-v ${st[0]}" data-verb="${esc(r.verb)}" tabindex="0" data-rule="${esc(RULE)}">${esc(st[1])}</span></td>`+
+      `<td class="rel-n">${s?`${s.x.n_ok} / ${s.x.n_expected}`:'–'}</td>`+
+      `<td class="wide">${s&&s.gate.length?s.gate.map(nm).join('<br>'):'<span class="rel-meta">–</span>'}</td>`+
+      `<td class="wide">${(s?s.known.map(nm):[]).concat(bl).join('<br>')||'<span class="rel-meta">–</span>'}</td>`+
+      `<td>${r.n_feats?`<details class="rel-more"><summary>${r.n_feats} ${T(r.n_feats===1?'area':'areas','area')}</summary><ul class="rel-feats">${r.feats.map(([k,c,s_])=>`<li class="rel-feat"><i class="${esc(s_||'')}"></i>${ent(k,k.split(':')[1])}<small>${c}</small></li>`).join('')}${r.n_feats>5?`<li class="rel-meta">+${r.n_feats-5}</li>`:''}</ul></details>`:'<span class="rel-meta">–</span>'}</td>`+
+      `<td class="ev">${r.ev?`<a class="rd-ev" data-ev href="${esc(r.ev)}" target="_blank" rel="noopener">${esc(L(r.evl))} ↗</a>`:''}</td></tr>`;};
+    // headline: the newest tag, counted by the gate's own rule (standing defects included)
+    const r0=RL[0],s0=r0&&split(r0.tag),g0=s0?s0.all:[];
+    const lead=s0?`<p class="rel-lead" data-ux="shipped-lead"><b>${esc(r0.tag)}: ${T(`${s0.x.n_ok} of ${s0.x.n_expected} artifacts published`,`đã publish ${s0.x.n_ok} / ${s0.x.n_expected} artifact`)}</b> · ${g0.length?T(`${g0.length} gating gap${g0.length>1?'s':''}`,`${g0.length} thiếu sót có tính chặn`)+' ('+g0.map(m=>esc(m.label)+(WV.test(m.detail||'')?T(': wrong version',': sai version'):'')).join(', ')+')':T('no gating gap','không thiếu artifact có tính chặn')}`+
+      `${s0.known.length?' · '+T(`${s0.known.length} known issue${s0.known.length>1?'s':''}`,`${s0.known.length} vấn đề đã biết`):''}.</p>`+
+      (g0.length?`<p class="rel-next" data-ux="shipped-next"><b>${T('Next','Việc tiếp theo')}:</b> ${T(`fix the gating gap${g0.length>1?'s':''} of ${esc(r0.tag)} before the next rc`,`xử lý thiếu sót có tính chặn của ${esc(r0.tag)} trước rc tiếp theo`)} · ${T('owner','phụ trách')}: ${ownG(DK.pub_owner)} · <a class="rd-ev" href="#obs/today">${T('commands in Triage','lệnh ở tab Phân loại')} →</a></p>`:''):'';
+    const src=`<p class="ux-srcl" data-ux="shipped-source">${T('Source','Nguồn')}: PyPI, Docker Hub, GitHub Releases${DK.checked?' · '+T('checked','kiểm tra lúc')+' '+esc(ut(DK.checked)):''} · ${T(`newest ${RL.length} releases`,`${RL.length} bản mới nhất`)}</p>`;
+    const defect=REC.map(([code,v])=>{const pkg=code.split(':')[1],newest=v[0],oldest=v[v.length-1];
+      return `<div class="rel-defect" data-ux="standing-defect"><b>${T('Recurring defect','Lỗi lặp lại')} · ${esc(newest.label)}</b> <span class="tdy-v t-act">${GA.has(code)?T('gates the next rc','chặn rc tiếp theo'):T('known issue','vấn đề đã biết')}</span>`+
+        `<p>${T(`${esc(pkg)} on PyPI is ${esc(newest.ver)}, not ${esc(String(newest.tag).replace(/^v/,''))}: the CLI upload job publishes a dev version. <code>pip install ${esc(pkg)}</code> gets a dev build. Every release since ${esc(oldest.tag)} has it (${v.length} of the ${RL.length} listed), so it is counted once here, not on each row below.`,
+          `${esc(pkg)} trên PyPI là ${esc(newest.ver)}, không phải ${esc(String(newest.tag).replace(/^v/,''))}: job upload CLI phát hành bản dev. <code>pip install ${esc(pkg)}</code> ra bản dev. Mọi bản phát hành từ ${esc(oldest.tag)} đều bị (${v.length} / ${RL.length} bản liệt kê), nên chỉ tính một lần ở đây, không lặp lại ở từng dòng bên dưới.`)}</p>`+
+        `<p class="rel-meta">${T('Next','Việc tiếp theo')}: ${T(`fix the ${esc(pkg)} upload job in publish.yml`,`sửa job upload ${esc(pkg)} trong publish.yml`)} · ${T('owner','phụ trách')}: ${ownG(DK.pub_owner)} · <a class="rd-ev" href="https://pypi.org/project/${esc(pkg)}/#history" target="_blank" rel="noopener">PyPI ↗</a></p></div>`;}).join('');
+    document.getElementById('relH').textContent=T('Shipped: what users got','Đã phát hành: người dùng nhận được gì');
+    document.getElementById('relSub').textContent=T('Newest first. Hover a status for its rule.','Mới nhất ở trên. Rê chuột lên trạng thái để xem quy tắc.');
+    document.getElementById('relBody').innerHTML=lead+src+defect+matrixBox()+
+      `<h3 class="mx-h">${T('Every release','Từng bản phát hành')}</h3><div class="tdy-scroll"><table class="rd-table rd-list rel-t">${hd}<tbody>${RL.map(row).join('')}</tbody></table></div>`;}
   function matrixBox(){const M=D.desk;if(!M||!M.focus.length)return '';
     const tags=M.focus.filter(t=>M.matrix[t]);const codes=M.matrix[tags[0]].map(r=>r.code);const by={};
     tags.forEach(t=>M.matrix[t].forEach(r=>{(by[r.code]=by[r.code]||{})[t]=r;}));
     const cell=r=>{if(!r||!r.expected)return '<span class="rel-meta">—</span>';if(r.present==null)return '?';
       const k=r.ok?['t-ok','✓']:r.present?['t-do','!']:['t-act','✗'];
-      return `<a class="tdy-v ${k[0]}" href="${esc(r.url||'#')}" target="_blank" rel="noopener" title="${esc([r.ref,r.detail].filter(Boolean).join(' · '))}">${k[1]}</a>${!r.ok&&r.detail?`<div class="rel-meta">${esc(r.detail)}</div>`:''}`;};
+      return `<a class="tdy-v ${k[0]}" href="${esc(r.url||'#')}" target="_blank" rel="noopener" title="${esc([r.ref,r.detail].filter(Boolean).join(' · '))}">${k[1]}</a>${!r.ok&&r.detail?`<div class="rel-meta">${esc(dtl(r.detail))}</div>`:''}`;};
     const gd=M.good;
-    return `<h3 class="mx-h">${T('What users actually got (registries)','Người dùng thực sự nhận được gì (registry)')}</h3>`+
+    return `<h3 class="mx-h">${T('Registry check, newest tags','Kiểm tra registry, các tag mới nhất')}</h3>`+
       `<p class="sub">${T('✓ present and correct · ! present but wrong (e.g. per-arch tags only, wrong version) · ✗ missing · — not expected for this kind of tag.','✓ có và đúng · ! có nhưng sai (vd. chỉ tag per-arch, sai version) · ✗ thiếu · — không yêu cầu cho loại tag này.')}`+
-      (gd?` ${T('Rollback target','Bản rollback')} ($GOOD): <b>${esc(gd.tag)}</b>.`:'')+`</p>`+
+      (gd?` ${T('Rollback target','Bản rollback')}: <b>${esc(gd.tag)}</b>.`:'')+`</p>`+
       `<div class="tdy-scroll"><table class="tdy-rtab mx"><thead><tr><th>Artifact</th>${tags.map(t=>`<th>${esc(t)}</th>`).join('')}</tr></thead><tbody>`+
       codes.map(c=>`<tr><td>${esc(by[c][tags[0]].label)}</td>${tags.map(t=>`<td>${cell(by[c][t])}</td>`).join('')}</tr>`).join('')+`</tbody></table></div>`;}
   // Rebase risk tab: the same ready-for-'full' queue, first on the tab (approved first)

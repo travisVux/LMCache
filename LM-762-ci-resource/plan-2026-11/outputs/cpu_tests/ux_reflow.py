@@ -16,9 +16,9 @@ from pathlib import Path
 
 CHROME = r"C:\Program Files\Google\Chrome\Application\chrome.exe"
 PAGE = Path(__file__).resolve().parents[2] / "06_PR_TO_CI_VISUAL.html"
-TABS = ["obs/today", "obs/hist", "obs/release", "obs/coming", "obs/cost", "obs/overlap", "obs/research", "gates/guide", "gates/tiers",
-        "cpu/overview", "cpu/tiers", "cpu/cost", "gpu/overview", "gpu/tiers", "gpu/explore", "r1130/baseline", "r1130/cpu", "r1130/green",
-        "r1130/retry", "r1130/prs", "r1130/track", "r1130/repro", "r1130/quality"]
+# the 11 nav destinations (content plan 2026-11-29) and Usage on its CPU side; the other old hashes are redirects (check_redirects.py)
+TABS = ["obs/today", "obs/coming", "obs/weekly", "obs/release", "obs/overlap", "r1130/baseline", "r1130/cpu", "r1130/flow", "obs/impact",
+        "gates/tiers", "cpu/tiers", "r1130/method"]
 
 
 def main():

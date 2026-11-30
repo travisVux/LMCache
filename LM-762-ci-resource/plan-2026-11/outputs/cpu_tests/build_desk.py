@@ -26,7 +26,6 @@ HTML = r"""
 <section class="card" data-view="obs" data-tab="today" id="dkDecide"><div class="head"><h2 id="dkDecideH">Decide</h2><p class="sub" id="dkDecideSub"></p></div><div id="dkDecideB"></div></section>
 <section class="card" data-view="obs" data-tab="today" id="dkBlock"><div class="head"><h2 id="dkBlockH">Blocking the next RC</h2><p class="sub" id="dkBlockSub"></p></div><div id="dkBlockB"></div></section>
 <section class="card" data-view="obs" data-tab="today" id="dkGates"><div class="head"><h2 id="dkGatesH">dev gate pipelines</h2><p class="sub" id="dkGatesSub"></p></div><div id="dkGatesB"></div></section>
-<section class="card" data-view="obs" data-tab="hist" id="dkHist"><div class="head"><h2 id="dkHistH">History</h2><p class="sub" id="dkHistSub"></p></div><div id="dkHistB"></div></section>
 <!-- DESK:HTML:END -->
 """
 
@@ -119,7 +118,7 @@ JS = r"""
       `<div class="dk-hero">`+
       tile(T('Stable (users have)','Stable (người dùng đang dùng)'),a(O.stable&&O.stable.url,raw(O.stable&&O.stable.tag||'–')),day(O.stable&&O.stable.at)+' · '+ago(O.stable&&O.stable.at))+
       tile(T('Rollback target','Bản rollback'),a(g&&g.url,raw(g&&g.tag||'–')),
-        `<span title="${esc(T('Rule: newest final/post tag whose core artifacts are present and correct: ','Luật: tag final/post mới nhất có đủ artifact lõi: ')+((g&&g.core)||[]).join(', '))}">${T('newest final/post with core artifacts OK ⓘ','final/post mới nhất có đủ artifact lõi ⓘ')}</span>`+
+        `<span title="${esc(T('Rule: newest final/post tag whose core artifacts are present and correct: ','Quy tắc: tag final/post mới nhất có đủ artifact lõi: ')+((g&&g.core)||[]).join(', '))}">${T('newest final/post with core artifacts OK ⓘ','final/post mới nhất có đủ artifact lõi ⓘ')}</span>`+
         (g&&g.gaps.length?'<br>'+T('not core, missing: ','ngoài lõi, thiếu: ')+raw(g.gaps.join(', ')):''),'rb')+
       tile(T('Latest tag','Tag mới nhất'),a(O.latest&&O.latest.url,raw(O.latest&&O.latest.tag||'–')),day(O.latest&&O.latest.at)+' · '+ago(O.latest&&O.latest.at))+
       tile(T('Open decisions','Quyết định còn mở'),`${openD.length} / ${O.decisions.length}`,`${openD.filter(d=>d.hint).length} ${T('look already decided (⚑)','có vẻ đã được quyết (⚑)')}`)+
@@ -137,7 +136,7 @@ JS = r"""
   const IC={x:S('<circle cx="12" cy="12" r="10"/><path d="m15 9-6 6"/><path d="m9 9 6 6"/>'),check:S('<path d="M20 6 9 17l-5-5"/>'),
     clock:S('<circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/>'),help:S('<circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><path d="M12 17h.01"/>'),
     alert:S('<path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3"/><path d="M12 9v4"/><path d="M12 17h.01"/>')};
-  const KS={publish:['Publish failed','Publish lỗi'],artifact:['Missing artifact','Thiếu artifact'],ci:['Dev red','Dev đỏ'],pr:['Bug not fixed','Bug chưa sửa'],carryover:['Carried over','Mang từ bản trước']};
+  const KS={publish:['Publish failed','Publish lỗi'],artifact:['Missing artifact','Thiếu artifact'],ci:['Red on dev','Đỏ trên dev'],pr:['Bug not fixed','Bug chưa sửa'],carryover:['Carried over','Mang từ bản trước']};
   let showKnown=false;
   const ownShort=w=>{const tk=String(w||'').split(/[\s,]+/).filter(Boolean),nm=tk.filter(x=>!/^\+\d+$/.test(x));const n=nm.length+tk.filter(x=>/^\+\d+$/.test(x)).reduce((a,x)=>a+(+x.slice(1)),0);return (nm[0]||'')+(n>1?` +${n-1}`:'');};
   // a publish job whose log gave no error line: show what is known instead of "(no error line found)" (release_gate.has_error_line)
@@ -155,14 +154,22 @@ JS = r"""
     const known=merged.filter(b=>b.gating===false),main=merged.filter(b=>b.gating!==false);
     const st=b=>{if(b.gating===false)return `<span class="rd-chip unk">${IC.help}${T('Known issue','Vấn đề đã biết')}</span>`;
       if(b.stale)return `<span class="rd-chip stale">${IC.clock}${T('Re-check','Cần kiểm lại')}</span>`;
-      const c=KIND[b.kind]?KIND[b.kind][0]:'gray';return `<span class="rd-chip ${c==='red'?'fail':c==='amber'?'attn':'unk'}">${c==='red'?IC.x:IC.alert}${esc(T(...(KS[b.kind]||[b.kind,b.kind])))}</span>`;};
+      const c=KIND[b.kind]?KIND[b.kind][0]:'gray',wrong=b.kind==='artifact'&&/Wrong version on PyPI/.test(b.title||'');
+      return `<span class="rd-chip ${c==='red'?'fail':c==='amber'?'attn':'unk'}">${c==='red'?IC.x:IC.alert}${esc(wrong?T('Wrong version','Sai version'):T(...(KS[b.kind]||[b.kind,b.kind])))}</span>`;};
     const row=b=>{const lk=b.kind==='ci'&&LKG[b.code]?LKG[b.code]:null;
       const lkg=lk?`<span class="sub">${lk.green?T('last green','xanh cuối')+' '+a(lk.green.url,'#'+lk.green.number)+' '+day(lk.green.created_at):T('no green build since','không có build xanh từ')+' '+day(lk.history_from)}${lk.red_builds?' · '+lk.red_builds+' '+T(lk.red_builds===1?'red build after it':'red builds after it','build đỏ sau đó'):''}</span>`:'';
       // review 3 (finding 3): one first-named owner + "+N" (full list in the tooltip); no owner -> "unassigned", said plainly
-      const who=b.owner&&b.owner.who?`<span class="obsraw" title="${esc(b.owner.who)}">${esc(ownShort(b.owner.who))}</span>${b.owner.how==='author'?' <span class="sub">('+T('author','tác giả')+')</span>':b.owner.how==='pipeline_codeowners'?' <span class="sub" title="'+esc(T('CODEOWNERS of the pipeline file in .buildkite/','CODEOWNERS của file pipeline trong .buildkite/'))+'">(CODEOWNERS)</span>':''}`:`<span class="dk-mute">${T('unassigned','chưa có người nhận')}</span>`;
+      // 2026-11-29 owner rule: a CODEOWNERS rule is a GROUP, never shown as one assigned person -> "CODEOWNERS: @first +N" (as in the hero)
+      const grp=b.owner&&/codeowners/.test(b.owner.how||''),gtip=grp?T(b.owner.how==='pipeline_codeowners'?'CODEOWNERS of the pipeline file in .buildkite/':'CODEOWNERS of publish.yml','CODEOWNERS của '+(b.owner.how==='pipeline_codeowners'?'file pipeline trong .buildkite/':'publish.yml'))+': '+b.owner.who+T(' · nobody is assigned',' · chưa ai được giao'):'';
+      const who=b.owner&&b.owner.who?`${grp?`<span class="dk-mute" data-own="group" title="${esc(gtip)}">CODEOWNERS:</span> `:''}<span class="obsraw" title="${esc(grp?gtip:b.owner.who)}">${grp?'@':''}${esc(ownShort(b.owner.who))}</span>${b.owner.how==='author'?' <span class="sub">('+T('author','tác giả')+')</span>':''}`:`<span class="dk-mute">${T('no owner set','chưa có người phụ trách')}</span>`;
+      // one fact once: the bold code already names the artifact / pipeline; the line under it says what is wrong, in plain words
+      const tagN=String((O.latest&&O.latest.tag)||'').replace(/^v/,''),wv=b.kind==='artifact'&&String(b.title||'').match(/PyPI (\S+) — Wrong version on PyPI: (\S+?)\.(?:\s|$)/);
+      const what=wv?`<span class="sub" data-bk="wrong-version">${T(`PyPI has ${raw(wv[2])}, not ${raw(tagN)}: the upload job publishes a dev version.`,`PyPI đang có ${raw(wv[2])}, không phải ${raw(tagN)}: job upload phát hành bản dev.`)}</span>`
+        :b.kind==='artifact'&&/ — no tag$/.test(b.title||'')?`<span class="sub">${T(`No ${raw((O.latest&&O.latest.tag)||'')} tag on Docker Hub.`,`Chưa có tag ${raw((O.latest&&O.latest.tag)||'')} trên Docker Hub.`)}</span>`
+        :b.kind==='publish'||b.kind==='ci'?'':`<span class="sub">${md(String(T(b.title,b.title_vi||b.title)).replace(/^v[\d.]+\w*:\s*/,'').replace(new RegExp('^'+String(b.code).replace(/[.*+?^${}()|[\]\\]/g,'\\$&')+'\\s+—\\s+'),''))}</span>`;
       return `<tr class="${b.gating===false?'known':''}"><td>${st(b)}</td>`+
         `<td class="wide"><b class="obsraw">${esc(b.code)}</b>${b.events.filter(Boolean).length?` <span class="dk-mute">· run: ${raw(b.events.filter(Boolean).join(' + '))}</span>`:''}`+
-        `${b.kind==='publish'?'':`<span class="sub">${md(T(b.title,b.title_vi||b.title))}</span>`}${b.detail&&!noErr(b)?`<span class="sub code obsraw">${esc(b.detail)}</span>`:''}${noErr(b)?errLine(b):''}${b.fact&&b.kind!=='ci'?`<span class="sub obsraw">${esc(b.fact)}</span>`:''}${lkg}`+
+        `${what}${b.detail&&!noErr(b)?`<span class="sub code obsraw">${esc(b.detail)}</span>`:''}${noErr(b)?errLine(b):''}${b.fact&&b.kind!=='ci'?`<span class="sub obsraw">${esc(b.fact)}</span>`:''}${lkg}`+
         `${b.fix_ref&&b.kind==='carryover'?`<span class="sub">${T('Fix','Cách sửa')}: ${md(b.fix_ref)}</span>`:''}</td>`+
         `<td>${who}${b.cmds.map(([c,t])=>'<br>'+copy(c,b.cmds.length>1?t:'')).join('')}</td>`+
         `<td class="ev">${b.evidence?`<a class="rd-ev" href="${esc(b.evidence)}" target="_blank" rel="noopener">${b.kind==='publish'?'Job':T('Evidence','Bằng chứng')} ↗</a>`:''}</td></tr>`;};
@@ -171,6 +178,7 @@ JS = r"""
       (rows?`<div class="dk-scroll"><table class="rd-table rd-list dk-bt"><thead><tr><th>${T('Status','Trạng thái')}</th><th>${T('Blocker','Blocker')}</th><th>${T('Owner','Phụ trách')}</th><th class="ev"><span class="ux-sr">${T('Evidence','Bằng chứng')}</span></th></tr></thead><tbody>${rows}</tbody></table></div>`:'')+
       (known.length?`<button type="button" class="rd-btn sm ghost dk-known" aria-expanded="${showKnown}" style="margin-top:8px">${showKnown?T('Hide known issues','Ẩn vấn đề đã biết'):T(`Show known issues (${known.length})`,`Hiện vấn đề đã biết (${known.length})`)}</button>`:'');
   }
+  window.RDBlocks=()=>{const k=showKnown;showKnown=true;try{return blocks().replace(/<button type="button" class="rd-btn sm ghost dk-known"[\s\S]*?<\/button>/,'');}finally{showKnown=k;}};   // WP-B: the print view (#decision) shows this same table, known issues included
   document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('.dk-known');if(!b)return;showKnown=!showKnown;const B=document.getElementById('dkBlockB');if(B){B.innerHTML=blocks();const nb=B.querySelector('.dk-known');if(nb)nb.focus();}});
   function gates(){
     // A-M1: one row per dev gate pipeline from the shared gate (release_gate.py): green / red on fresh builds, 'no recent build' when the
@@ -185,14 +193,15 @@ JS = r"""
       const age=r.state==='no_data'?T('no build','chưa có build'):r.state==='unknown'?T(`no recent build · ${ageS(r.age_d)}`,`không có build gần đây · ${ageS(r.age_d)}`):ageS(r.age_d);
       const tl=r.state==='green'?T('passed','đạt'):r.state==='red'?T('failed','lỗi'):r.state==='unknown'?T(`newest finished dev build is older than ${lim} days: no verdict`,`build dev xong mới nhất cũ hơn ${lim} ngày: chưa có kết luận`):T('no finished dev build','chưa có build dev nào xong');
       return `<a class="rd-chip ${k}"${r.url?` href="${esc(r.url)}" target="_blank" rel="noopener"`:''} title="${esc(r.slug+(r.number?' #'+r.number:'')+' · '+tl)}" data-gate="${esc(r.slug)}">${ic}<span class="obsraw">${esc(r.slug)}</span><span class="age">· ${esc(age)}</span>${r.required?`<span class="req">· ${T('required','bắt buộc')}</span>`:''}</a>`;}).join('')+`</div>`;
-    return strip+`<details class="rd-fold"><summary>${T('Last 10 builds per gate','10 build gần nhất của mỗi gate')}</summary><div class="dk-scroll"><table class="dk-t"><tbody>`+GR.map(r=>{const g=byS[r.slug]||{recent:[]},lk=LKG[r.slug]||{};
+    const HH=hist();
+    return strip+`<details class="rd-fold"><summary>${HH?T('Last 10 builds and 30-day pass rate per gate','10 build gần nhất và tỉ lệ đạt 30 ngày của mỗi gate'):T('Last 10 builds per gate','10 build gần nhất của mỗi gate')}</summary><div class="dk-scroll"><table class="dk-t"><tbody>`+GR.map(r=>{const g=byS[r.slug]||{recent:[]},lk=LKG[r.slug]||{};
       const chip=r.state==='green'?'<span class="dk-chip green">passed</span>':r.state==='red'?'<span class="dk-chip red">failed</span>':
         r.state==='unknown'?`<span class="dk-chip amber" title="${esc(T(`Newest finished dev build is older than ${lim} days: no verdict`,`Build dev xong mới nhất cũ hơn ${lim} ngày: chưa có kết luận`))}">${T('no recent build','không có build gần đây')} · ${Math.round(r.age_d)} ${T('d','ngày')}</span>`:
         `<span class="dk-chip amber">${T('no build','chưa có build')}</span>`;
       return `<tr><td><b class="obsraw">${esc(r.slug)}</b>${r.required?` <span class="dk-mute" title="${esc(T('A required status check on dev (branch protection)','Check bắt buộc trên dev (branch protection)'))}">${T('required','bắt buộc')}</span>`:''}</td>`+
         `<td><div class="dk-strip">${(g.recent||[]).map(s=>`<i class="${s==='passed'?'p':s==='failed'?'f':''}" title="${esc(s)}"></i>`).join('')}</div></td>`+
         `<td>${chip} ${r.url?a(r.url,'#'+r.number):''}</td>`+
-        `<td class="dk-mute">${T('last green','xanh cuối')}: ${day(r.last_pass)}${lk.red_builds?' · '+lk.red_builds+' '+T(lk.red_builds===1?'red build after it':'red builds after it','build đỏ sau đó'):''}</td></tr>`;}).join('')+`</tbody></table></div></details>`;
+        `<td class="dk-mute">${T('last green','xanh cuối')}: ${day(r.last_pass)}${lk.red_builds?' · '+lk.red_builds+' '+T(lk.red_builds===1?'red build after it':'red builds after it','build đỏ sau đó'):''}</td></tr>`;}).join('')+`</tbody></table></div>${HH?HH.heat:''}</details>`;
   }
   // ── History
   function spark(v,c){v=v.filter(x=>x!=null);if(v.length<2)return '';const W=160,Hh=34,mx=Math.max(...v),mn=Math.min(...v),r=mx-mn||1;
@@ -215,7 +224,7 @@ JS = r"""
     const cards=K.map(([k,n,def])=>{const s=kv[k]||[],l=s[s.length-1],p=s[s.length-2],d=l&&p?l.value-p.value:null,good=d==null||d===0?null:d<0;
       return `<div class="dk-card"><h3>${esc(n)}</h3><p class="def">${esc(def)}</p><span class="val">${l?Math.round(l.value*10)/10:'–'}</span>`+
         (d!=null?`<span class="dk-d ${good==null?'flat':good?'good':'bad'}">${d>0?'▲':d<0?'▼':'='} ${Math.abs(Math.round(d*10)/10)}</span>`:'')+
-        ` <span class="dk-mute">${l?day(l.day):''} · n=${s.length}</span><div>${spark(s.map(x=>x.value),M)}</div></div>`;}).join('');
+        ` <span class="dk-mute">${l?day(l.day):''} · ${s.length} ${T('snapshots','snapshot')}</span><div>${spark(s.map(x=>x.value),M)}</div></div>`;}).join('');
     const nf=[...H.nightly].reverse().findIndex(n=>n.conclusion==='success');
     const night=H.nightly.map(n=>`<a href="${esc(n.url)}" target="_blank" rel="noopener" aria-label="${esc(n.day)} ${esc(n.conclusion||'')}" title="${esc(n.day)} ${esc(n.conclusion||'')}"><i class="${n.conclusion==='success'?'p':n.conclusion==='failure'?'f':''}" aria-hidden="true"></i></a>`).join('');
     const wk={};H.publish_weekly.forEach(r=>{const w=(wk[r.week]=wk[r.week]||{week:r.week,ok:0,failed:0,cancelled:0});w.ok+=r.ok;w.failed+=r.failed;w.cancelled+=r.cancelled;});
@@ -224,12 +233,12 @@ JS = r"""
       return `<i style="background:${c};opacity:1" title="${esc(d.day)}: ${d.passed}/${d.passed+d.failed}"></i>`;}).join('')}</div></td><td class="dk-mute">${ds.length} ${T('days','ngày')}</td></tr>`).join('');
     const cyc=H.cycle.map(c=>`<tr><td><b class="obsraw">${esc(c.line)}</b></td><td>${day(c.first_rc_at)}</td><td>${day(c.final_at)}</td><td>${c.n_rc}</td><td>${c.n_post}</td><td>${c.rc_to_final_days!=null?c.rc_to_final_days+' '+T('d','ngày'):T('in progress','đang làm')}</td></tr>`).join('');
     const jobs=H.failing_jobs.map(j=>`<tr><td class="obsraw">${esc(j.name)}</td><td>${j.failures}</td><td class="dk-mute">${day(j.last_at)}</td><td>${j.last_error?`<span class="dk-err obsraw" title="${esc(j.last_error)}">${esc(j.last_error.length>160?j.last_error.slice(0,160)+'…':j.last_error)}</span>`:''}</td></tr>`).join('');
-    return `<h3 class="dk-h3">${T('Key numbers per day','Chỉ số chính theo ngày')}</h3><p class="dk-mute">${T('▲▼ = change vs the previous snapshot day; green = better.','▲▼ = thay đổi so với ngày snapshot trước; xanh = tốt hơn.')}</p><div class="dk-grid">${cards}</div>`+
-      `<div class="dk-grid" style="margin-top:12px"><div class="dk-card"><h3>${T('Nightly image build','Build image nightly')}</h3><p class="def">${T('Last 30 runs, oldest → newest.','30 run gần nhất, cũ → mới.')} ${nf===-1?`<b>${T('No success in this window.','Không có lần thành công nào trong khoảng này.')}</b>`:T('Failures since last success','Số lần lỗi từ lần xanh cuối')+': <b>'+nf+'</b>'}</p><div class="dk-strip">${night}</div></div>`+
-      `<div class="dk-card"><h3>${T('publish.yml per week','publish.yml theo tuần')}</h3><p class="def">${T('All events. Green ok · red failed · gray cancelled.','Mọi event. Xanh ok · đỏ lỗi · xám cancelled.')}</p>${bars(Object.values(wk),['ok','failed','cancelled'],[G,R,M],s=>s.week.slice(5))}</div></div>`+
-      `<h3 class="dk-h3">${T('dev gate pass rate per day (30 days)','Tỉ lệ xanh của gate trên dev theo ngày (30 ngày)')}</h3><p class="dk-mute">${T('Green ≥ 90 % · amber ≥ 50 % · red < 50 %.','Xanh ≥ 90 % · vàng ≥ 50 % · đỏ < 50 %.')}</p><div class="dk-scroll"><table class="dk-t"><tbody>${heat}</tbody></table></div>`+
-      `<div class="dk-grid" style="margin-top:12px"><div class="dk-card"><h3>${T('Release cycle','Chu kỳ release')}</h3><p class="def">${T('First RC → final tag, per line.','Từ RC đầu tiên → tag final, theo từng bản.')}</p><div class="dk-scroll"><table class="dk-t"><thead><tr><th>Line</th><th>rc1</th><th>final</th><th>#rc</th><th>#post</th><th>${T('days','ngày')}</th></tr></thead><tbody>${cyc}</tbody></table></div></div>`+
-      `<div class="dk-card"><h3>${T('Jobs that fail most','Job lỗi nhiều nhất')}</h3><p class="def">${T('publish / nightly jobs, with the last error line read.','Job publish / nightly, kèm dòng lỗi cuối cùng đã đọc.')}</p><div class="dk-scroll"><table class="dk-t"><thead><tr><th>Job</th><th>#</th><th>${T('last','gần nhất')}</th><th>${T('error','lỗi')}</th></tr></thead><tbody>${jobs}</tbody></table></div></div></div>`;
+    // WP-B (the History tab is retired): the 30-day pass rate lives in the Triage gate fold, the publish history in Shipped > Publish
+    // health. Open PRs / merged-not-released are the Changes headline; queue wait and failed GPU time belong to CI cost > Usage.
+    return {heat:`<h3 class="dk-h3">${T('Pass rate per day, last 30 days','Tỉ lệ đạt theo ngày, 30 ngày qua')}</h3><p class="dk-mute">${T('Green ≥ 90 % · amber ≥ 50 % · red < 50 %.','Xanh ≥ 90 % · vàng ≥ 50 % · đỏ < 50 %.')}</p><div class="dk-scroll"><table class="dk-t"><tbody>${heat}</tbody></table></div>`,
+      pub:`<div class="dk-grid" style="margin-top:8px"><div class="dk-card"><h3>${T('Nightly image build','Build image nightly')}</h3><p class="def">${T('Last 30 runs, oldest → newest.','30 run gần nhất, cũ → mới.')} ${nf===-1?`<b>${T('No success in this window.','Không có lần thành công nào trong khoảng này.')}</b>`:T('Failures since last success','Số lần lỗi từ lần xanh cuối')+': <b>'+nf+'</b>'}</p><div class="dk-strip">${night}</div></div>`+
+      `<div class="dk-card"><h3>${T('publish.yml per week','publish.yml theo tuần')}</h3><p class="def">${T('All events by ISO week (W36 = week 36 of the year). Green ok · red failed · gray cancelled.','Mọi event theo tuần ISO (W36 = tuần 36 trong năm). Xanh ok · đỏ lỗi · xám bị huỷ.')}</p>${bars(Object.values(wk),['ok','failed','cancelled'],[G,R,M],s=>s.week.slice(5))}</div></div>`+
+      `<div class="dk-card" style="margin-top:12px"><h3>${T('Jobs that fail most','Job lỗi nhiều nhất')}</h3><p class="def">${T('publish / nightly jobs, with the last error line read.','Job publish / nightly, kèm dòng lỗi cuối cùng đã đọc.')}</p><div class="dk-scroll"><table class="dk-t"><thead><tr><th>Job</th><th>#</th><th>${T('last','gần nhất')}</th><th>${T('error','lỗi')}</th></tr></thead><tbody>${jobs}</tbody></table></div></div>`};
   }
   function render(){
     set('dkWhere','0 · '+T('Where we are','Đang ở đâu'),'',where());
@@ -244,7 +253,8 @@ JS = r"""
     meta('dkBlock',T(`${gat} blocking · ${rck} re-check`,`${gat} đang chặn · ${rck} cần kiểm lại`));
     set('dkGates',T('Dev gates','Gate dev'),T('Green on a fresh build before an rc. Click a chip for its build.','Phải xanh trên build mới trước khi cắt rc. Bấm chip để mở build.'),gates());
     if(GD.length)meta('dkGates',T(`${gr} of ${GD.length} red`+(gu?` · ${gu} no recent build`:''),`${gr} / ${GD.length} đỏ`+(gu?` · ${gu} không có build gần đây`:'')));
-    set('dkHist',T('History','Xu hướng'),T('Trends from the ops-app history store (ops.db) and the daily snapshots.','Xu hướng từ kho lịch sử ops-app (ops.db) và snapshot hằng ngày.'),hist());
+    {const rh=document.getElementById('relHealth'),HP=hist();if(rh&&HP){let f=document.getElementById('relHist');if(!f){f=document.createElement('details');f.id='relHist';f.className='rd-fold';f.style.marginTop='14px';rh.append(f);}
+      const was=f.open;f.innerHTML=`<summary>${T('History: nightly image, publish.yml per week, jobs that fail most','Lịch sử: image nightly, publish.yml theo tuần, job lỗi nhiều nhất')}</summary>`+HP.pub;f.open=was;}}
     // order on the Now tab: desk sections first, then the Today inbox (build_today.py)
     const td=document.getElementById('todaySec');if(td){['dkWhere','dkDecide','dkBlock','dkGates'].forEach(id=>{const s=document.getElementById(id);if(s)td.before(s);});}
   }

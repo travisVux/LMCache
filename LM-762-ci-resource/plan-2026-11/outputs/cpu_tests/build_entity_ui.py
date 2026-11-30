@@ -221,7 +221,7 @@ JS = r"""
     if(d&&d.block) out.push(td.chip('block','agent')+' '+why(d.block.short));
     const ta=(d&&d.ta)||n.ta;
     if(ta&&!(d&&d.block)) out.push(`<span class="ent-verb ta" title="Trace Agent">✦ ${esc(ta.cls||'')}</span> <span class="ent-why">${esc(ta.tag||'')}${ta.fix_pr?' · '+T('fix','sửa ở')+' '+ENT.a('pr:'+ta.fix_pr):''}</span>`);
-    return out.length?out.join('<br>'):`<span class="ent-none">${T('no decision rule for this object','không có luật quyết định cho đối tượng này')}</span>`;
+    return out.length?out.join('<br>'):`<span class="ent-none">${T('no decision rule for this object','không có quy tắc quyết định cho đối tượng này')}</span>`;
   }
   function neighbours(k){
     const up={},down={},me=LEVEL[N[k].kind];
@@ -365,9 +365,9 @@ JS = r"""
     const tbl=(h1,rows)=>`<table><thead><tr><th>${h1}</th><th class="r">${T('Count','Số lượng')}</th></tr></thead><tbody>${rows.map(([a,b])=>`<tr><td>${a}</td><td class="r">${num(b)}</td></tr>`).join('')}</tbody></table>`;
     const tot=o=>Object.values(o).reduce((a,b)=>a+b,0);
     box.innerHTML=`<h3>${T('Links','Liên kết')}</h3><p>${T('Entity index of the page','Chỉ mục thực thể của trang')}: ${num(tot(H.nodes))} ${T('nodes','node')}, ${num(tot(H.edges))} ${T('links','liên kết')}. ${T('Built','Dựng lúc')} ${esc(D.made)} UTC. ${T('Oldest input','Input cũ nhất')}: <code>${esc(H.oldest_input.path)}</code> (${esc(H.oldest_input.made)} UTC).</p>`+
-      `<div class="cols"><div>${tbl(T('Nodes per kind','Node theo loại'),Object.entries(H.nodes).sort((a,b)=>LEVEL[a[0]]-LEVEL[b[0]]).map(([k,v])=>[T(...KINDS[k]),v]))}</div>`+
+      `<details class="rd-fold"><summary>${T('Nodes, links and missing links (tables)','Node, liên kết và liên kết còn thiếu (bảng)')}</summary><div class="cols"><div>${tbl(T('Nodes per kind','Node theo loại'),Object.entries(H.nodes).sort((a,b)=>LEVEL[a[0]]-LEVEL[b[0]]).map(([k,v])=>[T(...KINDS[k]),v]))}</div>`+
       `<div>${tbl(T('Links per relation','Liên kết theo quan hệ'),Object.entries(H.edges).map(([k,v])=>[`${T(...KIND[D.rels[k].frm])} → ${T(...KIND[D.rels[k].to])} <span class="ent-none">${esc(k)}</span>`,v]))}</div>`+
-      `<div>${tbl(T('Missing links','Liên kết còn thiếu'),Object.entries(H.missing).sort((a,b)=>b[1]-a[1]).map(([k,v])=>[MISS[k]?T(...MISS[k]):esc(k),v]))}</div></div>`;
+      `<div>${tbl(T('Missing links','Liên kết còn thiếu'),Object.entries(H.missing).sort((a,b)=>b[1]-a[1]).map(([k,v])=>[MISS[k]?T(...MISS[k]):esc(k),v]))}</div></div></details>`;   // WP-C (content plan 4.11): tables folded
   }
 
   // ---------------------------------------------------------------- start

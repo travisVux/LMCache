@@ -23,19 +23,19 @@ VERBS = {
     "fix": ("FIX", "SỬA", "act"),
     "rebase": ("REBASE FIRST", "REBASE TRƯỚC", "do"),
     "merge": ("MERGE", "MERGE", "ok"),
-    "full": ("ADD 'full'", "GẮN 'full'", "do"),
+    "full": ("ADD 'full' LABEL", "GẮN NHÃN 'full'", "do"),
     "quarantine": ("QUARANTINE?", "CÁCH LY?", "do"),
     "keep": ("KEEP CI", "GIỮ CI", "info"),
     "review": ("REVIEW", "REVIEW", "info"),
     "red": ("WAIT FIX", "CHỜ SỬA", "info"),
-    "dco": ("FIX DCO", "SỬA DCO", "info"),
+    "dco": ("FIX DCO SIGN-OFF", "SỬA CHỮ KÝ DCO", "info"),
     "author": ("WAIT AUTHOR", "CHỜ TÁC GIẢ", "info"),
     "watch": ("WATCH", "THEO DÕI", "info"),
     "in": ("IN", "VÀO", "ok"),
     "out": ("OUT", "RA", "act"),
     "needs_test": ("NEEDS TEST", "CẦN TEST", "do"),
     "shipped": ("Shipped", "Đã phát hành", "ok"),
-    "shipped_fail": ("Shipped · gaps", "Đã phát hành · thiếu", "do"),
+    "shipped_fail": ("Shipped · artifacts missing", "Đã phát hành · thiếu artifact", "do"),
     "blocked": ("BLOCKED", "BỊ CHẶN", "act"),
     "no_data": ("NO PUBLISH DATA", "CHƯA CÓ DỮ LIỆU PUBLISH", "info"),
     "publishing": ("PUBLISHING", "ĐANG PUBLISH", "info"),
@@ -62,7 +62,7 @@ RULE = {
     "author": ["A reviewer requested changes: the author acts next.",
                "Reviewer đã yêu cầu sửa: tác giả làm tiếp."],
     "review": ["No rule above applies: the PR waits for a review.",
-               "Không luật nào ở trên khớp: PR chờ review."],
+               "Không quy tắc nào ở trên khớp: PR chờ review."],
     "triage": ["The newest finished dev build of a pipeline failed and the build before it (another commit) passed.",
                "Build dev xong gần nhất của một pipeline bị lỗi, còn build trước đó của commit khác thì đạt."],
     "watch": ["The pipeline was already red before its newest dev build: known issue, no new cause.",
@@ -119,8 +119,8 @@ def keep_ci(gates, level):
 def pr_running(gates, level, clash=()):
     """Decision for an open PR whose CI is running: cancel_ci, else keep_ci."""
     if gates.get("dco") == "fail":
-        return _d("cancel", ["DCO failed: the PR must be pushed again anyway.", "DCO fail: đằng nào PR cũng phải push lại."],
-                  ["DCO failed; PR must be pushed again", "DCO lỗi; PR phải push lại"])
+        return _d("cancel", ["The DCO sign-off check failed: the PR must be pushed again anyway.", "Check chữ ký DCO lỗi: đằng nào PR cũng phải push lại."],
+                  ["DCO sign-off failed; PR must be pushed again", "Chữ ký DCO lỗi; PR phải push lại"])
     if cancel_ci(gates, level):
         m, L = _clash_m(clash), level.upper()
         return _d("cancel", ["Tests code that the merge changed. Rebase, then one run.", "Đang test code đã bị merge thay đổi. Rebase rồi chạy một lần."],
@@ -165,8 +165,8 @@ def pr_waiting(gates, level, review, clash=()):
     dco_fail → rebase_first → wait_fix → merge → add_full → wait_author → review."""
     near = level in ("p2", "p3")
     if dco_fail(gates):
-        return _d("dco", ["Sign-off missing. Ask the author to fix DCO before review.", "Thiếu sign-off. Nhờ tác giả sửa DCO trước khi review."],
-                  ["Sign-off missing; author fixes DCO", "Thiếu sign-off; tác giả sửa DCO"])
+        return _d("dco", ["DCO sign-off missing. Ask the author to sign off the commits before review.", "Thiếu chữ ký DCO. Nhờ tác giả ký (sign-off) các commit trước khi review."],
+                  ["DCO sign-off missing; author signs off", "Thiếu chữ ký DCO; tác giả ký lại"])
     if rebase_first(level):
         m, L = _clash_m(clash), level.upper()
         return _d("rebase", ["A merge changed the same code. Rebase before review / 'full'.", "Một merge đã đổi cùng đoạn code. Rebase trước khi review / gắn 'full'."],
@@ -324,7 +324,7 @@ def scope_item(prs, missing):
     if any(mp_required(p) for p in prs):
         return _d("in", ["Merged; MP green on the PR.", "Đã merge; MP xanh trên PR."], ["Merged; MP green on the PR", "Đã merge; MP xanh trên PR"])
     return _d("in", ["Merged; the change class does not need the MP suite.", "Đã merge; nhóm thay đổi không cần bộ MP."],
-              ["Merged; MP suite not needed by rule", "Đã merge; luật không yêu cầu MP"])
+              ["Merged; MP suite not needed by rule", "Đã merge; quy tắc không yêu cầu MP"])
 
 
 # ---------------------------------------------------------------- one release tag

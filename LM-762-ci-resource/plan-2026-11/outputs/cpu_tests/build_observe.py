@@ -28,7 +28,7 @@ SNAP = os.path.join(os.path.dirname(os.path.abspath(__file__)), "observe_snapsho
 # 50 PRs per page: mergeStateStatus is costly, so a 2nd query asks it only for approved PRs (MSTATE_QUERY).
 PR_QUERY = (
     'query($after:String){repository(owner:"LMCache",name:"LMCache"){pullRequests(states:OPEN,first:50,after:$after,'
-    'orderBy:{field:UPDATED_AT,direction:DESC}){totalCount pageInfo{endCursor hasNextPage} nodes{number title url isDraft createdAt updatedAt '
+    'orderBy:{field:CREATED_AT,direction:DESC}){totalCount pageInfo{endCursor hasNextPage} nodes{number title url isDraft createdAt updatedAt '
     'reviewDecision mergeable baseRefName author{login} assignees(first:3){nodes{login}} labels(first:8){nodes{name color}} '
     'milestone{title} autoMergeRequest{enabledAt} commits(last:1){nodes{commit{oid statusCheckRollup{state '
     'contexts(first:80){nodes{__typename ... on CheckRun{name status conclusion detailsUrl} '
@@ -74,7 +74,8 @@ CONFIG = dict(
     th=dict(nightly_stale_h=36, snap_stale_min=60, open_refresh_min=10, wait_warn_min=30, waiting_jobs_warn=10, gha_queued_warn=40),
     pr_query=PR_QUERY,
     mstate_query=MSTATE_QUERY,
-    pr_pages=2,
+    pr_pages=12,          # safety cap (600 PRs); the real limit is pr_window_days
+    pr_window_days=30,    # every open PR opened in the last 30 days (newest first), not a sample of the most recently updated
     local_only=True,  # data comes only from local runs: no Refresh, auto refresh, tokens or live API calls in the page
     collect_cmd="python -I -X utf8 LM-762-ci-resource/plan-2026-11/outputs/cpu_tests/observe_collect.py",
     cover_fields=COVER_FIELDS,
@@ -84,15 +85,15 @@ CONFIG = dict(
 HTML = r"""
 <!-- OBS:HTML:START -->
 <div class="obs-bar" id="obsBar" aria-live="polite"></div>
-<section class="card" data-view="obs" data-tab="release">
-  <div class="head"><h2>Release train</h2>
-  <p class="sub">Tags, publish.yml jobs, nightly builds.</p></div>
+<section class="card" data-view="obs" data-tab="release" id="relHealth">
+  <div class="head"><h2>Publish health</h2>
+  <p class="sub">Release train, publish.yml runs, nightly builds, history.</p></div>
   <div id="obsTrain"></div>
   <div id="obsPub" style="margin-top:14px"></div>
   <div id="obsNightly" style="margin-top:14px"></div>
 </section>
 <section class="card" data-view="obs" data-tab="trace">
-  <div class="head"><h2>2A · Release trace</h2>
+  <div class="head"><h2>Release trace</h2>
   <p class="sub">Release → PR → failed check → fix (v0.5.7+).</p></div>
   <div id="obsTracer"></div>
 </section>
@@ -101,6 +102,9 @@ HTML = r"""
 
 CSS = r"""
 /* OBS:CSS:START */
+html:not(.rd-trace-open) section[data-view="obs"][data-tab="trace"]:not(#trFold){display:none!important}
+.tr-foldh{margin:0;font:inherit}.tr-foldb{all:unset;box-sizing:border-box;cursor:pointer;font-weight:600;color:var(--text-1)}.tr-foldb:hover{color:var(--accent-text)}.tr-foldb:focus-visible{outline:2px solid var(--focus);outline-offset:2px}
+.tr-foldn{margin:6px 0 0;color:var(--text-2);font-size:var(--fs-body-sm);max-width:90ch}
 .obs-bar{display:none;flex-wrap:wrap;gap:10px;align-items:center;margin:14px 0 2px;padding:10px 14px;border:1px solid var(--border);border-radius:12px;background:var(--surface-1);font-size:12.5px}
 body[data-v="obs"] .obs-bar,body[data-all="1"] .obs-bar{display:flex}
 .obs-bar .st{display:flex;align-items:center;gap:8px;font-weight:650}
@@ -247,7 +251,7 @@ a.dot{cursor:pointer}a.dot:hover{outline:2px solid var(--text-muted);outline-off
 .rp-foldable[open] summary{margin-bottom:16px;padding-bottom:10px;border-bottom:1px solid var(--border)}
 
 /* Unified 5-Stage Interactive Flowchart: Release -> PR -> Critical Stage -> Test Case -> Error Log (+ Component Inspector) */
-.tr-wrap{border:1px solid var(--border);border-radius:var(--r-box);padding:16px 20px;background:var(--surface-1);display:flex;flex-direction:column;gap:12px}
+.tr-wrap{display:flex;flex-direction:column;gap:12px}   /* one panel level: the section card is the only box */
 .tr-hd{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:10px;padding-bottom:10px;border-bottom:1px solid var(--grid)}
 .tr-hd h3{margin:0;font:var(--fw-semibold) var(--fs-heading)/var(--lh-heading) var(--font);display:flex;align-items:center;gap:8px}
 .tr-hd p{margin:2px 0 0;font-size:var(--fs-body-sm);color:var(--text-3)}
@@ -256,20 +260,20 @@ a.dot{cursor:pointer}a.dot:hover{outline:2px solid var(--text-muted);outline-off
 .tr-btn:hover{background:var(--surface-2)}
 .tr-btn.pri{background:var(--surface-1);border-color:var(--border-strong);color:var(--text-1)}
 .tr-btn.sm{height:28px;padding:0 10px;font-size:var(--fs-label)}
-.tr-flow-box{border:1px solid var(--border);border-radius:var(--r-box);background:var(--surface-1);padding:8px 10px;overflow-x:auto}
+.tr-flow-box{overflow-x:auto}
 .tr-flow-svg{width:100%;min-width:980px;height:auto;display:block}
 .tr-flow-svg .tr-col{cursor:pointer}
-.tr-flow-svg .tr-col rect{fill:none;stroke:var(--grid);stroke-dasharray:4 4;transition:stroke .2s,fill .2s}
-.tr-flow-svg .tr-col:hover rect{stroke:var(--text-muted)}
-.tr-flow-svg .tr-col.focus rect{stroke:var(--border-strong);stroke-dasharray:none;stroke-width:1;fill:var(--surface-2)}
+.tr-flow-svg .tr-col rect{fill:none;stroke:none;transition:fill .2s}
+.tr-flow-svg .tr-col:hover rect{fill:var(--surface-2)}
+.tr-flow-svg .tr-col.focus rect{fill:var(--surface-2)}
 .tr-flow-svg .tr-col-lbl{font:var(--fw-semibold) var(--fs-label) var(--font);fill:var(--text-3)}
 .tr-flow-svg .tr-col.focus .tr-col-lbl{fill:var(--text-1)}
 .tr-flow-svg .tr-pipe-bg{display:none}
-.tr-flow-svg .tr-stream{fill:none;stroke:var(--border-strong);stroke-width:1.5;stroke-linecap:round}
-.tr-flow-svg .tr-stream.crit{stroke:var(--bad);stroke-width:1.5}
-.tr-flow-svg .tr-stream.dim{stroke:var(--border);stroke-width:1}
-.tr-flow-svg .tr-particle{fill:var(--text-3)}
-.tr-flow-svg .tr-particle.crit{fill:var(--bad)}
+.tr-flow-svg .tr-stream{fill:none;stroke:var(--accent);stroke-width:1.5;stroke-linecap:round}   /* accent = the selected path only; state lives in the node chips */
+.tr-flow-svg .tr-stream.crit{stroke:var(--accent);stroke-width:1.5}
+.tr-flow-svg .tr-stream.dim{stroke:var(--border-strong);stroke-width:1}
+.tr-flow-svg .tr-particle{fill:var(--accent)}
+.tr-flow-svg .tr-particle.crit{fill:var(--accent)}
 .tr-flow-svg .tr-fnode{cursor:pointer;outline:none}
 .tr-flow-svg .tr-fnode rect.bx{fill:var(--surface-1);stroke:var(--border-strong);stroke-width:1;transition:stroke .2s,fill .2s}
 .tr-flow-svg .tr-fnode:hover rect.bx,.tr-flow-svg .tr-fnode:focus-visible rect.bx{stroke:var(--text-muted)}
@@ -312,7 +316,7 @@ a.dot{cursor:pointer}a.dot:hover{outline:2px solid var(--text-muted);outline-off
 .tr-pill[aria-pressed="true"]{border-color:var(--accent);background:var(--accent-subtle);color:var(--text-1);font-weight:var(--fw-semibold)}
 .tr-pill[aria-pressed="true"] .n{background:var(--accent);color:var(--on-accent)}
 .tr-pill.bad .v{color:var(--critical)}
-.tr-insp{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);gap:16px;border:1px solid var(--border);border-radius:var(--r-box);padding:16px;background:var(--surface-1)}
+.tr-insp{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);gap:16px 24px;border-top:1px solid var(--divider);padding-top:16px}
 .tr-insp.full{grid-template-columns:minmax(0,1fr)}
 @keyframes trFade{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}
 .tr-ip{display:flex;flex-direction:column;gap:8px;min-width:0}
@@ -325,8 +329,15 @@ a.dot{cursor:pointer}a.dot:hover{outline:2px solid var(--text-muted);outline-off
 .tr-kv dd{margin:0;color:var(--text-primary);min-width:0;overflow-wrap:anywhere}
 .tr-links{display:flex;flex-wrap:wrap;gap:6px}
 .tr-chips{display:flex;flex-wrap:wrap;gap:5px;max-height:132px;overflow-y:auto}
-@media (max-width:640px){.tr-pill,.tr-chip{white-space:normal;max-width:100%;box-sizing:border-box;overflow-wrap:anywhere}.tr-pills,.tr-chips{min-width:0;max-width:100%}section[data-tab="trace"] .mono{overflow-wrap:anywhere}section[data-tab="trace"] svg{max-width:100%}}
-.tr-chip{all:unset;cursor:pointer;font:var(--fw-medium) var(--fs-label) var(--mono);padding:2px 8px;border-radius:6px;border:1px solid var(--border);background:var(--surface-1);color:var(--text-primary)}
+/* phone: the graph would be a thumbnail, so the five numbered steps become a vertical list (same buttons, same inspector) */
+@media (max-width:599px){#obsTracer .tr-flow-box,#obsTracer .tr-hint{display:none}
+  .tr-pills{flex-direction:column;flex-wrap:nowrap;gap:0;border-top:1px solid var(--divider)}
+  .tr-pills .tr-pill{display:grid;grid-template-columns:18px max-content minmax(0,1fr);align-items:start;gap:10px;padding:10px 4px;border:0;border-bottom:1px solid var(--divider);border-radius:0;background:transparent;font-size:var(--fs-body-sm)}
+  .tr-pills .tr-pill .v{text-align:right;overflow-wrap:anywhere;font-size:var(--fs-body-sm)}
+  .tr-pills .tr-pill[aria-pressed="true"]{background:var(--surface-2)}
+  .tr-hd .tr-ctrl{width:100%}#obsTracer .tr-agent-sum{display:block;border:0;padding:0;background:none}}
+@media (max-width:640px){#obsTracer .tr-chip{white-space:normal;max-width:100%;box-sizing:border-box;overflow-wrap:anywhere}.tr-pills,.tr-chips{min-width:0;max-width:100%}section[data-tab="trace"] .mono{overflow-wrap:anywhere}section[data-tab="trace"] svg{max-width:100%}}
+.tr-chip{all:unset;cursor:pointer;font:var(--fw-medium) var(--fs-label) var(--font);font-variant-numeric:tabular-nums;padding:2px 8px;border-radius:6px;border:1px solid var(--border);background:var(--surface-1);color:var(--text-primary)}
 .tr-chip:hover{border-color:var(--text-muted)}
 .tr-chip.sel{border-color:var(--accent);background:var(--accent-subtle)}
 .tr-chip.crit{color:var(--critical)}
@@ -340,7 +351,8 @@ a.dot{cursor:pointer}a.dot:hover{outline:2px solid var(--text-muted);outline-off
 .tr-files{border-top:1px solid var(--divider);padding-top:6px;font-size:var(--fs-label);display:flex;flex-direction:column;gap:3px}
 .tr-file{font:var(--fs-label) var(--mono);color:var(--text-secondary);background:var(--surface-2);padding:2px 6px;border-radius:4px;word-break:break-all}
 .tr-file.lnk{cursor:pointer}.tr-file.lnk:hover{color:var(--text-primary)}
-.tr-term{background:var(--surface-2);color:var(--text-1);border:1px solid var(--border);border-radius:var(--r-box);padding:8px 10px;font:var(--fs-label)/1.5 var(--mono);display:flex;flex-direction:column;gap:6px;overflow-x:auto}
+.tr-file .gch,.tr-file .tr-sub,.tr-term-hd span,.tr-term-note{font-family:var(--font)}   /* mono only for ids, paths and log lines */
+.tr-term{background:var(--surface-2);color:var(--text-1);border-radius:var(--r-box);padding:8px 10px;font:var(--fs-label)/1.5 var(--mono);display:flex;flex-direction:column;gap:6px;overflow-x:auto}
 .tr-term-hd{display:flex;justify-content:space-between;align-items:center;gap:6px;padding-bottom:6px;border-bottom:1px solid var(--divider);color:var(--text-3);font-size:var(--fs-label)}
 .tr-term-hd b{color:var(--text-1)}.tr-term-note{color:var(--text-2);font:var(--fw-medium) var(--fs-label)/1.5 var(--font)}
 .tr-term-dots{display:none}
@@ -350,15 +362,12 @@ a.dot{cursor:pointer}a.dot:hover{outline:2px solid var(--text-muted);outline-off
 .tr-log-ln{white-space:pre-wrap;word-break:break-word;padding:1px 4px;border-radius:3px}
 .tr-log-ln.err{color:var(--bad);background:var(--bad-bg);font-weight:600}
 .tr-log-ln.warn{color:var(--warn);background:var(--warn-bg)}
-.tr-diag{border:1px solid var(--border);border-radius:var(--r-box);padding:8px 10px;background:var(--surface-1);font-size:var(--fs-label);display:flex;flex-direction:column;gap:5px}
+.tr-diag{border-top:1px solid var(--divider);padding:8px 0 0;font-size:var(--fs-body-sm);display:flex;flex-direction:column;gap:5px}
 .tr-diag b{color:var(--text-primary)}
 .tr-repro{font:var(--fs-label) var(--mono);background:var(--surface-2);padding:3px 6px;border-radius:5px;color:var(--text-primary);display:flex;justify-content:space-between;align-items:center;gap:6px}
 @media (max-width:1100px){.tr-insp{grid-template-columns:minmax(0,1fr)}}
 .tr-sub{font-size:var(--fs-label);color:var(--text-secondary);line-height:1.3}
-.tr-agent{border:1px solid var(--border);border-radius:var(--r-box);padding:8px 10px;background:var(--surface-1);font-size:var(--fs-label);display:flex;flex-direction:column;gap:6px}
-.tr-agent.pending{border-style:dashed;border-color:color-mix(in oklab,var(--warning) 60%,var(--border));background:var(--surface-1)}
-.tr-agent.err{border-color:color-mix(in oklab,var(--critical) 55%,var(--border))}
-.tr-agent.ok{border-color:color-mix(in oklab,var(--good) 55%,var(--border));background:var(--surface-1)}
+.tr-agent{border-top:1px solid var(--divider);padding:8px 0 0;font-size:var(--fs-body-sm);display:flex;flex-direction:column;gap:6px}
 .tr-agent-hd{display:flex;flex-wrap:wrap;align-items:center;gap:6px}
 .tr-agent-hd .m{color:var(--text-muted);font-size:var(--fs-label)}
 .tr-agent .fx{color:var(--good)}
@@ -366,9 +375,8 @@ a.dot{cursor:pointer}a.dot:hover{outline:2px solid var(--text-muted);outline-off
 .tr-agent details summary{cursor:pointer;color:var(--text-secondary);font-weight:600}
 .tr-agent details pre{max-height:340px;overflow:auto;white-space:pre-wrap;word-break:break-word;font:var(--fs-label)/1.5 var(--mono);background:var(--surface-2);color:var(--text-primary);padding:8px;border-radius:6px;margin:6px 0 0}
 .tr-agent-sum{font-size:var(--fs-label);color:var(--text-secondary);display:inline-flex;align-items:center;gap:5px;padding:3px 9px;border:1px solid var(--border);border-radius:999px;background:var(--surface-0)}
-.tr-pr{border:1px solid var(--border);border-radius:var(--r-box);padding:9px 11px;background:var(--surface-1)}
+.tr-pr{border-top:1px solid var(--divider);padding:8px 0 0}
 @media (prefers-reduced-motion:reduce){#obsTracer .tr-particle{display:none}#obsTracer .tr-stream,#obsTracer .tr-flow-box,#obsTracer .tr-flow-box *{animation:none!important;transition:none!important}}
-.tr-pr.suspect{border-color:var(--bad-border)}
 @media (max-width:980px){.obs-2col{grid-template-columns:1fr}.obs-train .row{grid-template-columns:1fr}}
 @keyframes obsPulse{50%{opacity:.35}}
 @media (prefers-reduced-motion:reduce){.gch.s-run::before,.dot.s-run,.obs-bar .lamp.busy,.tr-flow-svg .tr-stream,.tr-flow-box.animating .tr-fnode.on rect.bx,.tr-flow-box.replay .tr-col rect,.tr-insp{animation:none}.tr-flow-svg .tr-particle{display:none}}
@@ -432,8 +440,10 @@ JS = r"""
       gha_queued:()=>gh(`repos/${R}/actions/runs?status=queued&per_page=1`).then(x=>x.total_count),
       gha_running:()=>gh(`repos/${R}/actions/runs?status=in_progress&per_page=1`).then(x=>x.total_count),
     };
-    if(tok.gh)P.prs_gql=async()=>{let after=null,out=null;for(let i=0;i<CFG.pr_pages;i++){const p=(await gql(CFG.pr_query,{after})).repository.pullRequests;
-        if(!out)out={totalCount:p.totalCount,nodes:[]};out.nodes.push(...p.nodes);if(!p.pageInfo.hasNextPage)break;after=p.pageInfo.endCursor;}
+    if(tok.gh)P.prs_gql=async()=>{let after=null,out=null;const since=new Date(Date.now()-CFG.pr_window_days*864e5).toISOString();
+      for(let i=0;i<CFG.pr_pages;i++){const p=(await gql(CFG.pr_query,{after})).repository.pullRequests;
+        if(!out)out={totalCount:p.totalCount,nodes:[],window_days:CFG.pr_window_days,since};out.nodes.push(...p.nodes.filter(n=>n.createdAt>=since));
+        if(!p.pageInfo.hasNextPage||!p.nodes.length||p.nodes[p.nodes.length-1].createdAt<since)break;after=p.pageInfo.endCursor;}
       const ap=out.nodes.filter(n=>n.reviewDecision==='APPROVED'&&!n.isDraft).map(n=>n.number);
       if(ap.length){const d=await gql(CFG.mstate_query.replace('__PRS__',ap.map(n=>`p${n}:pullRequest(number:${n}){number mergeStateStatus}`).join(' ')));
         const ms={};Object.values(d.repository).forEach(x=>{if(x)ms[x.number]=x.mergeStateStatus;});out.nodes.forEach(n=>{if(ms[n.number])n.mergeStateStatus=ms[n.number];});}
@@ -605,7 +615,7 @@ JS = r"""
       const row=el('div',{class:'row'},el('div',{class:'ver'},'v'+v.ver,el('small',{},sub)),el('div',{},ch));
       if(v.plat.length){const pl=[...new Set(v.plat.map(t=>t.plat))].sort();row.lastChild.append(el('div',{class:'plat'},T(`+${v.plat.length} platform tags: `,`+${v.plat.length} tag nền tảng: `)+pl.join(', ')));}box.append(row);});
     if(!M.versions.length)box.append(el('div',{class:'obs-empty'},T('No release data.','Không có dữ liệu release.')));w.append(box);
-    w.append(el('div',{class:'obs-note',style:'margin-top:8px'},T(`✓ / ✗ = publish.yml result, fetched for the newest ${CFG.tag_runs} main tags. Click any v0.5.7 tag above to trace its PRs, critical stage, test cases and error logs in the Release trace tab.`,`✓ / ✗ = kết quả publish.yml, lấy cho ${CFG.tag_runs} tag chính mới nhất. Bấm vào bất kỳ tag v0.5.7 nào ở trên để truy vết sang PR, giai đoạn lỗi, test case và log lỗi trong tab Truy vết release.`)));}
+    w.append(el('div',{class:'obs-note',style:'margin-top:8px'},T(`✓ / ✗ = publish.yml result, fetched for the newest ${CFG.tag_runs} main tags. Click a v0.5.7 tag to open it in the trace archive below.`,`✓ / ✗ = kết quả publish.yml, lấy cho ${CFG.tag_runs} tag chính mới nhất. Bấm một tag v0.5.7 để mở nó trong phần lưu trữ truy vết bên dưới.`)));}
 
   function rPub(){const w=$('#obsPub');if(!w||!M)return;w.replaceChildren();
     if(!M.publishJobs.length)w.append(el('div',{class:'obs-empty'},T('No publish run data.','Không có dữ liệu publish run.')));
@@ -662,6 +672,7 @@ JS = r"""
     const rel=list.find(x=>x.tag===tag)||list[0];if(!rel)return;
     const pr=(prNum&&rel.prs.find(p=>p.num===prNum))||rel.prs[0];
     const gt=(gateId&&rel.gates.find(g=>g.id===gateId))||(pr&&rel.gates.find(g=>g.log_id===pr.log_id))||rel.gates[0];
+    traceOpen(true);
     if(window.vizNav)vizNav.show('obs','trace',false);
     trSet({tag:rel.tag,pr:pr?pr.num:0,gate:gt?gt.id:'',focus:gateId?4:prNum?2:1,step:-1});
     setTimeout(()=>{const w=$('#obsTracer');if(w)w.scrollIntoView({behavior:'smooth',block:'start'});},80);
@@ -803,14 +814,21 @@ JS = r"""
       const g=sv('g',{class:'tr-fnode obsraw'+(o.on?' on':'')+(o.cls?' '+o.cls:'')+(o.focus?' focus':''),'data-stage':String(stage),tabindex:'0',role:'button','aria-label':`${stage}: ${o.l1}`});
       g.append(sv('rect',{x:x-3,y:y-3,width:nw+6,height:nh+6,rx:10,class:'ring'}));
       g.append(sv('rect',{x,y,width:nw,height:nh,rx:8,class:'bx'}));
-      const bw0=o.badge?Math.max(30,o.badge.length*6.6+14)+6:0,maxC=Math.max(6,Math.floor((nw-15-bw0)/7));
-      const t1=sv('text',{x:x+9,y:y+18,class:'t1'});t1.textContent=o.l1.length>maxC?o.l1.slice(0,maxC-1)+'…':o.l1;g.append(t1);
-      if(o.l2){const t2=sv('text',{x:x+9,y:y+34,class:'t2'}),m2=Math.max(10,Math.floor((nw-18)/6.4));t2.textContent=o.l2.length>m2?o.l2.slice(0,m2-1)+'…':o.l2;g.append(t2);}
+      const bw0=o.badge?Math.max(30,o.badge.length*6.6+14)+6:0,maxC=Math.max(6,Math.floor((nw-15-bw0)/6.9)),fullC=Math.floor((nw-18)/6.9);
+      // a long title is not cut to "3. Adapter…": it wraps to a second line (o.wrap / no subtitle), or the badge moves down to the subtitle line
+      let l1a=o.l1,l1b='',low=false;
+      if(o.l1.length>maxC){
+        if(o.wrap||!o.l2){const cut=o.l1.lastIndexOf(' ',maxC);const k=cut>maxC*0.4?cut:maxC;l1a=o.l1.slice(0,k).trim();l1b=o.l1.slice(k).trim();if(l1b.length>fullC)l1b=l1b.slice(0,fullC-1)+'…';}
+        else if(o.badge){low=true;if(o.l1.length>fullC)l1a=o.l1.slice(0,fullC-1)+'…';}
+        else l1a=o.l1.slice(0,maxC-1)+'…';}
+      const t1=sv('text',{x:x+9,y:y+18,class:'t1'});t1.textContent=l1a;g.append(t1);
+      if(l1b){const t1b=sv('text',{x:x+9,y:y+34,class:'t1'});t1b.textContent=l1b;g.append(t1b);}
+      if(o.l2&&!l1b){const t2=sv('text',{x:x+9,y:y+34,class:'t2'}),m2=Math.max(10,Math.floor((nw-18-(low?bw0:0))/6.4));t2.textContent=o.l2.length>m2?o.l2.slice(0,m2-1)+'…':o.l2;g.append(t2);}
       (o.extra||[]).forEach(([ty,txt,st])=>{const t=sv('text',{x:x+9,y:y+ty,style:st});t.textContent=txt;g.append(t);});
       if(o.badge){
         const BC={'var(--critical)':['--bad-bg','--bad'],'var(--warning)':['--warn-bg','--warn'],'var(--good)':['--ok-bg','--ok']}[o.badgeCol]||['--neutral-bg','--text-2'];
         const lbl=/^[A-Z ]{3,}$/.test(o.badge)?o.badge[0]+o.badge.slice(1).toLowerCase():o.badge;
-        const bw=Math.max(30,lbl.length*6.6+14),bx=x+nw-bw-6,by=y+5;
+        const bw=Math.max(30,lbl.length*6.6+14),bx=x+nw-bw-6,by=low?y+21:y+5;
         g.append(sv('rect',{x:bx,y:by,width:bw,height:18,rx:9,style:`fill:var(${BC[0]});stroke:none`}));
         const bt=sv('text',{x:bx+bw/2,y:by+13,'text-anchor':'middle',class:'bt',style:`fill:var(${BC[1]})`});
         bt.textContent=lbl;g.append(bt);
@@ -842,9 +860,9 @@ JS = r"""
     rel.flow.forEach((step,i)=>{
       const y=fY(i),isCrit=i===rel.crit_idx,isAct=i===prStep;
       addStream(420,selPY,480,y+24,isCrit?'crit':isAct?'act':'dim','1.3s','.35s');
-      if(i>0)pipeLayer.append(sv('path',{d:`M571,${fY(i-1)+48} L571,${y}`,class:'tr-stream'+(isCrit?' crit':''),'data-col':'3'}));
+      if(i>0)pipeLayer.append(sv('path',{d:`M571,${fY(i-1)+48} L571,${y}`,class:'tr-stream dim','data-col':'3'}));
       const picked=FOC===3&&(TR_STEP===i||(TR_STEP<0&&isCrit));
-      addNode(3,480,y,182,48,{on:isCrit||isAct,cls:isCrit?'crit':isAct?'sel':'',focus:picked,l1:step[V()],
+      addNode(3,480,y,182,48,{wrap:true,on:isCrit||isAct,cls:isCrit?'crit':isAct?'sel':'',focus:picked,l1:step[V()],
         l2:isCrit?T('Bottleneck stage','Khâu điểm nghẽn'):(isAct&&selPr&&selPr.files&&selPr.files[0])||'',badge:isCrit?'BOTTLENECK':isAct&&selPr?`#${selPr.num}`:'',badgeCol:isCrit?'var(--critical)':'var(--series-1)'},
         ()=>trSet({focus:3,step:i,anim:false}));
     });
@@ -1040,13 +1058,29 @@ JS = r"""
     if(hadQ){const q=$('#trPrQ');if(q){q.focus();q.setSelectionRange(q.value.length,q.value.length);}}
   }
 
-  function render(){renderBar();rTrain();rTracer();rPub();rNightly();}
+  // WP-B (content plan 1.3, row 28): the trace is an archive (Trace Agent = manual run, old line). It sits in a closed fold at the
+  // bottom of Shipped; #obs/trace, a click on a traced tag, or RDTrace.open() opens it. Nothing in it gates a release.
+  const TRK='rd-trace-open';
+  function traceOpen(on){document.documentElement.classList.toggle(TRK,!!on);const b=document.getElementById('trFoldBtn');
+    if(b){b.setAttribute('aria-expanded',String(!!on));const a_=b.querySelector('.ar');if(a_)a_.textContent=on?'▾':'▸';}}
+  function traceFold(){const first=document.querySelector('section[data-view="obs"][data-tab="trace"]:not(#trFold)');if(!first)return;
+    let s=document.getElementById('trFold');const isNew=!s;
+    if(isNew){s=document.createElement('section');s.id='trFold';s.className='card';s.dataset.view='obs';s.dataset.tab='trace';s.classList.toggle('vhide',first.classList.contains('vhide'));first.before(s);}
+    const ua=trAgent().updated_at,list=(RP&&RP.release_trace)||[],line=(String((list[0]||{}).tag||'').match(/^v\d+\.\d+\.\d+/)||[''])[0],on=document.documentElement.classList.contains(TRK);
+    s.innerHTML=`<h2 class="tr-foldh"><button type="button" id="trFoldBtn" class="tr-foldb" aria-expanded="${on}" aria-controls="obsTracer"><span class="ar" aria-hidden="true">${on?'▾':'▸'}</span> ${T('Trace archive','Lưu trữ truy vết')}${line?' · '+line:''} · ${T('frozen','dừng từ')} ${ua?String(ua).slice(0,10):'?'}</button></h2>`+
+      `<p class="tr-foldn">${T(`The Trace Agent is a manual run and its last run covers ${line||'an older line'}: there is no trace for the current line, and nothing in this archive gates a release. Open decision for the owner: run it for each rc, or retire it.`,`Trace Agent chạy thủ công, lần chạy cuối chỉ phủ ${line||'một dòng cũ'}: dòng hiện tại chưa có truy vết, và không mục nào trong phần lưu trữ này chặn bản phát hành. Việc chờ chủ sản phẩm quyết: chạy cho từng rc, hoặc ngừng dùng.`)}</p>`;
+    s.querySelector('#trFoldBtn').addEventListener('click',()=>traceOpen(!document.documentElement.classList.contains(TRK)));
+    if(isNew){if(/^#?obs\/trace/.test(location.hash))traceOpen(true);
+      addEventListener('hashchange',()=>{if(/^#?obs\/trace/.test(location.hash))traceOpen(true);});
+      addEventListener('viewchange',e=>{const d=e.detail||{};if(d.v==='obs'&&/^trace/.test(String(d.sub||'')))traceOpen(true);});}}
+  window.RDTrace={open:()=>traceOpen(true),close:()=>traceOpen(false)};
+  function render(){renderBar();rTrain();rTracer();traceFold();rPub();rNightly();}
 
   // ---------- wiring ----------
   const inObs=()=>document.body.dataset.v==='obs'||document.body.dataset.all==='1';
   function maybeOpenRefresh(){if(!CFG.local_only&&onOpen&&inObs()&&!busy&&M&&(Date.now()-M.at)/60000>CFG.th.open_refresh_min&&(!lastFetch||(Date.now()-lastFetch)/60000>CFG.th.open_refresh_min))refresh();}
   addEventListener('viewchange',maybeOpenRefresh);
-  addEventListener('langchange',()=>{if(M)render();else rTracer();});
+  addEventListener('langchange',()=>{if(M)render();else{rTracer();traceFold();}});
   document.addEventListener('keydown',e=>{if(e.key.toLowerCase()!=='r'||e.ctrlKey||e.metaKey||e.altKey||!inObs())return;const tg=e.target&&e.target.closest?e.target:document.body;if(tg.closest('input,select,textarea'))return;e.preventDefault();refresh();});
   let tick=0;setInterval(()=>{if(document.hidden)return;tick++;
     if(auto&&!busy&&Date.now()-Math.max(lastFetch,M?M.at:0)>=auto*60000)refresh();

@@ -67,7 +67,7 @@ Promise.all([ready].concat(got)).then(function(res){
 });
 function chip(){
  var DOT={synced:'#1a7f37',partial:'#9a6700',syncing:'#0969da',error:'#cf222e',unknown:'#6e7781'};
- var WORD={synced:['Synced','Đã đồng bộ'],partial:['Synced, with source errors','Đã đồng bộ, có nguồn lỗi'],syncing:['Syncing…','Đang đồng bộ…'],error:['Last sync failed','Lần đồng bộ cuối lỗi'],unknown:['Sync status unknown','Chưa rõ trạng thái']};
+ var WORD={synced:['Synced','Đã đồng bộ'],partial:['Synced · sources have errors','Đã đồng bộ · có nguồn bị lỗi'],syncing:['Syncing…','Đang đồng bộ…'],error:['Last sync failed','Lần đồng bộ cuối lỗi'],unknown:['Sync status unknown','Chưa rõ trạng thái']};
  var last=null;
  function show(s){last=s;var h=D.getElementById('hdrBuilt');if(!h)return;var c=D.getElementById('rdSync');
   if(!c){c=D.createElement('span');c.id='rdSync';c.setAttribute('role','status');c.style.cssText='display:inline-flex;align-items:center;gap:6px;margin-left:10px;font-size:12px;white-space:nowrap';h.appendChild(c);}

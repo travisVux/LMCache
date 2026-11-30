@@ -15,17 +15,17 @@ VI = {
     "Release owner's daily view: verdict, PRs, CI, traces and report. Data comes from local runs only.": 'Việc hằng ngày của người phụ trách release: kết luận, PR, CI, truy vết và báo cáo. Dữ liệu chỉ từ lần chạy local.',
     'Architecture guide, merge and release gates, test tiers and change impact. Terms: MP = multiprocess GPU end-to-end CI · k3 = Buildkite GPU cluster · L0–L2 = test tiers, fast → full.': 'Cẩm nang kiến trúc, gate merge và release, tầng test và tác động thay đổi. Thuật ngữ: MP = CI GPU end-to-end đa tiến trình · k3 = cụm GPU Buildkite · L0–L2 = tầng test, nhanh → đầy đủ.',
     'Unit tests: 540 files in 28 areas, coverage, and CPU vs. GPU runners (commit 05d8eb84). Terms: MP = multiprocess GPU end-to-end CI · k3 = Buildkite GPU cluster · L0–L2 = test tiers, fast → full.': 'Unit test: 540 file trong 28 phân khu, độ phủ, và runner CPU vs. GPU (commit 05d8eb84). Thuật ngữ: MP = CI GPU end-to-end đa tiến trình · k3 = cụm GPU Buildkite · L0–L2 = tầng test, nhanh → đầy đủ.',
-    'Multiprocess (MP) GPU end-to-end CI: workloads, cost (3,099 GPU-h / 30 d) and the plan. Terms: MP = multiprocess GPU end-to-end CI · k3 = Buildkite GPU cluster · L0–L2 = test tiers, fast → full.': 'CI GPU end-to-end đa tiến trình (MP): workload, chi phí (3,099 GPU-giờ / 30 ngày) và kế hoạch. Thuật ngữ: MP = CI GPU end-to-end đa tiến trình · k3 = cụm GPU Buildkite · L0–L2 = tầng test, nhanh → đầy đủ.',
+    'Multiprocess (MP) GPU end-to-end CI: workloads, cost (3,099 GPU-h / 30 d) and the plan. Terms: MP = multiprocess GPU end-to-end CI · k3 = Buildkite GPU cluster · L0–L2 = test tiers, fast → full.': 'CI GPU end-to-end đa tiến trình (MP): workload, chi phí (3,099 giờ GPU / 30 ngày) và kế hoạch. Thuật ngữ: MP = CI GPU end-to-end đa tiến trình · k3 = cụm GPU Buildkite · L0–L2 = tầng test, nhanh → đầy đủ.',
     'Guide & gates': 'Cẩm nang & gate',
     'PR & CI': 'PR & CI',
     # ---- top nav: 2 big tabs (2026-11-09) ----
     'Release Management': 'Quản lý Release',
     'Verdict · PRs · CI · traces · report': 'Kết luận · PR · CI · truy vết · báo cáo',
     # ---- Release Management refactor (2026-11-10): Releases, Release trace, Coming release, Optimal CI, 24h overlap ----
-    'Releases · trace · next release · CI cost · rebase risk': 'Release · truy vết · release tới · chi phí CI · rủi ro rebase',
-    "Release owner's view: releases, release trace, the next release, CI cost and the rebase risk of open PRs after the last 24 h of merges. Data comes from local runs only.": 'Góc nhìn người phụ trách release: các release, truy vết release, release tới, chi phí CI và rủi ro rebase của PR đang mở sau các merge trong 24 giờ qua. Dữ liệu chỉ từ lần chạy local.',
+    'Releases · trace · next release · CI cost · rebase risk': 'Release · truy vết · bản phát hành tiếp theo · chi phí CI · rủi ro rebase',
+    "Release owner's view: releases, release trace, the next release, CI cost and the rebase risk of open PRs after the last 24 h of merges. Data comes from local runs only.": 'Góc nhìn người phụ trách release: các release, truy vết release, bản phát hành tiếp theo, chi phí CI và rủi ro rebase của PR đang mở sau các merge trong 24 giờ qua. Dữ liệu chỉ từ lần chạy local.',
     'Coming release': 'Release sắp tới',
-    'Next release': 'Bản tiếp theo',
+    'Next release': 'Bản phát hành tiếp theo',
     'CI cost': 'Chi phí CI',
     'CI impact': 'Tác động CI',
     'CI cost · CPU': 'Chi phí CI · CPU',
@@ -82,10 +82,10 @@ VI = {
     'Merge flow': 'Luồng merge',
     'Evidence': 'Bằng chứng',
     'Method': 'Phương pháp',
-    'Retry': 'Retry',
+    'Retry': 'Chạy lại',
     'PR CI telemetry & baseline synced from raw GitHub Actions and Buildkite data': 'Đo lường & baseline CI PR đồng bộ từ dữ liệu thô GitHub Actions và Buildkite',
     'Baseline': 'Baseline',
-    'Retry waste': 'Lãng phí do retry',
+    'Retry waste': 'Lãng phí do chạy lại',
     'Reproduce': 'Tái tạo',
     'Track vs baseline': 'Theo dõi so với baseline',
     'P0–P4 · stop CI?': 'P0–P4 · dừng CI?',
@@ -105,7 +105,7 @@ VI = {
     '4 · Open PRs': '4 · PR đang mở',
     'The 100 latest updated open PRs and their merge checks.': '100 PR mở cập nhật gần nhất và check merge của chúng.',
     '5 · Merged, not released': '5 · Đã merge, chưa release',
-    'Ships in the next release.': 'Sẽ có trong bản release tới.',
+    'Ships in the next release.': 'Sẽ có trong bản phát hành tiếp theo.',
     '6 · Fixed on dev': '6 · Đã sửa trên dev',
     'Waiting PRs that a recent merge may already fix. Check before you write a fix.': 'PR đang chờ mà một merge gần đây có thể đã sửa. Xem trước khi viết bản sửa.',
     '7 · dev CI health': '7 · Sức khoẻ CI dev',
@@ -115,9 +115,9 @@ VI = {
     '9 · Release trace': '9 · Truy vết release',
     'Release → PR → failed check → fix (v0.5.7+).': 'Release → PR → check lỗi → fix (từ v0.5.7).',
     '10 · Flaky jobs': '10 · Job flaky',
-    'Fail first, pass on retry. Costs GPU-h and merge time.': 'Lỗi lần đầu, qua khi chạy lại. Tốn GPU-h và thời gian merge.',
+    'Fail first, pass on retry. Costs GPU-h and merge time.': 'Lỗi lần đầu, đạt khi chạy lại. Tốn GPU-h và thời gian merge.',
     '11 · GPU load and waste': '11 · Tải GPU và lãng phí',
-    'Where MP GPU-hours go, and what saves the most.': 'GPU-giờ MP đi đâu, và đổi gì tiết kiệm nhất.',
+    'Where MP GPU hours go, and what saves the most.': 'Giờ GPU MP đi đâu, và đổi gì tiết kiệm nhất.',
     '12 · Bug trace': '12 · Truy vết bug',
     'One bug, from first error to fix.': 'Một bug, từ lỗi đầu tiên tới fix.',
     '13 · Report': '13 · Báo cáo',
@@ -126,7 +126,7 @@ VI = {
     "preemption_correctness: cache plain-vLLM ref rung, run D on 1 GPU (fallback: run ref and D in parallel)": "preemption_correctness: cache rung ref của vLLM thường, chạy D trên 1 GPU (dự phòng: chạy ref và D song song)",
     "Fast-fail: cancel MP build when lint/unit/GHA Test fails on the same commit": "Fast-fail: hủy build MP khi lint/unit/GHA Test lỗi trên cùng commit",
     "Lever totals 188.4 / 136.9 / 187.9 / 801.4 GPU-h and '229 of 235 canceled by build_skipping' come from the cache and were not recomputed": "Tổng các đòn bẩy 188.4 / 136.9 / 187.9 / 801.4 GPU-h và '229/235 build bị hủy bởi build_skipping' lấy từ cache, chưa tính lại",
-    "Job timing measured in only one full PR build (6457); builds 6458 and 6459 were skipped by the 'skip expensive ci' label": "Thời gian job chỉ đo trong một build PR đầy đủ (6457); build 6458 và 6459 bị bỏ qua bởi label 'skip expensive ci'",
+    "Job timing measured in only one full PR build (6457); builds 6458 and 6459 were skipped by the 'skip expensive ci' label": "Thời gian job chỉ đo trong một build PR đầy đủ (6457); build 6458 và 6459 bị bỏ qua bởi nhãn 'skip expensive ci'",
     "ref rung output is deterministic across nodes and runs for the same vLLM version": "Output của rung ref là xác định giữa các node và các lần chạy với cùng phiên bản vLLM",
     "Buildkite step 'if: build.state == failing' is checked at upload time, so the fast-fail step never runs": "Step Buildkite 'if: build.state == failing' được kiểm lúc upload, nên step fast-fail không bao giờ chạy",
     "dsv4_flash_tp was missing from build 6457 (hma_dsv4_correctness ran instead); it may be removed upstream and the local clone may be behind": "dsv4_flash_tp không có trong build 6457 (hma_dsv4_correctness chạy thay); có thể đã bị xóa ở upstream và bản clone local có thể cũ",
@@ -144,7 +144,7 @@ VI = {
     "CPU tests": "Test CPU",
     "9,326 tests · 28 features · what / why / setup": "9,326 test · 28 feature · gì / vì sao / setup",
     "GPU tests · multiprocess CI": "Test GPU · CI multiprocess",
-    "3,099 GPU-h / 30 d · early-fail plan": "3,099 GPU-giờ / 30 ngày · kế hoạch fail-fast",
+    "3,099 GPU-h / 30 d · early-fail plan": "3,099 giờ GPU / 30 ngày · kế hoạch fail-fast",
     "switch ·": "đổi view ·",
     "tabs": "tab",
     "tabs ·": "tab ·",
@@ -177,7 +177,7 @@ VI = {
     "required": "bắt buộc",
     "all": "toàn bộ",
     "incl. cuda-marked · no vLLM ·": "gồm cả test cuda · không có vLLM ·",
-    "passed": "pass",
+    "passed": "đạt",
     "25 min queue": "chờ 25 phút",
     "+ 24 min run": "+ chạy 24 phút",
     "inside k3-multiprocess-test": "nằm trong k3-multiprocess-test",
@@ -206,7 +206,7 @@ VI = {
     "Method: reproduce + data quality": "Phương pháp: tái tạo + chất lượng dữ liệu",
     "Flow": "Luồng",
     "Sort tests": "Sắp xếp test",
-    "Tests passed": "Test pass",
+    "Tests passed": "Test đạt",
     "Time in job": "Thời gian trong job",
     "Files": "File",
     "Skipped": "Skip",
@@ -358,7 +358,7 @@ VI = {
     "State tests without gRPC; server tests start real processes.": "Test trạng thái không dùng gRPC; test server khởi động process thật.",
     # layout
     "EngineKVFormat classification and golden specs, per-engine format detection, blocks-first layouts, per-layer (K,V) tuples, concrete shapes, torch fallback ops.":
-        "Phân loại EngineKVFormat và spec chuẩn (golden), nhận diện format theo engine, layout blocks-first, tuple (K,V) theo layer, shape cụ thể, op dự phòng bằng torch.",
+        "Phân loại EngineKVFormat và spec chuẩn (golden), nhận diện format theo engine, layout blocks-first, tuple (K,V) theo lớp, shape cụ thể, op dự phòng bằng torch.",
     "LMCache must understand how each engine/version lays out KV in memory. One wrong stride = garbage KV. Golden tests make layout changes explicit.":
         "LMCache phải hiểu mỗi engine/phiên bản sắp KV trong bộ nhớ thế nào. Sai một stride = KV rác. Golden test làm mọi thay đổi layout lộ rõ.",
     "Shape descriptors and CPU tensors only; golden tables; parametrized over formats.": "Chỉ dùng mô tả shape và tensor CPU; bảng golden; tham số hoá theo format.",
@@ -389,7 +389,7 @@ VI = {
     "Emit synthetic events into the bus, assert on captured metrics/spans; no exporters.": "Bắn event tổng hợp vào bus, assert trên metric/span thu được; không dùng exporter.",
     # ip_engine
     "The older in-process mode (LMCache inside the vLLM worker): v1 adapter regressions (pin ownership, state desync, layerwise save), cache engine cleanup, config, manager, token database.":
-        "Chế độ in-process cũ (LMCache chạy trong worker vLLM): regression của adapter v1 (quyền pin, lệch trạng thái, lưu theo layer), dọn dẹp cache engine, config, manager, token database.",
+        "Chế độ in-process cũ (LMCache chạy trong worker vLLM): regression của adapter v1 (quyền pin, lệch trạng thái, lưu theo lớp), dọn dẹp cache engine, config, manager, token database.",
     "Still shipped. Regression tests for issues #3337 and #3318.": "Vẫn được phát hành. Có test regression cho issue #3337 và #3318.",
     "Mock GPU connector, CPU tensors, mocked vLLM request objects.": "GPU connector giả, tensor CPU, object request vLLM bị mock.",
     # ip_store
@@ -416,7 +416,7 @@ VI = {
     "TestClient, pure Python.": "TestClient, thuần Python.",
     "Build profiles (ROCm, RBLN), pre-commit device-check lint (223 cases), startup banner, usage telemetry package.":
         "Build profile (ROCm, RBLN), lint kiểm tra device trong pre-commit (223 ca), banner khởi động, package usage telemetry.",
-    "Stops packaging and lint rules from drifting; cheap (4 s).": "Giữ cho đóng gói và luật lint không bị lệch; rẻ (4 s).",
+    "Stops packaging and lint rules from drifting; cheap (4 s).": "Giữ cho đóng gói và quy tắc lint không bị lệch; rẻ (4 s).",
     "Pure Python, tmp files, one subprocess.": "Thuần Python, file tạm, một subprocess.",
 
     # ---- CPU 4 setup matrix ----
@@ -489,7 +489,7 @@ VI = {
     "GHA Test is advisory for merge, but gates release": "GHA Test không chặn merge, nhưng chặn release",
     "Not in the required list; publish.yml needs it to succeed.": "Không nằm trong danh sách check bắt buộc để merge; publish.yml cần nó đạt.",
     "Decide: make it required (then stabilise it) or keep advisory + rerun rule for release.":
-        "Quyết định: đưa thành điều kiện bắt buộc để merge (rồi làm nó ổn định) hoặc giữ ở mức tham khảo + luật chạy lại cho release.",
+        "Quyết định: đưa thành điều kiện bắt buộc để merge (rồi làm nó ổn định) hoặc giữ ở mức tham khảo + quy tắc chạy lại cho release.",
     "Matrix fail-fast works, but the failing leg runs to the end": "Fail-fast của matrix có hoạt động, nhưng leg bị lỗi vẫn chạy đến hết",
     "Other versions get cancelled; the failing leg still runs 12–15 min (no --maxfail; k3 uses --maxfail=1).":
         "Các phiên bản khác bị huỷ; leg bị lỗi vẫn chạy 12–15 phút (không có --maxfail; k3 dùng --maxfail=1).",
@@ -523,29 +523,29 @@ VI = {
 
     # ---- GPU tiles / 1 / 2 ----
     "GPU time used by PR builds in 30 days": "Thời gian GPU mà build PR dùng trong 30 ngày",
-    "76% of the MP pipeline · P1": "76% pipeline MP · P1",
-    "GPU-min per PR build (p50)": "GPU-phút mỗi build PR (p50)",
-    "≈ 9 GPU-hours per push · P1": "≈ 9 GPU-giờ mỗi lần push · P1",
-    "Passed PR build, p50": "Build PR pass, p50",
-    "p90 288 min · queue wait p50 18.5 min · P1": "p90 288 phút · chờ hàng đợi p50 18.5 phút · P1",
-    "GPU-min spent before the test runs": "GPU-phút tiêu trước khi test chạy",
-    "22% env setup + 39% engine start · P1": "22% setup môi trường + 39% khởi động engine · P1",
-    "PR GPU-min with the proposed rule": "GPU-phút của PR với luật đề xuất",
-    "*estimate, needs L2 scenarios built · checked vs 1 real catch (9/59 failures read) · P8":
-        "*ước tính, cần xây xong L2 scenario · mới đối chiếu với 1 lần bắt bug thật (đọc 9/59 lần lỗi) · P8",
+    "76% of the MP pipeline · Finding P1": "76% pipeline MP · Phát hiện P1",
+    "GPU-min per PR build (p50)": "Phút GPU mỗi build PR (p50)",
+    "≈ 9 GPU hours per push · Finding P1": "≈ 9 giờ GPU mỗi lần push · Phát hiện P1",
+    "Passed PR build, p50": "Build PR đạt, p50",
+    "p90 286 min · queue wait p50 18.5 min · Finding P1": "p90 286 phút · chờ hàng đợi p50 18.5 phút · Phát hiện P1",
+    "GPU-min spent before the test runs": "Phút GPU tiêu trước khi test chạy",
+    "22% env setup + 39% engine start · Finding P1": "22% setup môi trường + 39% khởi động engine · Phát hiện P1",
+    "PR GPU-min with the proposed rule": "Phút GPU của PR với quy tắc đề xuất",
+    "*estimate, needs L2 scenarios built · checked vs 1 real catch (9/59 failures read) · Finding P8":
+        "*ước tính, cần xây xong L2 scenario · mới đối chiếu với 1 lần bắt bug thật (đọc 9/59 lần lỗi) · Phát hiện P8",
     "1 · The 8 layers a PR crosses": "1 · 8 lớp mà một PR đi qua",
     "Left to right. Bottom line = main finding.": "Đọc trái sang phải. Dòng cuối = phát hiện chính.",
     "LAYER 1": "LỚP 1", "LAYER 2": "LỚP 2", "LAYER 3": "LỚP 3", "LAYER 4": "LỚP 4",
     "LAYER 5": "LỚP 5", "LAYER 6": "LỚP 6", "LAYER 7": "LỚP 7", "LAYER 8": "LỚP 8",
     "PR event": "Sự kiện PR",
-    "What changed? Which labels?": "Đổi gì? Gắn label nào?",
-    "label is auto-added to 95 of 100 PRs, so it says nothing about the change": "label tự gắn vào 95/100 PR, nên không nói gì về thay đổi",
+    "What changed? Which labels?": "Đổi gì? Gắn nhãn nào?",
+    "label is auto-added to 95 of 100 PRs, so it says nothing about the change": "nhãn tự gắn vào 95/100 PR, nên không nói gì về thay đổi",
     "Trigger": "Kích hoạt",
     "GHA always on code; Buildkite MP on": "GHA luôn chạy khi đổi code; Buildkite MP chạy khi có",
     "Override should be": "Override nên là",
-    "or a new": "hoặc một label mới",
+    "or a new": "hoặc một nhãn mới",
     "Classify by path": "Phân loại theo path",
-    "Today: all or nothing (path-filter.sh)": "Hôm nay: chạy hết hoặc không chạy gì (path-filter.sh)",
+    "Now: all or nothing (path-filter.sh)": "Hiện tại: chạy hết hoặc không chạy gì (path-filter.sh)",
     "Proposed: 8 change classes → required tiers (P8)": "Đề xuất: 8 loại thay đổi → các tầng bắt buộc (P8)",
     "Test tier": "Tầng test",
     "Which layers must run?": "Tầng nào phải chạy?",
@@ -560,9 +560,9 @@ VI = {
     "Verdict + retry": "Kết luận + chạy lại",
     "Bug, flake or infra?": "Bug, test flake hay hạ tầng?",
     "1 real code catch in 30 days; failures cluster on node 248": "1 lần bắt bug code thật trong 30 ngày; lỗi dồn về node 248",
-    "Mergeable": "Được merge",
+    "Mergeable": "Merge được",
     "Time-to-green, GPU per PR": "Thời gian tới xanh, GPU mỗi PR",
-    "Core-only PR: 518 → ~3 GPU-min per build (P8)": "PR chỉ đổi core: 518 → ~3 GPU-phút mỗi build (P8)",
+    "Core-only PR: 518 → ~3 GPU-min per build (P8)": "PR chỉ đổi core: 518 → ~3 phút GPU mỗi build (P8)",
     "2 · Where one PR build's GPU time goes today": "2 · Thời gian GPU của một build PR đi đâu",
     "Most GPU time goes to getting ready, not testing.": "Phần lớn thời gian GPU dùng để chuẩn bị, không phải để test.",
     "Env setup 22%": "Setup môi trường 22%",
@@ -577,9 +577,9 @@ VI = {
         "(p90 56.5; job dsv4 4-GPU 46) — các job chờ song song, nên đây không phải một đoạn của build",
     "Retries": "Chạy lại",
     "9,938 GPU-min (5.3%) on automatic retries · long_doc_qa_l2 fails 24% on first try, 91% of those pass on retry":
-        "9,938 GPU-phút (5.3%) cho chạy lại tự động · long_doc_qa_l2 fail 24% lần đầu, 91% trong số đó đạt khi chạy lại",
+        "9,938 phút GPU (5.3%) cho chạy lại tự động · long_doc_qa_l2 fail 24% lần đầu, 91% trong số đó đạt khi chạy lại",
     "Approx.: p50 of 15 logs per workload, GPU-min weighted; test body = remainder. Source: CI cost export (P1).":
-        "Xấp xỉ: p50 của 15 log mỗi workload, trọng số theo GPU-phút; thân test = phần còn lại. Nguồn: bản xuất chi phí CI (P1).",
+        "Xấp xỉ: p50 của 15 log mỗi workload, trọng số theo phút GPU; thân test = phần còn lại. Nguồn: bản xuất chi phí CI (P1).",
 
     # ---- GPU 3 / 4 ----
     "3 · Early-fail staircase (proposed)": "3 · Tầng test lỗi sớm (đề xuất)",
@@ -595,16 +595,16 @@ VI = {
     "L1 unit · GPU pod": "L1 unit · GPU pod",
     "1 GPU, required · 25 min queue + 24 min": "1 GPU, bắt buộc · chờ 25 phút + 24 phút",
     "L3 engine smoke": "L3 smoke engine",
-    "1 GPU · ~10 min, ~21 GPU-min": "1 GPU · ~10 phút, ~21 GPU-phút",
+    "1 GPU · ~10 min, ~21 GPU-min": "1 GPU · ~10 phút, ~21 phút GPU",
     "Layout smoke": "Smoke layout",
     "1–2 GPU · est. small/dummy models": "1–2 GPU · ước tính, model nhỏ/dummy",
     "Path add-ons": "Test thêm theo path",
-    "1–2 GPU · 7–20 GPU-min each": "1–2 GPU · 7–20 GPU-phút mỗi cái",
+    "1–2 GPU · 7–20 GPU-min each": "1–2 GPU · 7–20 phút GPU mỗi cái",
     "Full / nightly": "Full / nightly",
-    "1–4 GPU · ~535 GPU-min": "1–4 GPU · ~535 GPU-phút",
-    "Full: weekly or label": "Full: hằng tuần hoặc theo label",
+    "1–4 GPU · ~535 GPU-min": "1–4 GPU · ~535 phút GPU",
+    "Full: weekly or label": "Full: hằng tuần hoặc theo nhãn",
     "GPU: L1 unit pod required today; others only on path match": "GPU: L1 unit pod đang bắt buộc; các tầng khác chỉ khi path khớp",
-    "Full: label or nightly": "Full: theo label hoặc nightly",
+    "Full: label or nightly": "Full: theo nhãn hoặc nightly",
     "Target: L0 → CPU E2E finishes in ≤ 15 min. Times from P1 (p50 wall) and P4 (server bench ~20–25 s per run on WSL CPU). Layout-smoke cost is an estimate (P6).":
         "Mục tiêu: L0 → CPU E2E xong trong ≤ 15 phút. Thời gian từ P1 (p50 thực) và P4 (server bench ~20–25 s mỗi lần trên CPU WSL). Chi phí smoke layout là ước tính (P6).",
     "4 · What L0 … Full mean": "4 · L0 … Full nghĩa là gì",
@@ -650,13 +650,13 @@ VI = {
     "model per KV layout type (MLA, fp8, hybrid, SWA)": "cho mỗi loại KV layout (MLA, fp8, hybrid, SWA)",
     "1–2 GPU · est. few min": "1–2 GPU · ước tính vài phút",
     "KV shape / layout bugs without loading 160 GB models": "bug shape / layout KV mà không phải load model 160 GB",
-    "DSV4 dummy 4 layers +": "DSV4 dummy 4 layer +",
+    "DSV4 dummy 4 layers +": "DSV4 dummy 4 lớp +",
     "XPU only, not CUDA": "chỉ XPU, chưa có CUDA",
     "(CPU MLA dummy in GHA cpu_device, advisory)": "(MLA dummy trên CPU trong GHA cpu_device, tham khảo)",
     "One extra GPU test that runs": "Một test GPU thêm, chạy",
     "only": "chỉ",
     "when its code area changes": "khi vùng code của nó thay đổi",
-    "1–2 GPU · 7–20 GPU-min": "1–2 GPU · 7–20 GPU-phút",
+    "1–2 GPU · 7–20 GPU-min": "1–2 GPU · 7–20 phút GPU",
     "restart, P2P, GDS, preemption bugs (only these tests catch them)": "bug restart, P2P, GDS, preemption (chỉ các test này bắt được)",
     "edit": "sửa",
     "→ add": "→ thêm",
@@ -664,7 +664,7 @@ VI = {
     "Everything, big models, multi-GPU, perf vs baseline": "Mọi thứ, model lớn, nhiều GPU, hiệu năng so với baseline",
     "TP=4 fp8, perf regressions, engine × transport matrix": "TP=4 fp8, tụt hiệu năng, ma trận engine × transport",
     "yes: today every code PR runs this": "có: hôm nay mọi PR đổi code đều chạy",
-    "Rule: a test lives in the lowest step that can still catch its bug.": "Luật: test đặt ở bậc thấp nhất mà vẫn bắt được bug của nó.",
+    "Rule: a test lives in the lowest step that can still catch its bug.": "Quy tắc: test đặt ở bậc thấp nhất mà vẫn bắt được bug của nó.",
 
     # ---- GPU 5 matrix ----
     "5 · Change class → required tiers": "5 · Loại thay đổi → các tầng bắt buộc",
@@ -677,7 +677,7 @@ VI = {
     "L3 smoke": "L3 smoke",
     "Add-ons": "Test thêm",
     "Full": "Full",
-    "MP GPU-min / build": "GPU-phút MP / build",
+    "MP GPU-min / build": "Phút GPU MP / build",
     "markdown, docs/": "markdown, docs/",
     "XPU/ROCm/MUSA… code": "code XPU/ROCm/MUSA…",
     "lmcache/v1/**, storage, CLI": "lmcache/v1/**, lưu trữ, CLI",
@@ -691,24 +691,24 @@ VI = {
 
     # ---- GPU 6 / 7 ----
     "6 · GPU cost per MP workload, and where it moves": "6 · Chi phí GPU mỗi workload MP, và nó chuyển đi đâu",
-    "GPU-min / 30 d. Color = where it moves.": "GPU-phút / 30 ngày. Màu = nơi nó chuyển tới.",
+    "GPU-min / 30 d. Color = where it moves.": "Phút GPU / 30 ngày. Màu = nơi nó chuyển tới.",
     "→ CPU / no engine": "→ CPU / không cần engine",
     "→ smaller GPU job on PR": "→ job GPU nhỏ hơn khi PR",
-    "→ only on path match, label or nightly": "→ chỉ khi path khớp, có label hoặc nightly",
+    "→ only on path match, label or nightly": "→ chỉ khi path khớp, có nhãn hoặc nightly",
     "same-engine replay on PR (1 GPU); full plain-vLLM run nightly": "replay cùng engine khi PR (1 GPU); chạy vLLM thuần đầy đủ hằng đêm",
-    "layout smoke (dummy 4 layers, 1 GPU); TP=4 nightly / label": "smoke layout (dummy 4 layer, 1 GPU); TP=4 nightly / theo label",
+    "layout smoke (dummy 4 layers, 1 GPU); TP=4 nightly / label": "smoke layout (dummy 4 lớp, 1 GPU); TP=4 nightly / theo nhãn",
     "1 GPU + stored baseline": "1 GPU + baseline đã lưu",
     "L3 smoke for adapter / kernel / layout PRs": "L3 smoke cho PR adapter / kernel / layout",
     "perf: stored baseline · data flow → L2 scenario": "hiệu năng: baseline đã lưu · luồng dữ liệu → L2 scenario",
     "stored baseline keyed per GPU UUID": "baseline đã lưu theo từng GPU UUID",
-    "layout smoke, dummy 4 layers, keeps TP=2": "smoke layout, dummy 4 layer, giữ TP=2",
+    "layout smoke, dummy 4 layers, keeps TP=2": "smoke layout, dummy 4 lớp, giữ TP=2",
     "add-on when lmcache_mp_connector.py changes": "test thêm khi lmcache_mp_connector.py thay đổi",
     "L2 server scenario (concurrency storm)": "L2 server scenario (dồn dập đồng thời)",
     "add-on for lifecycle paths; server side → L2": "test thêm cho path vòng đời; phía server → L2",
     "L2 server scenario (bench warms cache)": "L2 server scenario (bench làm nóng cache)",
     "add-on when p2p / transfer_channel paths change": "test thêm khi path p2p / transfer_channel thay đổi",
     "nightly (no catch in 6 months)": "nightly (6 tháng không bắt được bug)",
-    "nightly / label": "nightly / theo label",
+    "nightly / label": "nightly / theo nhãn",
     "add-on when gds paths change": "test thêm khi path gds thay đổi",
     "L2 server scenario": "L2 server scenario",
     "L1 connector unit test (test body ~2 s)": "unit test connector L1 (thân test ~2 s)",
@@ -717,11 +717,11 @@ VI = {
     "Group": "Nhóm",
     "New home": "Nơi mới",
     "Source: CI cost export (P1), cost_by_workload.csv; new homes from the coverage map (P2), scenario design (P4), baseline study (P5), small-model set (P6) and tier-rule simulation (P8). Some workloads split (e.g. long_doc_qa_l2: data-flow → L2, perf → stored baseline); the primary home is shown.":
-        "Nguồn: bản xuất chi phí CI (P1), cost_by_workload.csv; nơi chuyển tới lấy từ bản đồ phủ (P2), thiết kế scenario (P4), nghiên cứu baseline (P5), bộ model nhỏ (P6) và mô phỏng luật tầng test (P8). Vài workload bị tách (ví dụ long_doc_qa_l2: luồng dữ liệu → L2, hiệu năng → baseline đã lưu); hiện nơi chính.",
+        "Nguồn: bản xuất chi phí CI (P1), cost_by_workload.csv; nơi chuyển tới lấy từ bản đồ phủ (P2), thiết kế scenario (P4), nghiên cứu baseline (P5), bộ model nhỏ (P6) và mô phỏng quy tắc tầng test (P8). Vài workload bị tách (ví dụ long_doc_qa_l2: luồng dữ liệu → L2, hiệu năng → baseline đã lưu); hiện nơi chính.",
     "Source: P1 cost_by_workload.csv; homes from P2, P4, P5, P6, P8. Some workloads split (e.g. long_doc_qa_l2: data-flow → L2, perf → stored baseline); the primary home is shown.":
         "Nguồn: P1 cost_by_workload.csv; nơi chuyển tới từ P2, P4, P5, P6, P8. Vài workload bị tách (ví dụ long_doc_qa_l2: luồng dữ liệu → L2, hiệu năng → baseline đã lưu); hiện nơi chính.",
-    "7 · PR GPU-min in 30 days": "7 · GPU-phút của PR trong 30 ngày",
-    "Today vs the proposed rule (shadow run on 223 PRs).": "Hôm nay so với luật đề xuất (chạy mô phỏng trên 223 PR).",
+    "7 · PR GPU-min in 30 days": "7 · phút GPU của PR trong 30 ngày",
+    "Today vs the proposed rule (shadow run on 223 PRs).": "Hôm nay so với quy tắc đề xuất (chạy mô phỏng trên 223 PR).",
     "Today": "Hôm nay",
     "Proposed, worst case": "Đề xuất, trường hợp xấu nhất",
     "Proposed, estimate": "Đề xuất, ước tính",
@@ -730,7 +730,7 @@ VI = {
     "Removing the baseline engine": "Bỏ engine baseline",
     "Four workloads start a 2nd engine on a 2nd GPU just to compare (P5).": "Bốn workload khởi động engine thứ 2 trên GPU thứ 2 chỉ để so sánh (P5).",
     "Baseline CV is 2–7%, so a stored baseline is viable. Total ≈ 43,200 GPU-min (≈ 23%). Overlaps with the rule saving.":
-        "CV của baseline là 2–7%, nên dùng baseline đã lưu là khả thi. Tổng ≈ 43,200 GPU-phút (≈ 23%). Trùng một phần với khoản tiết kiệm của luật.",
+        "CV của baseline là 2–7%, nên dùng baseline đã lưu là khả thi. Tổng ≈ 43,200 phút GPU (≈ 23%). Trùng một phần với khoản tiết kiệm của quy tắc.",
 
     # ---- GPU 8 findings ----
     "8 · Findings by layer": "8 · Phát hiện theo lớp",
@@ -739,12 +739,12 @@ VI = {
     "Action": "Hành động",
     "Type": "Loại",
     "Source": "Nguồn",
-    "full label auto-added to 95/100 PRs": "label full tự gắn vào 95/100 PR",
+    "full label auto-added to 95/100 PRs": "nhãn full tự gắn vào 95/100 PR",
     "Use force-ci / mp-full as override": "Dùng force-ci / mp-full làm override",
     "policy": "chính sách",
     "MP is all-or-nothing; any code file runs ~35 jobs": "MP chạy hết hoặc không; đổi bất kỳ file code nào cũng chạy ~35 job",
     "Path classes → tiers (−80% est.; 1 known catch checked)": "Loại path → tầng (−80% ước tính; mới đối chiếu 1 lần bắt bug)",
-    "61% of GPU-min is setup + engine start": "61% GPU-phút là setup + khởi động engine",
+    "61% of GPU-min is setup + engine start": "61% phút GPU là setup + khởi động engine",
     "Server-level checks → L2 (no engine)": "Check mức server → L2 (không engine)",
     "cost": "chi phí",
     "XPU already runs 1-device HMA layout smoke": "XPU đã chạy smoke layout HMA trên 1 thiết bị",
@@ -754,7 +754,7 @@ VI = {
     "Drop from matrix": "Bỏ khỏi matrix",
     "quick fix": "sửa nhanh",
     "preemption_correctness labeled 1-GPU, uses 2-GPU pod": "preemption_correctness ghi 1-GPU nhưng dùng pod 2-GPU",
-    "Fix label; replay on PR": "Sửa label; replay khi PR",
+    "Fix label; replay on PR": "Sửa nhãn; replay khi PR",
     "SCORE_TOLERANCE has 4 defaults; TTFT check never runs (C9); empty baseline passes (C11)": "SCORE_TOLERANCE có 4 giá trị mặc định; check TTFT không bao giờ chạy (C9); baseline rỗng vẫn đạt (C11)",
     "Central YAML + small fix PRs": "YAML tập trung + vài PR sửa nhỏ",
     "⚠ bug": "⚠ bug",
@@ -763,12 +763,12 @@ VI = {
     "Failures cluster on node 248 (2 speed groups)": "Lỗi dồn về node 248 (2 nhóm tốc độ)",
     "Log GPU identity per job": "Ghi định danh GPU cho mỗi job",
     "flake": "test flake",
-    "SGLang long_doc_qa TTFT regression since ~10-27, hidden by retry": "SGLang long_doc_qa tụt TTFT từ ~10-27, bị retry che đi",
-    "SGLang long_doc_qa TTFT regression since ~2026-10-27, hidden by retry": "SGLang long_doc_qa tụt TTFT từ ~2026-10-27, bị retry che đi",
+    "SGLang long_doc_qa TTFT regression since ~10-27, hidden by retry": "SGLang long_doc_qa tụt TTFT từ ~10-27, bị chạy lại che đi",
+    "SGLang long_doc_qa TTFT regression since ~2026-10-27, hidden by retry": "SGLang long_doc_qa tụt TTFT từ ~2026-10-27, bị chạy lại che đi",
     "SCORE_TOLERANCE has 4 defaults; the TTFT check never runs; an empty baseline passes": "SCORE_TOLERANCE có 4 giá trị mặc định; check TTFT không bao giờ chạy; baseline rỗng vẫn đạt",
     # wording round 2: the source line names the study, the plan code stays in brackets
     "Source:": "Nguồn:",
-    "tier-rule simulation (P8)": "mô phỏng luật tầng test (P8)",
+    "tier-rule simulation (P8)": "mô phỏng quy tắc tầng test (P8)",
     "CI cost export (P1), scenario design (P4)": "bản xuất chi phí CI (P1), thiết kế scenario (P4)",
     "small-model set (P6)": "bộ model nhỏ (P6)",
     "CI cost export (P1), workload coverage map (P2)": "bản xuất chi phí CI (P1), bản đồ phủ workload (P2)",
@@ -813,7 +813,7 @@ VI = {
     "Numbers are from read-only analysis of Buildkite/GitHub; the proposed path is a shadow estimate, not a measured result.":
         "Số liệu từ phân tích chỉ-đọc Buildkite/GitHub; lộ trình đề xuất là ước tính mô phỏng, chưa đo thực tế.",
     # mindmap node labels (full strings)
-    "A pull request: changed files + labels": "Một pull request: file thay đổi + label",
+    "A pull request: changed files + labels": "Một pull request: file thay đổi + nhãn",
     "L1 unit · CPU (GHA, advisory)": "L1 unit · CPU (GHA, tham khảo)",
     "L1 unit · GPU pod (k3-unit-tests, required)": "L1 unit · GPU pod (k3-unit-tests, bắt buộc)",
     "L2 server scenarios [proposed]": "L2 server scenario [đề xuất]",
@@ -822,7 +822,7 @@ VI = {
     "ruff + ruff-format + isort: style, imports": "ruff + ruff-format + isort: style, import",
     "mypy: types": "mypy: kiểu dữ liệu",
     "every changed file": "mọi file thay đổi",
-    "custom bans: torch device, cuda host register, raw TimeoutError, SPDX header": "luật cấm riêng: torch device, cuda host register, TimeoutError thô, header SPDX",
+    "custom bans: torch device, cuda host register, raw TimeoutError, SPDX header": "quy tắc cấm riêng: torch device, cuda host register, TimeoutError thô, header SPDX",
     "same tokens → same hash": "cùng token → cùng hash",
     "different tokens → different hash": "token khác → hash khác",
     "blake3 hasher does not import vLLM": "hasher blake3 không import vLLM",
@@ -886,7 +886,7 @@ VI = {
     "throughput ≥ baseline − 5%": "throughput ≥ baseline − 5%",
     "warm cached tokens > cold, > 0": "token cache khi ấm > khi lạnh, > 0",
     "round time ≥ 15% faster": "thời gian mỗi lượt nhanh hơn ≥ 15%",
-    "5 counters + 4 histograms advanced with labels": "5 counter + 4 histogram tăng, đủ label",
+    "5 counters + 4 histograms advanced with labels": "5 counter + 4 histogram tăng, đủ nhãn",
     "50 req × 30K tokens finish ≤ 180 s": "50 request × 30K token xong ≤ 180 s",
     "kill LMCache mid-run: bench still 50/50": "kill LMCache giữa chừng: bench vẫn 50/50",
     "connector auto-start": "connector tự khởi động",
@@ -949,9 +949,9 @@ VI = {
     "k3_durations.py · k3-unit-tests #14829 line timestamps · see PR / Release watch → Trend":
         "k3_durations.py · timestamp từng dòng log k3-unit-tests #14829 · xem Theo dõi PR / Release → Xu hướng",
     "30 days, 401 MP PR builds: cancelling at the first failed Code Quality, k3 unit or GHA Test saves 188 GPU-h (137 GPU-h with required checks only). Most MP builds run on commits whose CPU checks already passed.":
-        "30 ngày, 401 build MP PR: huỷ ngay khi Code Quality, k3 unit hoặc GHA Test lỗi lần đầu tiết kiệm 188 GPU-giờ (137 GPU-giờ nếu chỉ dùng check bắt buộc). Phần lớn build MP chạy trên commit đã đạt check CPU.",
+        "30 ngày, 401 build MP PR: huỷ ngay khi Code Quality, k3 unit hoặc GHA Test lỗi lần đầu tiết kiệm 188 giờ GPU (137 giờ GPU nếu chỉ dùng check bắt buộc). Phần lớn build MP chạy trên commit đã đạt check CPU.",
     "Still build it (cheap), but trigger on required checks; bigger levers are retries, canceled builds and queue p90.":
-        "Vẫn nên làm (rẻ), nhưng trigger theo check bắt buộc; đòn bẩy lớn hơn là retry, build bị huỷ và chờ p90.",
+        "Vẫn nên làm (rẻ), nhưng trigger theo check bắt buộc; đòn bẩy lớn hơn là chạy lại, build bị huỷ và chờ p90.",
     "fastfail_savings.py · ../P1/jobs_all_30d.csv + GHA Test / Code Quality runs + k3-unit-tests builds":
         "fastfail_savings.py · ../P1/jobs_all_30d.csv + run GHA Test / Code Quality + build k3-unit-tests",
     "96.5% of GHA tests · 87.7% of k3 tests": "96.5% test của GHA · 87.7% test của k3",
@@ -1014,7 +1014,7 @@ VI = {
     '3 · E2E workload matrix': '3 · Ma trận workload E2E',
     '4 · CPU E2E: one script, two runners': '4 · CPU E2E: một script, hai runner',
     '5 · GPU cost per MP workload, and where it moves': '5 · Chi phí GPU mỗi workload MP, và nó chuyển đi đâu',
-    '6 · PR GPU-min in 30 days': '6 · GPU-phút của PR trong 30 ngày',
+    '6 · PR GPU-min in 30 days': '6 · phút GPU của PR trong 30 ngày',
     '7 · Findings by layer': '7 · Phát hiện theo lớp',
     '8 · Mindmap: PR → tier → test → check → function': '8 · Mindmap: PR → tầng → test → check → hàm',
     'Every check a PR meets on dev today, grouped by what it blocks.': 'Mọi check mà PR gặp trên dev hôm nay, nhóm theo thứ nó chặn.',
@@ -1024,7 +1024,7 @@ VI = {
     'Gates & tiers → 1': 'Gate & tầng → 1',
     'Blocks': 'Chặn',
     'Tier': 'Tầng',
-    'GPU-min / 30 d': 'GPU-phút / 30 ngày',
+    'GPU-min / 30 d': 'Phút GPU / 30 ngày',
     'Only it catches': 'Chỉ nó bắt được',
     'Already covered by': 'Đã có tầng bao phủ',
     'Moves to': 'Chuyển tới',
@@ -1033,7 +1033,7 @@ VI = {
     'Unit tests': 'Unit test',
     'pytest · CPU job + GPU pod · 28 features': 'pytest · job CPU + GPU pod · 28 feature',
     'E2E workloads': 'Workload E2E',
-    'MP pipeline · 3,099 GPU-h / 30 d': 'pipeline MP · 3,099 GPU-giờ / 30 ngày',
+    'MP pipeline · 3,099 GPU-h / 30 d': 'pipeline MP · 3,099 giờ GPU / 30 ngày',
     'Gates': 'Gate',
     'Tiers & impact': 'Tầng test & tác động',
     'Coverage': 'Độ phủ',
@@ -1079,7 +1079,7 @@ RULES = [
     [r"^(\d+\.\d+) · (.+)$", "$1 · §T($2)"],
     [r"^See all (\d+) files and ([\d,]+) tests in the Test explorer →$", "Xem cả $1 file và $2 test trong phần Khám phá test →"],
     [r"^([\d,]+) files · ([\d,]+) tests passed · showing (\d+)$", "$1 file · $2 test đạt · đang hiện $3"],
-    [r"^([\d,]+) files · ([\d,]+) tests passed$", "$1 file · $2 test pass"],
+    [r"^([\d,]+) files · ([\d,]+) tests passed$", "$1 file · $2 test đạt"],
     [r"^(\d+) test files \(\+(\d+) helper files\): deselected by an accelerator marker or skipped at module level\. (\d+) are CPU-portable: excluded only by a device guard, no GPU tensors in the body\.$",
      "$1 file test (+$2 file helper): bị lọc bỏ bởi marker accelerator hoặc skip cả module lúc collection. $3 file chạy được trên CPU: chỉ bị loại vì guard thiết bị, thân test không dùng tensor GPU."],
     [r"^(\d+) CPU-portable \(≈([\d.]+)k lines\)$", "$1 file chạy được trên CPU (≈$2k dòng)"],
@@ -1087,8 +1087,8 @@ RULES = [
     [r"^(\d+) files$", "$1 file"],
     [r"^(\d+) areas$", "$1 nhóm"],
     [r"^(\d+) test files$", "$1 file test"],
-    [r"^([\d,]+) passed · (\d+) skipped$", "$1 pass · $2 skip"],
-    [r"^([\d,]+) passed$", "$1 pass"],
+    [r"^([\d,]+) passed · (\d+) skipped$", "$1 đạt · $2 skip"],
+    [r"^([\d,]+) passed$", "$1 đạt"],
     [r"^(\d+) lines$", "$1 dòng"],
     [r"^(\d+) of (\d+) files$", "$1 / $2 file"],
     [r"^(\d+)% of the area's files$", "$1% số file trong nhóm"],
@@ -1119,7 +1119,7 @@ VI.update({
         "100 PR đang mở được cập nhật gần nhất, mỗi PR thuộc một nhóm. Chip gate theo danh sách gate trong gates.py.",
     "4 · Merged since the last stable tag": "4 · Đã merge từ tag stable gần nhất",
     "PRs merged into dev after the latest stable release was published: what the next release will ship.":
-        "Các PR merge vào dev sau khi bản stable mới nhất được publish: những gì bản release tới sẽ có.",
+        "Các PR merge vào dev sau khi bản stable mới nhất được publish: những gì bản phát hành tiếp theo sẽ có.",
     "5 · Release train": "5 · Chuỗi release",
     "Tags per version: release candidates, stable, platform builds, and the publish.yml result of each.":
         "Tag theo từng phiên bản: release candidate, stable, bản build cho từng nền tảng, và kết quả publish.yml của mỗi tag.",
@@ -1170,7 +1170,7 @@ VI.update({
     "Unit Test Suite": "Bộ Unit Test (CPU & GPU)",
     "9,326 tests · CPU job + GPU pod · 28 areas": "9,326 test · Job CPU + GPU pod · 28 phân khu",
     "GPU E2E Pipeline": "Pipeline E2E GPU (MP)",
-    "MP workloads · 3,099 GPU-h / 30 d": "Workload MP · 3,099 GPU-giờ / 30 ngày",
+    "MP workloads · 3,099 GPU-h / 30 d": "Workload MP · 3,099 giờ GPU / 30 ngày",
     "Executive Report": "Báo cáo Điều hành",
     "Live Overview": "Trạng thái Trực tiếp",
     "PR Queue": "Hàng đợi PR",
@@ -1189,8 +1189,8 @@ VI.update({
         "Kiến trúc Gate chất lượng & phân tầng Test — Điều kiện bắt buộc để PR được merge vào dev so với phát hành bản release, và cách phân tầng L0 → L3 giúp giảm hàng đợi và chi phí GPU.",
     "Unit Test Suite Analysis — All 9,326 unit tests mapped across 28 feature areas: what each suite verifies, why it exists, setup mechanics, and CPU vs. GPU pod overlap. Commit 05d8eb84 (2026-11-06).":
         "Phân tích Bộ Unit Test — Toàn bộ 9,326 unit test trên 28 phân khu tính năng: mỗi bộ test kiểm tra gì, vì sao cần có, cơ chế khởi tạo, và độ trùng lặp giữa job CPU và GPU pod. Commit 05d8eb84 (2026-11-06).",
-    "GPU Multiprocess E2E Pipeline — How a PR traverses the 8 CI layers today, where 3,099 GPU-hours go across 30 days (2026-10-05 → 11-04), and the lightweight path-based gating plan.":
-        "Pipeline E2E GPU Multiprocess — Hành trình một PR đi qua 8 lớp CI hiện tại, phân bổ 3,099 GPU-giờ trong 30 ngày (2026-10-05 → 11-04), và kế hoạch phân luồng nhẹ theo đường dẫn code.",
+    "GPU Multiprocess E2E Pipeline — How a PR traverses the 8 CI layers today, where 3,099 GPU hours go across 30 days (2026-10-05 → 11-04), and the lightweight path-based gating plan.":
+        "Pipeline E2E GPU Multiprocess — Hành trình một PR đi qua 8 lớp CI hiện tại, phân bổ 3,099 giờ GPU trong 30 ngày (2026-10-05 → 11-04), và kế hoạch phân luồng nhẹ theo đường dẫn code.",
     "1 · Executive CI & Release Report (Daily · Weekly · Monthly)":
         "1 · Báo cáo điều hành CI & release (theo ngày · tuần · tháng)",
     "Consolidated engineering telemetry across PR volume (Success vs. Failed), lead time to merge, median successful CI runs, ranked test failure order, and repository contribution & release health.":
@@ -1220,7 +1220,7 @@ VI.update({
     "Unit test suite telemetry across 540 files and 28 feature areas — coverage, execution setup, and CPU vs. GPU runner analysis (commit 05d8eb84).":
         "Phân tích bộ Unit Test trên 540 file và 28 phân khu tính năng — độ bao phủ, cơ chế khởi tạo môi trường, và đối sánh giữa CPU runner với GPU pod (commit 05d8eb84).",
     "Multiprocess (MP) GPU end-to-end pipeline analysis, workload cost breakdown (3,099 GPU-h / 30 days), and path-based optimization plan.":
-        "Phân tích pipeline E2E GPU Multiprocess (MP), chi phí từng workload (3,099 GPU-giờ / 30 ngày) và kế hoạch tối ưu hoá phân luồng theo đường dẫn code.",
+        "Phân tích pipeline E2E GPU Multiprocess (MP), chi phí từng workload (3,099 giờ GPU / 30 ngày) và kế hoạch tối ưu hoá phân luồng theo đường dẫn code.",
     # trace-direction tabs (build_trace_dirs.py)
     "Flaky Trace": "Truy vết Flaky",
     "GPU Load Trace": "Truy vết Tải GPU",
@@ -1228,10 +1228,10 @@ VI.update({
     "9 · Flaky Job Trace": "9 · Truy vết Job Flaky",
     "10 · GPU Load Trace": "10 · Truy vết Tải GPU",
     "11 · Bug / Error Trace": "11 · Truy vết Bug / Lỗi",
-    "Jobs that fail on the first try and pass on a retry of the same commit. They burn GPU-hours and slow merges. Tags: #optimal-CI · #debug.":
-        "Job lỗi ở lần chạy đầu và qua khi retry cùng commit. Chúng đốt GPU-giờ và làm chậm merge. Tag: #optimal-CI · #debug.",
-    "Where the GPU-hours of the MP end-to-end pipeline go, which part is waste, and which change saves the most. Tags: #optimal-CI · #increase-PRs-merged.":
-        "GPU-giờ của pipeline E2E MP đi đâu, phần nào lãng phí, và thay đổi nào tiết kiệm nhiều nhất. Tag: #optimal-CI · #increase-PRs-merged.",
+    "Jobs that fail on the first try and pass on a retry of the same commit. They burn GPU hours and slow merges. Tags: #optimal-CI · #debug.":
+        "Job lỗi ở lần chạy đầu và qua khi chạy lại cùng commit. Chúng đốt giờ GPU và làm chậm merge. Tag: #optimal-CI · #debug.",
+    "Where the GPU hours of the MP end-to-end pipeline go, which part is waste, and which change saves the most. Tags: #optimal-CI · #increase-PRs-merged.":
+        "Giờ GPU của pipeline E2E MP đi đâu, phần nào lãng phí, và thay đổi nào tiết kiệm nhiều nhất. Tag: #optimal-CI · #increase-PRs-merged.",
     "One bug or error report, traced from the first error to a fix. The number is set in trace_dirs_model.py and can be changed here.":
         "Một báo cáo bug hoặc lỗi, truy vết từ lỗi đầu tiên đến hướng sửa. Số được đặt trong trace_dirs_model.py và có thể đổi ở đây.",
     # Release & CI Ops reorganization (2026-11-09)
@@ -1259,7 +1259,7 @@ VI.update({
     '4 · Open PRs and their merge checks': '4 · PR đang mở và các check để merge',
     'The 100 most recently updated open PRs, one bucket each. Check chips follow the gate list in gates.py.': '100 PR đang mở cập nhật gần nhất, mỗi PR một nhóm. Các chip check theo danh sách gate trong gates.py.',
     '5 · Merged into dev, not released yet': '5 · Đã merge vào dev, chưa phát hành',
-    'PRs merged into dev after the latest stable release: what the next release will ship.': 'PR đã merge vào dev sau bản stable gần nhất: những gì bản release tới sẽ có.',
+    'PRs merged into dev after the latest stable release: what the next release will ship.': 'PR đã merge vào dev sau bản stable gần nhất: những gì bản phát hành tiếp theo sẽ có.',
     '6 · dev branch CI health': '6 · Sức khoẻ CI nhánh dev',
     '7 · CI queue and agent wait': '7 · Hàng đợi CI và thời gian chờ agent',
     '8 · Release trace: release → PR → failed check → fix': '8 · Truy vết release: release → PR → check lỗi → bản sửa',
@@ -1316,6 +1316,17 @@ GLOSSARY = [
     ("k3", "The Buildkite GPU cluster that runs the GPU CI.", "k3", "Cụm GPU Buildkite chạy CI GPU."),
     ("Weekly full build", "The GitHub workflow that runs the full GPU suite once a week.", "Weekly full build",
      "Workflow GitHub chạy toàn bộ bộ test GPU mỗi tuần; giữ tên tiếng Anh."),
+    # round 3 wording: one unit name and one name per concept
+    ("GPU hours", "GPU time: job run time × GPUs per job. Written GPU-h in tables and after a number.", "giờ GPU",
+     "Thời gian GPU: thời gian chạy của job × số GPU mỗi job. Dùng cả trong bảng và sau con số."),
+    ("CPU hours", "Run time of the GitHub Actions CPU jobs. Written CPU-h in tables and after a number.", "giờ CPU",
+     "Thời gian chạy của các job CPU trên GitHub Actions. Dùng cả trong bảng và sau con số."),
+    ("next release", "The release that ships everything merged into dev since the last stable tag.", "bản phát hành tiếp theo",
+     "Bản phát hành gồm mọi PR merge vào dev từ tag stable gần nhất."),
+    ("rc gates", "Checks G1–G8 on an rc before the stable release (runbook phase 3).", "gate rc",
+     "Các check G1–G8 trên một rc trước bản stable (runbook giai đoạn 3)."),
+    ("overlap level", "How much an open PR shares code with a recent merge: Critical (p0), High (p1, same function), Medium (p2, nearby lines), Low (p3, same file).",
+     "mức chồng lấn", "PR đang mở dùng chung code với một merge gần đây tới mức nào: Nghiêm trọng (p0), Cao (p1, cùng hàm), Trung bình (p2, dòng gần nhau), Thấp (p3, cùng file)."),
 ]
 # VI forms that must not appear in the rendered VI page (JS regex syntax, case-sensitive). Raw CI states such as
 # "2 fail · 7 skip", job names and text in code / .obsraw stay in English and are not checked.
@@ -1330,4 +1341,47 @@ BANNED_VI = [
     (r"Chính Sách|Chi Phí|Tái Sử Dụng|Sửa Nhanh|Tụt Hiệu Năng|Bảo Mật", "sentence case"),
     (r"\d+ known issue|Bậc thang|tier bắt buộc|tầng mục tiêu", "vấn đề đã biết / tầng test"),
     (r"Theo luật, không AI|chủ release|release owner", "Quy tắc cố định, không dùng AI / Người phụ trách release"),
+    # round 3 wording: settled forms
+    (r"GPU-giờ|GPU-phút|giờ job\b", "giờ GPU / phút GPU / giờ CPU"),
+    (r"Bản tiếp theo|\brelease tới\b|gate của rc", "bản phát hành tiếp theo / gate rc"),
+    (r"\b\d{2}/\d{2}/20\d{2}\b", "ngày dạng ISO 2026-11-28"),
+    (r"\d\u202f\d{3}\b", "dấu chấm hàng nghìn (2.063)"),
+    (r"\(known issue|UTC UTC", "vấn đề đã biết"),
+    (r"\b[Ll]uật\b(?! lint)|\bHôm nay:", "quy tắc / Hiện tại:"),
+]
+
+# ---- WP-C (content plan 2026-11-29): CI cost (Usage, Speed, CI optimization) and Reference (Gates & tests, Test explorer,
+#      Method & data). Static HTML of build_gates.py / section9_html.py; the report and backlog scripts carry their own T(en, vi).
+VI.update({
+    "1 · What must pass before a merge and a release": "1 · Cần đạt gì trước khi merge và trước một bản phát hành",
+    "Merge needs the required checks of dev.": "Merge cần các check bắt buộc của dev.",
+    "Source: branch protection of dev.": "Nguồn: branch protection của dev.",
+    "A draft PR runs DCO, Check code quality and the CPU tests on Python 3.12, and no GPU job. A ready PR must pass the required checks; the heavy multiprocess suite runs only with the full label. Every check on dev today, grouped by what it blocks:":
+        "PR draft chạy DCO, Check code quality và test CPU trên Python 3.12, không chạy job GPU nào. PR ready phải đạt các check bắt buộc; bộ multiprocess nặng chỉ chạy khi có nhãn full. Mọi check trên dev hiện nay, nhóm theo thứ nó chặn:",
+    "Pick the feature area a change touches to see its target tiers, the unit tests that guard it and the E2E workloads.":
+        "Chọn feature area mà thay đổi chạm tới để xem các tầng test mục tiêu của nó, unit test bảo vệ nó và các workload E2E.",
+    "Test tiers by relative cost: the tiers that run today first (solid), then the planned ones (dashed, P8).":
+        "Các tầng test theo chi phí tương đối: tầng đang chạy đứng trước (nét liền), rồi tới tầng theo kế hoạch (nét đứt, P8).",
+    "6 · Which unit tests run where": "6 · Unit test nào chạy ở đâu",
+    "The same commit on both runners, compared test by test: the GitHub Actions Test job (CPU, does not block a merge) and k3-unit-tests (GPU, required).":
+        "Cùng một commit trên cả hai runner, so từng test một: job Test của GitHub Actions (CPU, không chặn merge) và k3-unit-tests (GPU, bắt buộc).",
+    "327 vLLM-connector and lazy-offload tests run only in the GitHub Actions Test job: k3 has no vLLM, so no merge gate covers them.":
+        "327 test của vLLM connector và lazy offload chỉ chạy ở job Test của GitHub Actions: k3 không có vLLM, nên không gate merge nào bao phủ chúng.",
+    "Proposal: put them behind a gate →": "Đề xuất: đưa chúng vào một gate →",
+    "Source: build #14829 of the GPU unit pod and GitHub Actions run 42189301949, both on commit 05d8eb84, 2026-11-06.":
+        "Nguồn: build #14829 của GPU unit pod và run GitHub Actions 42189301949, cùng trên commit 05d8eb84, 2026-11-06.",
+    "7 · Multiprocess workloads: what each one checks": "7 · Workload multiprocess: mỗi workload kiểm tra gì",
+    "One row per multiprocess workload: what it checks, what only it catches, its GPUs and its GPU hours.":
+        "Mỗi workload multiprocess một dòng: nó kiểm tra gì, chỉ nó bắt được gì, số GPU và số giờ GPU của nó.",
+    "GPUs": "Số GPU",
+    "Which tests cover a file or a feature area. Search a path, a test name or a word from a docstring.":
+        "Test nào phủ một file hay một feature area. Tìm theo đường dẫn, tên test hoặc một từ trong docstring.",
+    "Source: one GitHub Actions Test job on commit 05d8eb84 (job log of 2026-11-06). Tests added later and GPU-only tests are not listed.":
+        "Nguồn: một job Test của GitHub Actions trên commit 05d8eb84 (log job ngày 2026-11-06). Test thêm sau đó và test chỉ chạy trên GPU không có trong danh sách.",
+    "see CPU-excluded suites": "xem các bộ test không chạy trên CPU",
+    "CI optimization": "Tối ưu CI",
+    "Proposals": "Đề xuất",
+})
+RULES += [
+    [r"^(\d+) test files in (\d+) feature areas\. Search a path, a test name or a word from a docstring\.$", "$1 file test trong $2 feature area. Tìm theo đường dẫn, tên test hoặc một từ trong docstring."],
 ]

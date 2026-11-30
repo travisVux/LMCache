@@ -203,7 +203,7 @@ def overview(con, now=None):
         phase = dict(en=f"{latest['tag']} is out → next: rc{latest['seq'] + 1} or v{line}",
                      vi=f"Đã ra {latest['tag']} → tiếp theo: rc{latest['seq'] + 1} hoặc v{line}")
     else:
-        phase = dict(en="Stable out → plan the next line", vi="Đã ra stable → lên kế hoạch bản tiếp theo")
+        phase = dict(en="Stable out → plan the next line", vi="Đã ra stable → lên kế hoạch dòng tiếp theo")
     hints = decision_hints(con, line, latest["tag"]) if latest else {}
     decs = rows(con, "SELECT * FROM decision WHERE line=? ORDER BY code", line)
     for d in decs:
@@ -233,6 +233,8 @@ def overview(con, now=None):
     next_rc = f"v{line}rc{latest['seq'] + 1}" if latest and latest["kind"] == "rc" else None
     gate = release_gate.release_gate(bl, dev_gate_state(con, now), all_open, [d["code"] for d in decs if d["code"] in all_open and d.get("hint")],
                                      next_rc=next_rc, latest=latest and latest["tag"], stale_days=GATE_STALE_DAYS)
+    for a in (gate.get("after") or {}).get("actions") or []:   # WP-B: who can lift it; none found -> the page says "no owner set"
+        a["owner"] = next((o for o in map(pipeline_owner, a.get("slugs") or []) if o), None)
     status = gate["status"]
     # what decides first: gating and fresh, then gating but old, then known issues / waiting on a decision
     bl.sort(key=lambda b: (not b.get("gating", True), b["stale"]))
@@ -288,7 +290,9 @@ def weekly(con, weeks=12, limit=30):
                         head_sha=r["head_sha"], head_branch=r["head_branch"], prepare=r["prepare_conclusion"],
                         lanes=lanes.get(r["run_id"], {})))
     cron = meta.get("cron") or "0 8 * * 0"
-    return dict(runs=out, devices=WEEKLY_DEVICES, weeks=weeks, collected_at=meta.get("collected_at"), workflow_url=WEEKLY_WF_URL,
+    slugs = sorted({p.get("slug") for r in out for l in (r["lanes"] or {}).values() if l for p in l.get("pipelines") or [] if p.get("slug")})
+    return dict(owners={s: pipeline_owner(s) for s in slugs},   # WP-B: who acts on a failing pipeline (CODEOWNERS group, or None)
+                runs=out, devices=WEEKLY_DEVICES, weeks=weeks, collected_at=meta.get("collected_at"), workflow_url=WEEKLY_WF_URL,
                 repo=REPO, schedule=dict(text=f"Sun 08:00 UTC (cron {cron})" if cron == "0 8 * * 0" else f"cron {cron}", cron=cron,
                                          enabled=None if "schedule_enabled" not in meta else meta["schedule_enabled"] == "1"))
 
@@ -546,9 +550,19 @@ def merge_publish_blockers(bl):
             b["next"] = dict(en=f"{tag} is a final tag: a rerun builds the same commit and fails again. Options: {tag}.post1 with the fix, "
                                  "an out-of-band upload of this artifact, or a known issue in the release notes.",
                              vi=f"{tag} là tag final: chạy lại sẽ build cùng commit và lỗi lại. Lựa chọn: ra {tag}.post1 có bản sửa, "
-                                "upload riêng artifact này, hoặc ghi known issue trong release note.")
+                                "upload riêng artifact này, hoặc ghi là vấn đề đã biết trong release note.")
         out.append(b)
     return out
+
+
+def pipeline_owner(slug):
+    """CODEOWNERS of a dev gate's pipeline file (.buildkite/k3_tests/<x>/pipeline.yml) as an owner dict: a GROUP, never one person."""
+    pf = re.fullmatch(r"k3-(\w+)-tests?", slug or "")
+    # k3-blend-test -> blend/, xpu-mp-test and unit-tests-xpu -> xpu/, amd-mp-test -> amd/ (weekly lanes)
+    cand = ([pf.group(1)] if pf else []) + [t for t in (slug or "").split("-") if t not in ("k3", "test", "tests", "mp", "unit")]
+    d = next((c for c in cand if (CLONE / ".buildkite" / "k3_tests" / c / "pipeline.yml").is_file()), None)
+    own = codeowners_of(f".buildkite/k3_tests/{d}/pipeline.yml") if d else []
+    return dict(who=", ".join(own[:4]) + (f" +{len(own) - 4}" if len(own) > 4 else ""), how="pipeline_codeowners") if own else None
 
 
 def enrich_blockers(con, bl):
@@ -575,7 +589,7 @@ def enrich_blockers(con, bl):
             b["next"] = dict(en=f"{tag} is a final tag: decide between {tag}.post1 with the fix, an out-of-band upload of this artifact, "
                                 "or a known issue in the release notes, and record it.",
                              vi=f"{tag} là tag final: chọn giữa {tag}.post1 có bản sửa, upload riêng artifact này, "
-                                "hoặc known issue trong release note, rồi ghi lại quyết định.")
+                                "hoặc nêu là vấn đề đã biết trong release note, rồi ghi lại quyết định.")
         if b["kind"] in ("artifact", "publish"):
             b["decide_cmd"] = decide_cmd(b["id"])
     return bl

@@ -15,9 +15,9 @@ CHROME = r"C:\Program Files\Google\Chrome\Application\chrome.exe"
 HERE = Path(__file__).resolve().parent
 PAGE = HERE.parents[1] / "06_PR_TO_CI_VISUAL.html"
 OUT = HERE.parent / "ux_review"
-TABS = ["obs/today", "obs/hist", "obs/release", "obs/coming", "obs/cost", "obs/overlap", "obs/research",
-        "gates/guide", "gates/tiers", "cpu/overview", "cpu/tiers", "cpu/cost", "gpu/overview", "gpu/tiers", "gpu/explore",
-        "r1130/baseline", "r1130/cpu", "r1130/green", "r1130/retry", "r1130/prs", "r1130/track", "r1130/repro", "r1130/quality"]
+# the 11 nav destinations (content plan 2026-11-29) and Usage on its CPU side
+TABS = ["obs/today", "obs/coming", "obs/weekly", "obs/release", "obs/overlap", "r1130/baseline", "r1130/cpu", "r1130/flow", "obs/impact",
+        "gates/tiers", "cpu/tiers", "r1130/method"]
 EXTRA = ["e/pr/5673", "e/pr/6624", "ux"]          # Inspector (open PR), Inspector with a sequence diagram, design system
 LAYOUT = {1440: dict(scale=0.5, cols=2, fold=1100), 768: dict(scale=0.5, cols=3, fold=1100), 390: dict(scale=0.7, cols=5, fold=1000)}
 PER_SHEET = 8

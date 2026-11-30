@@ -4,7 +4,7 @@ Why an iframe: headless Chrome has a minimum window width (518 px measured 2026-
 `--window-size=390,...` screenshots are a 518 px page cut at 390 px and show overflow that does not exist.
 The page is loaded in a 390 px iframe inside a wide window instead (CSS width 375 px after the scrollbar).
 
-Run:  python -X utf8 check_mobile.py [tab ...] [--shot DIR]     default tabs: today release coming overlap opt_cpu opt_gpu trace
+Run:  python -X utf8 check_mobile.py [tab ...] [--shot DIR]     default: the 11 nav destinations, then the old hashes (redirects)
 Prints one line per tab: OK, or the outermost elements that stick out. Exit 1 when any tab overflows.
 """
 import argparse
@@ -17,10 +17,13 @@ from pathlib import Path
 
 CHROME = r"C:\Program Files\Google\Chrome\Application\chrome.exe"
 PAGE = Path(__file__).resolve().parents[2] / "06_PR_TO_CI_VISUAL.html"
-TABS = ["today", "hist", "release", "coming", "cost", "obs/cost/gpu", "overlap", "research",          # Release Management (merged tabs 2026-11-24)
-        "gates/guide", "gates/tiers", "cpu/overview", "cpu/tiers", "cpu/cost",  # Release Exploration
-        "gpu/overview", "gpu/tiers", "gpu/explore",
-        "r1130/baseline", "r1130/cpu", "r1130/green", "r1130/retry", "r1130/prs", "r1130/track", "r1130/repro", "r1130/quality"]  # Report 1130
+# the 11 destinations of the nav (content plan 2026-11-29)
+TABS = ["today", "coming", "weekly", "release", "overlap",                          # Triage · Release · Changes
+        "r1130/baseline", "r1130/flow", "impact",                                   # CI cost: Usage · Speed · CI optimization
+        "gates/tiers", "cpu/tiers", "r1130/method"]                                 # Reference
+# old hashes of merged and cut tabs: redirect cases only (the page must also fit after it lands, e.g. Usage on the CPU side)
+REDIRECTS = ["hist", "trace", "cost", "obs/cost/gpu", "research", "gates/guide", "cpu/overview", "cpu/cost", "gpu/overview", "gpu/tiers", "gpu/explore",
+             "r1130/cpu", "r1130/green", "r1130/retry", "r1130/prs", "r1130/track", "r1130/repro", "r1130/quality"]
 
 FRAME = """<html><body style="margin:0;background:#888"><iframe id="f" src="{src}" style="width:390px;height:{h}px;border:0;background:#fff"></iframe><pre id="R"></pre>
 <script>document.getElementById('f').onload=()=>setTimeout(()=>{{const d=document.getElementById('f').contentDocument,v=d.defaultView;
@@ -52,7 +55,7 @@ def run(tab, lang, shot_dir, tmp, css="", theme=""):
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("tabs", nargs="*", default=TABS)
+    ap.add_argument("tabs", nargs="*", default=TABS + REDIRECTS)
     ap.add_argument("--lang", default="vi")
     ap.add_argument("--shot", help="also save a screenshot per tab into this folder")
     ap.add_argument("--css", help="try extra CSS from this file without rebuilding the page")

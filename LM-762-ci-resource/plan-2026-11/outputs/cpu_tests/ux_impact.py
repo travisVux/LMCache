@@ -65,8 +65,8 @@ const LG=(window.I18N&&I18N.lang)||'en',DEC=LG==='vi'?',':'.';
 const num=x=>parseFloat(LG==='vi'?x.replace(/\u202f/g,'').replace(/\./g,'').replace(',','.'):x.replace(/,/g,''));
 const nums=s=>(String(s).match(/\d[\d\u202f.,]*\d|\d/g)||[]).map(num);
 const IMS='section[data-tab="impact"]',texts=()=>{const out=[];const tw=document.createTreeWalker(document.body,NodeFilter.SHOW_TEXT);let n;
-  while(n=tw.nextNode()){const p=n.parentElement;if(!p||!p.closest(IMS)||p.closest('code,pre,script,style,.obsraw'))continue;const v=n.nodeValue.trim();if(v)out.push(v);}
-  qa(IMS+' [data-tip]').forEach(e=>out.push(e.getAttribute('data-tip')));qa(IMS+' [aria-label]').forEach(e=>out.push(e.getAttribute('aria-label')));return out;};
+  while(n=tw.nextNode()){const p=n.parentElement;if(!p||!p.closest(IMS)||p.closest('code,pre,script,style,.obsraw,#proposals'))continue;   /* WP-C: the proposals backlog quotes workflow names and tracked metrics; it has its own rules (verify_page) */const v=n.nodeValue.trim();if(v)out.push(v);}
+  qa(IMS+' [data-tip]').forEach(e=>{if(!e.closest('#proposals'))out.push(e.getAttribute('data-tip'));});qa(IMS+' [aria-label]').forEach(e=>{if(!e.closest('#proposals'))out.push(e.getAttribute('aria-label'));});return out;};
 // I-10 a part with n = 0 (post-merge builds) is 'no data', hatched, NOT in the sum; the chart says its share of before; the sum still closes
 const devm=M('dev_tested'),tt=M('gpu_h_day'),tp_=M('gpu_h_day_pr');R.post0=!!devm&&!hasN(val(devm,A.id));
 if(R.post0){const pr=q('#imMp [data-part="post"]'),txt=pr?pr.textContent:'',bpost=val(tt,VS[0].id).value-val(tp_,VS[0].id).value;
@@ -81,7 +81,7 @@ if(R.post0){const pr=q('#imMp [data-part="post"]'),txt=pr?pr.textContent:'',bpos
   R.n0bad=Object.keys(R.n0).filter(k=>!R.n0[k]);}
 // I-11 VI number format: every tooltip / aria-label in the tab, and the live tooltip on focus
 R.numBad=[];const tipsAll=qa(IMS+' [data-tip]').map(e=>e.getAttribute('data-tip')).concat(qa(IMS+' [aria-label]').map(e=>e.getAttribute('aria-label')));
-tipsAll.forEach(t=>{if(LG==='vi'?/\d\.\d/.test(t)||/\d,\d{3}(?!\d)/.test(t):/\d,\d{1,2}(?!\d)/.test(t)||/\u202f/.test(t))R.numBad.push(t.slice(0,60));});
+tipsAll.forEach(t=>{if(LG==='vi'?/\d\.(?!\d{3}(?!\d))\d/.test(t)||/\d,\d{3}(?!\d)/.test(t):/\d,\d{1,2}(?!\d)/.test(t)||/\u202f/.test(t))R.numBad.push(t.slice(0,60));});
 {const d=q('#imGpu .im-row[data-key="gpu_h_per_push"] .im-dot.a')||q('#imGpu .im-dot.a');if(d){d.focus();await Wt(60);const tx=(document.getElementById('imTip')||{}).textContent||'';
   R.tipNum=LG==='vi'?/\d,\d/.test(tx)&&!/\d\.\d/.test(tx):/\d\.\d/.test(tx)&&!/\d,\d{1,2}(?!\d)/.test(tx);d.blur();}else R.tipNum=false;}
 R.numBad=R.numBad.slice(0,4);
@@ -112,7 +112,7 @@ R.over=R.over.slice(0,6);
 // I-8 VI text + live EN / VI switch
 const L0=window.I18N&&I18N.lang;
 if(L0==='vi'){const left=[];const tw=document.createTreeWalker(document.body,NodeFilter.SHOW_TEXT);let n;
-  while(n=tw.nextNode()){const s=n.nodeValue.trim(),p=n.parentElement;if(!s||!p||!p.closest('section[data-tab="impact"]')||p.closest('code,pre,script,style,.obsraw'))continue;
+  while(n=tw.nextNode()){const s=n.nodeValue.trim(),p=n.parentElement;if(!s||!p||!p.closest('section[data-tab="impact"]')||p.closest('code,pre,script,style,.obsraw,#proposals .oc-chg,#proposals .oc-ev,#proposals .oc-state'))continue;
     const hits=(s.match(/(?<![\p{L}\-_])(the|is|are|and|of|to|on|when|only|with|for|runs|files|passed|show|see|per|not|in|a|too|early|better|worse|before|after)(?![\p{L}\-_])/giu)||[]).length;if(hits>=2)left.push(s.slice(0,80));}
   R.untranslated=left;R.viVerdict=/[ăâđêôơư]/i.test(((V||{}).textContent)||'');}
 if(window.I18N){const h0=q('#imWinH').textContent;I18N.setLang(L0==='vi'?'en':'vi');await Wt(200);const h1=q('#imWinH').textContent;R.switch=h0!==h1&&!!q('#imWin [data-im="verdict"]');I18N.setLang(L0);await Wt(200);R.switchBack=q('#imWinH').textContent===h0;}

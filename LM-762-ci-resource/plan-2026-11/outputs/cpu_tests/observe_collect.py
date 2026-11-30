@@ -20,7 +20,7 @@ import urllib.parse
 import urllib.error
 import urllib.request
 from concurrent.futures import ThreadPoolExecutor
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 
 import sys  # noqa: E402
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))  # -I drops the script dir
@@ -87,15 +87,20 @@ def gql(query, after=None, tries=3):
 
 
 def prs_gql():
-    """Same as the page: CONFIG.pr_pages pages of 50, then mergeStateStatus for approved PRs only."""
+    """Same as the page: every open PR opened in the last CONFIG.pr_window_days days (newest first, pages of 50,
+    capped at CONFIG.pr_pages pages), then mergeStateStatus for approved PRs only."""
+    days = CONFIG["pr_window_days"]
+    since = (datetime.now(timezone.utc) - timedelta(days=days)).strftime("%Y-%m-%dT%H:%M:%SZ")
     out, after = None, None
     for _ in range(CONFIG["pr_pages"]):
         p = gql(PR_QUERY, after)["repository"]["pullRequests"]
-        out = out or dict(totalCount=p["totalCount"], nodes=[])
-        out["nodes"] += p["nodes"]
-        if not p["pageInfo"]["hasNextPage"]:
+        out = out or dict(totalCount=p["totalCount"], nodes=[], window_days=days, since=since)
+        out["nodes"] += [n for n in p["nodes"] if n["createdAt"] >= since]
+        if not p["pageInfo"]["hasNextPage"] or not p["nodes"] or p["nodes"][-1]["createdAt"] < since:
             break
         after = p["pageInfo"]["endCursor"]
+    else:
+        ERRORS.append(f"prs_gql: PR list capped at {CONFIG['pr_pages'] * 50}: some PRs opened in the last {days} days are missing")
     ap = [n["number"] for n in out["nodes"] if n["reviewDecision"] == "APPROVED" and not n["isDraft"]]
     if ap:
         d = gql(MSTATE_QUERY.replace("__PRS__", " ".join(f"p{n}:pullRequest(number:{n}){{number mergeStateStatus}}" for n in ap)))

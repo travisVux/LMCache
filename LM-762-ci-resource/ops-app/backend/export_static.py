@@ -23,12 +23,11 @@ def main():
     if DIST.exists():
         shutil.rmtree(DIST)
     shutil.copytree(FRONTEND, DIST)
-    shell = DIST / "shell.html"   # optional single-bar shell; index.html = the page with its 3 views
-    (DIST / "index.html").rename(shell)
-    shell.write_text(shell.read_text(encoding="utf-8").replace("<head>", "<head><script>window.OPS_STATIC=true</script>", 1),
-                     encoding="utf-8")
-    # frontend / data split (split_page.py): index.html + legacy.html keep no data; data/<build>/*.json + manifest.json
-    man = split_page.split({"index.html": legacy.PAGE.read_text(encoding="utf-8"), "legacy.html": legacy.html()}, DIST)
+    # frontend/index.html is the redirect that replaced the second nav (2026-11-29): it is published as shell.html, so an
+    # old shell.html#... link opens the page on the same view and is never a 404. index.html = the page itself.
+    (DIST / "index.html").rename(DIST / "shell.html")
+    # frontend / data split (split_page.py): index.html keeps no data; data/<build>/*.json + manifest.json
+    man = split_page.split({"index.html": legacy.PAGE.read_text(encoding="utf-8")}, DIST)
     print(f"data build {man['build']}: {len(man['files'])} files, {sum(f['bytes'] for f in man['files'].values()) / 2**20:.1f} MB; "
           + ", ".join(f"{k} {v['bytes'] / 2**10:.0f} KB ({v['scripts']} scripts)" for k, v in man["pages"].items()))
     big, n = [], 0

@@ -12,16 +12,21 @@ PAGE = str(_Path(__file__).resolve().parents[2] / "06_PR_TO_CI_VISUAL.html")
 
 HTML = r"""
 <!-- ONBOARD:HTML:START -->
-<section class="card" data-view="gates" data-tab="guide">
+<!-- content plan 4.9 (2026-11-29): the LMCache explainer, "run tests on a laptop", the error table and "how the page data is
+     refreshed" belong in the repo docs and are no longer emitted; the gate table lives in Gates & tests (#mergeGate, build_gates.py).
+     The old sections stay below inside a <template> so nothing is lost and no script sees them. -->
+<template id="obRetired">
+<section class="card" data-tab="guide">
   <div class="head"><h2>0a · How LMCache works and where the 28 areas live</h2>
   <p class="sub">The prompt lifecycle, the storage tiers, five codebase terms and a jump table to the 28 feature areas.</p></div>
   <div id="obMental"></div>
 </section>
-<section class="card" data-view="gates" data-tab="guide">
+<section class="card" data-tab="guide">
   <div class="head"><h2>0b · Gates, local test runs and data refresh</h2>
   <p class="sub">What blocks a merge and a release, pytest commands for a laptop (no GPU) and how the page data is refreshed.</p></div>
   <div id="obRunbook"></div>
 </section>
+</template>
 <!-- ONBOARD:HTML:END -->
 """
 
@@ -82,8 +87,8 @@ JS = r"""
     w.append(el('p',{class:'ob-lead'},
       T('LMCache is a KV cache layer for LLM engines (vLLM, SGLang, TensorRT-LLM). ',
         'LMCache là lớp KV cache cho các LLM engine (vLLM, SGLang, TensorRT-LLM). '),
-      T('It stores the KV cache of long prompts in CPU RAM (L1) or disk / cloud (L2) and streams it back to the GPU, so time-to-first-token drops from seconds to milliseconds.',
-        'Nó lưu KV cache của prompt dài vào RAM CPU (L1) hoặc ổ đĩa / cloud (L2) rồi nạp lại vào GPU, nên thời gian tới token đầu giảm từ vài giây xuống vài mili-giây.')
+      T('It stores the KV cache of long prompts in CPU RAM (L1) or disk / cloud (L2) and loads it back to the GPU, so a repeated prompt does not have to be computed again and the first token comes sooner.',
+        'Nó lưu KV cache của prompt dài vào RAM CPU (L1) hoặc ổ đĩa / cloud (L2) rồi nạp lại vào GPU, nên prompt lặp lại không phải tính lại và token đầu tiên ra sớm hơn.')
     ));
 
     w.append(el('div',{class:'ob-subh'},T('Prompt lifecycle','Vòng đời của một prompt')));
@@ -117,8 +122,8 @@ JS = r"""
        T('Durable storage tier across Local NVMe SSD (O_DIRECT), AWS S3, MinIO, Valkey/Redis, Bigtable, Mooncake, NIXL, and HF3FS.',
          'Tầng lưu trữ bền vững trên NVMe SSD cục bộ (O_DIRECT), S3, MinIO, Valkey/Redis, Bigtable, Mooncake, NIXL và HF3FS để chia sẻ đa node.')],
       [T('P2P transfer','Truyền ngang hàng P2P'),T('Direct GPU ↔ GPU','Truyền trực tiếp GPU ↔ GPU'),'#8b5cf6',
-       T('Peer-to-peer KV streaming directly between GPU worker nodes over the network without bottlenecking central storage.',
-         'Các GPU node tự truyền trực tiếp KV cache cho nhau qua mạng ngang hàng, không làm nghẽn máy chủ lưu trữ trung tâm.')],
+       T('GPU worker nodes send KV cache to each other directly over the network, so the shared storage server is not in the path.',
+         'Các GPU node gửi KV cache trực tiếp cho nhau qua mạng, không cần đi qua máy chủ lưu trữ chung.')],
       [T('GDS (direct DMA)','GDS (đọc/ghi DMA)'),T('NVMe ↔ GPU VRAM','Đọc/ghi thẳng NVMe ↔ VRAM'),'#f59e0b',
        T('GPU Direct Storage (cuFile / hipFile / muFile / uGDS) streams KV between NVMe disks and GPU VRAM via DMA, bypassing CPU RAM.',
          'GPU Direct Storage (cuFile / hipFile / muFile / uGDS) đọc/ghi thẳng từ ổ NVMe vào VRAM GPU qua đường DMA, bỏ qua nghẽn CPU RAM.')]
@@ -182,7 +187,7 @@ JS = r"""
       el('tr',{},
         el('td',{class:'k'},T('Release gate','Gate release')),el('td',{class:'lat'},el('span',{class:'rd-chip attn'},T('Blocks release','Chặn release'))),
         el('td',{class:'d wide'},T('publish.yml builds the PyPI wheels and Docker images only if GHA Test passes on py3.11–3.14. On PRs that job is advisory, so a red GHA Test does not block the merge but does block the next release.',
-                      'publish.yml chỉ build PyPI wheel và Docker image khi GHA Test đạt trên py3.11–3.14. Ở PR job này chỉ tham khảo, nên GHA Test đỏ không chặn merge nhưng sẽ chặn release tiếp theo.'))
+                      'publish.yml chỉ build PyPI wheel và Docker image khi GHA Test đạt trên py3.11–3.14. Ở PR job này chỉ tham khảo, nên GHA Test đỏ không chặn merge nhưng sẽ chặn bản phát hành tiếp theo.'))
       )
     );
     w.append(el('table',{class:'rd-table rd-list ob-t'},el('thead',{},el('tr',{},el('th',{},T('Gate','Gate')),el('th',{},T('Blocks','Chặn')),el('th',{},T('What runs','Chạy gì')))),gates));

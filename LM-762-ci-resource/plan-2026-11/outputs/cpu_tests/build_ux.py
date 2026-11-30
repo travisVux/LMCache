@@ -48,21 +48,20 @@ def put(page, start, end, block, anchor, before=True):
 
 
 def p1_summary():
-    """First 30-day window (outputs/P1): the MP-pipeline figures the GPU tab cards quote (review C2 / C5)."""
-    d = Path(__file__).resolve().parent.parent / "P1"
+    """MP-pipeline figures the GPU tab cards quote (review C2 / C5), from the ONE shared baseline (baseline.py: P1_full),
+    so every GPU figure on the page has the same window (round 3: the old outputs/P1 window is no longer used)."""
+    import baseline
+    d = Path(baseline.folder())
     try:
         S = json.loads((d / "build_level_summary.json").read_text(encoding="utf-8"))
     except (OSError, ValueError):
         return None
-    w = None
-    for f in (d / "window.json", d / "raw" / "window.json"):
-        if f.is_file():
-            try:
-                w = json.loads(f.read_text(encoding="utf-8"))
-            except ValueError:
-                pass
+    try:
+        since, until = baseline.data_range(str(d))
+    except (OSError, ValueError, KeyError):
+        since, until = None, None
     return dict(gpu_h=round(S["gpu_min_total_pr"] / 60, 1), retry_gpu_min=round(S["retry_gpu_min_pr"]), cancel_gpu_min=round(S["canceled_gpu_min_pr"]),
-                builds=S["pr_builds_total"], prs=S["distinct_prs"], since=(w or {}).get("since", "2026-10-05"), until=(w or {}).get("until", "2026-11-04"))
+                builds=S["pr_builds_total"], prs=S["distinct_prs"], since=since, until=until, src=baseline.pick())
 
 
 def pipeline_owners():
@@ -141,6 +140,17 @@ def sync_p1():
              (r"p90 288\b", f"p90 {round(S['passed_pr_build_duration_min_p90'])}"),
              (r"\b87(?= (min|phút) p50)", f"{round(S['passed_pr_build_duration_min_p50'])}"),
              (r"\b518(?= → ~3 GPU)", f"{round(S['gpu_min_per_pr_build_p50'])}")]
+    # round 3 (decision 1): these texts keep the old MP window (outputs/P1), not the shared baseline: say so next to the figure
+    w = {}
+    for wf in (f.parent / "window.json", f.parent / "raw" / "window.json"):
+        if wf.is_file():
+            try:
+                w = json.loads(wf.read_text(encoding="utf-8"))
+                break
+            except ValueError:
+                pass
+    end = str(w.get("until") or "2026-11-04")[5:10]
+    rules += [(r"(GPU-h / 30 d)(?![a-z(])", rf"\1 (old window to {end})"), (r"(GPU-giờ / 30 ngày)(?! \()", rf"\1 (khung cũ tới {end})")]
     page = open(PAGE, encoding="utf-8", newline="").read()
     done = []
     for rx, to in rules:

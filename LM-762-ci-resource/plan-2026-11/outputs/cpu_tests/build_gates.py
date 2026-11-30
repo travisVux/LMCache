@@ -20,9 +20,11 @@ PAGE = str(_Path(__file__).resolve().parents[2] / "06_PR_TO_CI_VISUAL.html")
 
 GATES_HTML = r"""
 <!-- GATES:HTML:START -->
-<section class="card" data-view="gates" data-tab="guide">
-  <div class="head"><h2>1 · Merge &amp; release gates</h2>
-  <p class="sub">Every check a PR meets on dev today, grouped by what it blocks.</p></div>
+<section class="card" data-view="gates" data-tab="tiers" id="mergeGate">
+  <div class="head"><h2>1 · What must pass before a merge and a release</h2>
+  <p class="g-hl" id="gReq">Merge needs the required checks of dev.</p>
+  <p class="note" id="gReqSrc">Source: branch protection of dev.</p>
+  <p class="sub" data-ux="lead">A draft PR runs DCO, Check code quality and the CPU tests on Python 3.12, and no GPU job. A ready PR must pass the required checks; the heavy multiprocess suite runs only with the full label. Every check on dev today, grouped by what it blocks:</p></div>
   <table class="gate rd-table rd-list" id="gJobs"><thead><tr><th>Job</th><th>Blocks</th><th>Tier</th><th>Runs on</th><th>What it runs</th><th class="r">Time</th></tr></thead><tbody></tbody></table>
 </section>
 <!-- GATES:HTML:END -->
@@ -30,9 +32,9 @@ GATES_HTML = r"""
 
 IMPACT_HTML = r"""
 <!-- GATES:IMPACT:START -->
-<section class="card" data-view="gates" data-tab="tiers">
+<section class="card" data-view="gates" data-tab="tiers" id="changeImpact">
   <div class="head"><h2>5 · Change impact: feature area → what must run</h2>
-  <p class="sub">Pick a feature area (same numbering as the Unit-test view) to see its P8 target tiers.</p></div>
+  <p class="sub" data-ux="lead">Pick the feature area a change touches to see its target tiers, the unit tests that guard it and the E2E workloads.</p></div>
   <div class="ex-bar"><select id="impA" aria-label="Feature area"></select></div>
   <div class="imp" id="impOut"></div>
 </section>
@@ -41,10 +43,10 @@ IMPACT_HTML = r"""
 
 WLM_HTML = r"""
 <!-- GATES:WLM:START -->
-<section class="card" data-view="gpu" data-tab="tiers">
-  <div class="head"><h2>3 · E2E workload matrix</h2>
-  <p class="sub">One row per MP workload: what it checks, what only it catches, where it moves.</p></div>
-  <div style="overflow-x:auto"><table class="wlm" id="wlm"><thead><tr><th>Workload</th><th class="r">GPU</th><th class="r">GPU-min / 30 d</th><th>What it checks</th><th>Only it catches</th><th>Already covered by</th><th>Moves to</th></tr></thead><tbody></tbody></table></div>
+<section class="card" data-view="gates" data-tab="tiers" id="workloads">
+  <div class="head"><h2>7 · Multiprocess workloads: what each one checks</h2>
+  <p class="sub" data-ux="lead">One row per multiprocess workload: what it checks, what only it catches, its GPUs and its GPU hours.</p></div>
+  <div style="overflow-x:auto"><table class="wlm" id="wlm"><thead><tr><th>Workload</th><th class="r">GPUs</th><th class="r">GPU-h</th><th>What it checks</th><th>Only it catches</th></tr></thead><tbody></tbody></table></div>
 </section>
 <!-- GATES:WLM:END -->
 """
@@ -110,6 +112,14 @@ JS = r"""
   // area numbering identical to the Unit-test view (group.index)
   const AC={};{let gi=0,ii=0,last=null;CD.areas.forEach(a=>{if(a.group!==last){last=a.group;gi++;ii=0;}AC[a.id]=gi+'.'+(++ii);});}
 
+  function reqLine(){const p=$('#gReq'),s=$('#gReqSrc');if(!p)return;const v=V();let RC={};try{RC=(JSON.parse(document.getElementById('obsHist').textContent).report||{}).required_checks||{};}catch(e){}
+    const ns=(RC.names||[]).map(x=>String(x).replace(/^buildkite\//,'')).sort((a,b)=>/^k3/.test(a)-/^k3/.test(b));if(!ns.length)return;
+    p.replaceChildren();p.append(document.createTextNode(v?`Merge cần ${ns.length} check bắt buộc: `:`Merge needs ${ns.length} required checks: `),el('b',{},ns.join(', ')),document.createTextNode('.'));
+    if(s){s.replaceChildren(el('b',{},v?'Nguồn: ':'Source: '),document.createTextNode(v?`branch protection của dev · đọc ngày ${RC.as_of||'?'} · danh sách có thể đã cũ · `:`branch protection of dev · read ${RC.as_of||'?'} · the list may be out of date · `));
+      const a=el('a',{href:'#r1130/method'},v?'giới hạn dữ liệu →':'data limits →');a.addEventListener('click',e=>{e.preventDefault();window.vizNav&&vizNav.show('r1130','method');setTimeout(()=>{const x=document.getElementById('dataLimits');if(x)x.scrollIntoView({block:'start'});},120);});s.appendChild(a);}}
+  // the P8 change-class matrix is a proposal: it sits in a closed fold under its title
+  function foldPlan(){const m=$('#matrix'),sx=m&&m.closest('section');if(!sx)return;{const o=sx.querySelector('details.g-plan>summary');if(o){o.textContent=V()?'Đề xuất (P8), hiện chưa chạy':'Proposal (P8), not running today';return;}}const d=el('details',{class:'rd-fold g-plan'}),sm=el('summary',{},V()?'Đề xuất (P8), hiện chưa chạy':'Proposal (P8), not running today');d.appendChild(sm);
+    [...sx.children].filter(c=>!c.classList.contains('head')).forEach(c=>d.appendChild(c));sx.appendChild(d);}
   function jobs(){const tb=$('#gJobs tbody');if(!tb)return;const v=V();tb.replaceChildren();
     [['merge','Blocks merge','Chặn merge'],['release','Blocks release (not merge)','Chặn release (không chặn merge)'],['advisory','Advisory only','Chỉ tham khảo']].forEach(([g,en,vn])=>{
       const js=GD.jobs.filter(j=>j.gate[0]===g);if(!js.length)return;
@@ -118,12 +128,17 @@ JS = r"""
         j.gate.forEach((x,i)=>{if(i)c2.append(' ');c2.appendChild(el('span',{class:'rd-chip '+GL[x][2]},GL[x][v]));});if(j.tier)c3.appendChild(chip(j.tier));
         tr.append(c1,c2,c3,el('td',{},j.runs[v]),el('td',{class:'wide'},j.what[v]),el('td',{class:'r'},j.time[v]));tb.appendChild(tr);});});}
 
-  function gloss(){const tb=$('#tierGloss');if(!tb)return;const v=V();tb.replaceChildren();
-    [['applied','Applied today (a job runs it)','Đang áp dụng (có job chạy)'],['planned','Planned (P8 target, no job yet)','Kế hoạch (mục tiêu P8, chưa có job)']].forEach(([s,en,vn])=>{
-    const h=el('tr',{class:'grp'});h.appendChild(el('td',{colspan:'6'},v?vn:en));tb.appendChild(h);
+  // WP-C (content plan 4.9): the planned tiers sit in a closed fold "Proposal (P8), not running today" under the tiers that run today
+  function gloss(){const tb=$('#tierGloss');if(!tb)return;const v=V();tb.replaceChildren();const tbl=tb.closest('table');let pd=document.getElementById('tierGlossPlanF');
+    if(!pd&&tbl){const t=el('table',{class:'gloss'}),th=el('thead'),w=el('div',{style:'overflow-x:auto'});th.append(el('tr'));t.append(th,el('tbody',{id:'tierGlossPlan'}));w.append(t);pd=el('details',{class:'rd-fold g-plan',id:'tierGlossPlanF'});pd.append(el('summary'),w);tbl.after(pd);}
+    if(pd){pd.querySelector('summary').textContent=v?'Đề xuất (P8), hiện chưa chạy: các bậc dự kiến':'Proposal (P8), not running today: planned tiers';
+      pd.querySelector('thead tr').replaceChildren(...[['Step','Bậc'],['In plain words','Nói đơn giản'],['Runs on / time','Chạy trên / thời gian'],['What it catches','Bắt được lỗi gì'],['Example','Ví dụ'],['Exists today?','Đã có chưa?']].map(x=>el('th',{},x[v])));}
+    const tp=$('#tierGlossPlan');if(tp)tp.replaceChildren();
+    [['applied','Applied today (a job runs it)','Đang áp dụng (có job chạy)'],['planned','Planned (P8 target, no job yet)','Kế hoạch (mục tiêu P8, chưa có job)']].forEach(([s,en,vn])=>{const tb_=s==='planned'&&tp?tp:tb;
+    if(tb_===tb){const h=el('tr',{class:'grp'});h.appendChild(el('td',{colspan:'6'},v?vn:en));tb.appendChild(h);}
     GD.tiers.filter(t=>t.status===s).forEach(t=>{const tr=el('tr',{class:s}),k=el('td',{class:'k'});k.append(chip(t.id),document.createTextNode(' '+t.name));
       const ex=el('td');ex.appendChild(el('code',{},t.example));const st=el('td');st.appendChild(el('span',{class:'pill '+t.exists[0]},t.exists[1+v]));
-      tr.append(k,el('td',{},t.plain[v]),el('td',{},t.hw[v]+' · '+t.cost[v]),el('td',{},t.catches[v]),ex,st);tb.appendChild(tr);});});}
+      tr.append(k,el('td',{},t.plain[v]),el('td',{},t.hw[v]+' · '+t.cost[v]),el('td',{},t.catches[v]),ex,st);tb_.appendChild(tr);});});}
 
   function impactOf(aid){const cls=GD.area_class[aid]||'core';const C=GD.classes.find(c=>c.id===cls);
     const req=Object.entries(C.tiers).filter(([,x])=>x===1).map(([k])=>k),cond=Object.entries(C.tiers).filter(([,x])=>x===2).map(([k])=>k);
@@ -135,13 +150,13 @@ JS = r"""
     const box=(title)=>{const b=el('div',{class:'box'});b.appendChild(el('h4',{},title));out.appendChild(b);return b;};
     const b1=box(v?'1 · Loại thay đổi':'1 · Change class');b1.append(el('code',{},I.cls),el('div',{class:'sd'},I.C.paths));
     const b2=box(v?'2 · Tầng test mục tiêu (P8)':'2 · Target tiers (P8)');const ch=el('div',{class:'chips'});I.req.forEach(t=>ch.appendChild(chip(t)));I.cond.forEach(t=>ch.appendChild(chip(t,true)));b2.appendChild(ch);
-    b2.appendChild(el('div',{class:'sd'},v?'Nét đứt = kế hoạch, chưa chạy · ? = chỉ khi sub-path khớp. Hôm nay: 4 check bắt buộc + MP smoke cho mọi PR code ready.':'Dashed = planned, not running yet · ? = only when the sub-path matches. Today: the 4 required checks + MP smoke on every ready code PR.'));
+    b2.appendChild(el('div',{class:'sd'},v?'Nét đứt = kế hoạch, chưa chạy · ? = chỉ khi sub-path khớp. Hiện tại: 4 check bắt buộc + MP smoke cho mọi PR code ready.':'Dashed = planned, not running yet · ? = only when the sub-path matches. Now: the 4 required checks + MP smoke on every ready code PR.'));
     const b3=box(v?'3 · Unit test bảo vệ':'3 · Unit tests guarding it');b3.appendChild(el('div',{},`${fmt(a.passed)} ${v?'test trong':'tests in'} ${a.files} ${v?'file':'files'}`));
     if(a.notrun)b3.appendChild(el('div',{class:'sd'},`+${a.notrun} ${v?'file chỉ chạy trên GPU pod':'files only on the GPU pod'}`));
     const nv=(a.sm||{})['vLLM import']||0;if(nv)b3.appendChild(el('div',{class:'warn'},v?`⚠ ${nv}/${a.files} file import vLLM → chỉ chạy ở GHA Test, không gate merge nào bao phủ`:`⚠ ${nv}/${a.files} files import vLLM → run only on GHA Test, no merge gate covers them`));
     const l3=el('a',{href:'#cpu/explore'},v?'Mở trong Khám phá →':'Open in the explorer →');l3.addEventListener('click',e=>{e.preventDefault();const q=document.getElementById('exQ');if(q)q.value='';const s=document.getElementById('exA');if(s){s.value=a.id;s.dispatchEvent(new Event('input'));}window.vizNav&&vizNav.show('cpu','explore');});b3.appendChild(l3);
     const b4=box(v?'4 · Workload E2E':'4 · E2E workloads');if(I.wl.length){const ul=el('ul');I.wl.forEach(w=>ul.appendChild(el('li',{},w)));b4.appendChild(ul);}else b4.appendChild(el('div',{class:'sd'},v?'không có (chưa cần GPU E2E)':'none (no GPU E2E needed)'));
-    const l4=el('a',{href:'#gpu/tiers'},v?'Ma trận workload →':'Workload matrix →');l4.addEventListener('click',e=>{e.preventDefault();window.vizNav&&vizNav.show('gpu','tiers');});b4.appendChild(l4);}
+    const l4=el('a',{href:'#gates/tiers'},v?'Bảng workload ↓':'Workload table ↓');l4.addEventListener('click',e=>{e.preventDefault();const x=document.getElementById('workloads');if(x)x.scrollIntoView({block:'start'});});b4.appendChild(l4);}
 
   function fmLinks(){const v=V();const dets=[...document.querySelectorAll('#fm tr.det')];dets.forEach((d,i)=>{const a=CD.areas[i];if(!a)return;const I=impactOf(a.id);
     const cell=d.querySelector('td');let ln=cell.querySelector('.impline');if(ln)ln.remove();ln=el('div',{class:'impline'});
@@ -151,7 +166,7 @@ JS = r"""
 
   function wlm(){const tb=$('#wlm tbody');if(!tb)return;const v=V();tb.replaceChildren();const G={cpu:'series-3',gpu:'series-1',cond:'series-2'};
     GD.workloads.forEach(w=>{const tr=el('tr'),h=el('td');h.append(el('i',{class:'sw',style:`display:inline-block;margin-right:6px;background:var(--${G[w.group]})`}),document.createTextNode(w.home));
-      tr.append(el('td',{class:'n'},w.name),el('td',{class:'r'},w.gpus),el('td',{class:'r'},w.gpumin?fmt(w.gpumin):'0'),el('td',{},w.checks[v]),el('td',{class:'only'},w.only[v]||'—'),el('td',{class:'cov'},w.covered[v]||'—'),h);tb.appendChild(tr);});}
+      tr.append(el('td',{class:'n'},w.name),el('td',{class:'r'},w.gpus),el('td',{class:'r'},w.gpumin?fmt(Math.round(w.gpumin/60)):'0'),el('td',{},w.checks[v]),el('td',{class:'only'},w.only[v]||'—'));tb.appendChild(tr);});}
 
   function desc(){const v=V();document.querySelectorAll('section[data-view]').forEach(sec=>{const h=sec.querySelector('h2'),hd=sec.querySelector('.head');if(!h||!hd)return;
     const m=h.textContent.match(/^(\d+)/),it=m&&GD.desc[sec.dataset.view]&&GD.desc[sec.dataset.view][m[1]];let b=hd.querySelector('.sdesc');
@@ -168,17 +183,19 @@ JS = r"""
 
   // round 2 G4: window + reconciliation chip next to the workload GPU-min values (gates.py WL_COST, read from P1 at build time)
   function wlWin(){const W=GD.wl_cost;if(!W)return;const v=V(),win=`${W.since} → ${W.last}`;
-    const th=document.querySelector('#wlm thead th:nth-child(3)');if(th)th.textContent=(v?'GPU-phút · ':'GPU-min · ')+win;
+    const th=document.querySelector('#wlm thead th:nth-child(3)');if(th)th.textContent=(v?'Giờ GPU · ':'GPU-h · ')+win;
     const put=(anchor,id,txt)=>{const a=$(anchor);if(!a)return;let n=document.getElementById(id);if(!n){n=el('p',{class:'note',id});a.after(n);}n.textContent=txt;};
     const oth=W.other.length?(v?` · chưa có trong bảng: ${W.other.join(', ')}`:` · not in the chart: ${W.other.join(', ')}`):'';
-    const rec=v?`Khung ${win} (P1, UTC) · ${W.n_shown} workload = ${fmt(W.shown)} GPU-phút · cả ${W.n_all} workload = ${fmt(W.all)} · tổng PR của MP ${fmt(W.pr_total)} GPU-phút = ${fmt(W.pr_total_h)} GPU-giờ (bảng chi phí CI)${oth}`
+    const rec=v?`Khung ${win} (P1, UTC) · ${W.n_shown} workload = ${fmt(W.shown)} phút GPU · cả ${W.n_all} workload = ${fmt(W.all)} · tổng PR của MP ${fmt(W.pr_total)} phút GPU = ${fmt(W.pr_total_h)} giờ GPU (bảng chi phí CI)${oth}`
                :`Window ${win} (P1, UTC) · ${W.n_shown} workloads = ${fmt(W.shown)} GPU-min · all ${W.n_all} workloads = ${fmt(W.all)} · MP PR total ${fmt(W.pr_total)} GPU-min = ${fmt(W.pr_total_h)} GPU-h (CI cost home)${oth}`;
-    put('#wlm','wlWinT',rec);put('#bars + details','wlWinB',rec);
-    if(W.p8&&W.p8.gpu_min)put('#compare','wlWinC',v?`"Hôm nay" = bản chụp P8 (${W.p8.date}, ${W.p8.prs} PR, ${win}): ${fmt(W.p8.gpu_min)} GPU-phút. Bản xuất P1 hiện tại: ${fmt(W.pr_total)} GPU-phút cùng khung.`
+    put('#wlm','wlWinT',v?`Nguồn: bản xuất chi phí CI đầu tiên · ${win} (UTC), trước khi tách bộ multiprocess · ${W.n_shown} workload = ${fmt(Math.round(W.shown/60))} giờ GPU. Đây không phải khung của Mức dùng: không cộng hai số với nhau.`
+      :`Source: the first CI cost export · ${win} (UTC), before the multiprocess split · ${W.n_shown} workloads = ${fmt(Math.round(W.shown/60))} GPU-h. This is not the Usage window: do not add the two.`);put('#bars + details','wlWinB',rec);
+    if(W.p8&&W.p8.gpu_min)put('#compare','wlWinC',v?`"Hôm nay" = bản chụp P8 (${W.p8.date}, ${W.p8.prs} PR, ${win}): ${fmt(W.p8.gpu_min)} phút GPU. Bản xuất P1 hiện tại: ${fmt(W.pr_total)} phút GPU cùng khung.`
       :`"Today" = P8 snapshot (${W.p8.date}, ${W.p8.prs} PRs, ${win}): ${fmt(W.p8.gpu_min)} GPU-min. Current P1 export: ${fmt(W.pr_total)} GPU-min for the same window.`);}
 
-  const renderAll=()=>{jobs();gloss();impact();fmLinks();wlm();wlWin();desc();};
+  const renderAll=()=>{reqLine();jobs();gloss();impact();fmLinks();wlm();wlWin();desc();foldPlan();};
   addEventListener('langchange',renderAll);renderAll();
+  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',reqLine);
 })();
 </script>
 <!-- GATES:JS:END -->
@@ -247,7 +264,9 @@ H2_MATRIX = "4 · Change class → target tiers (P8 plan)"
 STATIC_SWAPS = [
     ("<h2>2 · Early-fail staircase (proposed)</h2>", f"<h2>{H2_STAIRS}</h2>"),
     ('<p class="sub">A PR climbs only as high as its change class needs. Height = relative cost. <span class="badge req">required today</span> jobs are named in the tooltip.</p>',
-     '<p class="sub">Test tiers by relative cost: solid = runs today, dashed = planned (P8).</p>'),
+     '<p class="sub">Test tiers by relative cost: the tiers that run today first (solid), then the planned ones (dashed, P8).</p>'),
+    ('<p class="sub">Test tiers by relative cost: solid = runs today, dashed = planned (P8).</p>',
+     '<p class="sub">Test tiers by relative cost: the tiers that run today first (solid), then the planned ones (dashed, P8).</p>'),
     ('<span><i class="sw" style="background:var(--series-3);display:inline-block"></i>CPU only (every code PR)</span>',
      '<span><i class="sw" style="background:var(--series-3);display:inline-block"></i>CPU</span>'),
     ('<span><i class="sw" style="background:var(--series-1);display:inline-block"></i>GPU: L1 unit pod required today; others only on path match</span>',
@@ -268,7 +287,7 @@ STATIC_SWAPS = [
      "'Buildkite cpu_e2e_validation in MP smoke (k3-multiprocess-smoke, every ready PR), ~3.6 min. Same script in GHA cpu_device.yml, 6 legs (advisory)'"),
 ]
 
-STEPS_JS = """      const steps = GD.tiers.filter(t => t.h).sort((a, b) => a.h - b.h).map(t => ({ id: t.id, name: t.name, hw: t.hw[0], cost: t.cost[0], h: t.h, c: CCOL[t.color], p: t.status === 'planned', d: (t.status === 'planned' ? 'Planned (P8), no job today. ' : 'Today: ' + t.job + '. ') + t.catches[0] }));
+STEPS_JS = """      const steps = GD.tiers.filter(t => t.h).sort((a, b) => ((a.status === 'planned') - (b.status === 'planned')) || a.h - b.h).map(t => ({ id: t.id, name: t.name, hw: t.hw[0], cost: t.cost[0], h: t.h, c: CCOL[t.color], p: t.status === 'planned', d: (t.status === 'planned' ? 'Planned (P8), no job today. ' : 'Today: ' + t.job + '. ') + t.catches[0] }));
       const st = $('#stairs'), ax = $('#stairsAxis');
       steps.forEach(s => {
         const col = el('div', { class: 'stepcol' + (s.p ? ' planned' : '') });
@@ -335,10 +354,19 @@ def move_sections(page, block):
             break
         cpue2e = cpue2e or sec
     i = page.index("<!-- GATES:HTML:END -->") + len("<!-- GATES:HTML:END -->")
-    page = page[:i] + "\n" + "\n".join(m for m in moved if m) + "\n" + IMPACT_HTML.strip() + page[i:]
-    _, e2 = take_section(page, "2 · Where one PR build's GPU time goes today</h2>")
-    j = page.index(e2) + len(e2) if e2 else page.index("<!-- KPI tiles -->")
-    page = page[:j] + "\n" + WLM_HTML.strip() + "\n" + cpue2e + page[j:]
+    # content plan 4.9 (2026-11-29): one page. Merge gate -> change picker -> tiers (running today first) -> workloads.
+    # ("Which unit tests run where", #runners, comes from the CPU block, section9_html.py.) The CPU E2E card is no longer emitted.
+    page = page[:i] + "\n" + IMPACT_HTML.strip() + "\n" + "\n".join(m for m in moved if m) + page[i:]
+    k = page.find('id="runners"')   # the workload table follows "Which unit tests run where" (CPU block, section9_html.py)
+    j = page.index("</section>", k) + len("</section>") if k >= 0 else page.index(IMPACT_HTML.strip()) + len(IMPACT_HTML.strip())
+    page = page[:j] + "\n" + WLM_HTML.strip() + page[j:]
+    # GPU overview (layers, time split), GPU cost bars, PR GPU-min, findings by layer and the mindmap are retired: their numbers have
+    # one home (Usage), their findings are backlog rows. They are static page HTML with scripts that draw into them, so they are
+    # kept in the file but tagged to a tab no view shows.
+    for h2 in ("1 · The 8 layers a PR crosses</h2>", "2 · Where one PR build's GPU time goes today</h2>", "5 · GPU cost per MP workload, and where it moves</h2>",
+               "6 · PR GPU-min in 30 days</h2>", "7 · Findings by layer</h2>", "8 · Mindmap: PR → tier → test → check → function</h2>"):
+        page = retag(page, h2, h2, "gpu", "retired")
+    page = page.replace('<div class="tiles" data-view="gpu" data-tab="overview">', '<div class="tiles" data-view="gpu" data-tab="retired">', 1)
     return page
 
 

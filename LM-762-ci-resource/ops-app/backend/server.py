@@ -14,7 +14,8 @@ Run:
 
 Endpoints (all GET/HEAD, nothing writes):
   /  /index.html               the page with its 3 views (Release Management · Exploration · Report 1130)
-  /shell.html  /legacy.html    single-bar shell / page in embed mode
+  /shell.html                  redirect to the page with the hash kept (the second nav was retired 2026-11-29)
+  /legacy.html                 live sources only: the page in embed mode
   /outputs/...                 relative links of the page (path traversal refused)
   /api/overview  /api/history  /api/release/<tag>  /api/sql?view=v_...   from SQLite opened read-only
   /healthz                     ok / stale / data age per source; build details only to loopback clients.

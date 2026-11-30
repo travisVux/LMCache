@@ -35,10 +35,11 @@ DESK = os.path.join(HERE, "release_desk.json")
 
 HTML = r"""
 <!-- IMPACT:HTML:START -->
-<section class="card" data-view="obs" data-tab="impact" id="imWin"><div class="head"><h2 id="imWinH">CI impact</h2></div><div id="imWinB"></div></section>
+<section class="card" data-view="obs" data-tab="impact" id="imWin"><div class="head"><h2 id="imWinH">CI optimization</h2></div><div id="imWinB"></div></section>
 <section class="card" data-view="obs" data-tab="impact" id="imGpu"><div class="head"><h2 id="imGpuH">Before and after</h2></div><div id="imGpuB"></div></section>
 <section class="card" data-view="obs" data-tab="impact" id="imMp"><div class="head"><h2 id="imMpH">Where did the GPU time go</h2></div><div id="imMpB"></div></section>
 <section class="card" data-view="obs" data-tab="impact" id="imGha"><div class="head"><h2 id="imGhaH">Watchlist</h2></div><div id="imGhaB"></div></section>
+<section class="card ops" data-view="obs" data-tab="impact" data-ops="proposals" id="proposals"><div class="head"><h2>Proposals</h2></div></section>
 <section class="card" data-view="obs" data-tab="impact" id="imRel"><div class="head"><h2 id="imRelH">Details</h2></div><div id="imRelB"></div></section>
 <div id="imTip" role="tooltip" hidden></div>
 <!-- IMPACT:HTML:END -->
@@ -137,6 +138,8 @@ CSS = r"""
 .im-watch .t{font-size:13px;color:var(--text-1);overflow-wrap:anywhere}.im-watch .t b{font-weight:650}
 .im-watch .nx{margin:3px 0 0;font-size:12.5px;color:var(--text-2);line-height:1.5}
 details.im-tbl,details.im-how{margin-top:10px}
+.im-own{white-space:nowrap;margin-left:6px;color:var(--text-2)}.im-own b{font-weight:650}.im-scope{margin:10px 0 0;font-size:12.5px;color:var(--text-2);line-height:1.5}
+.im-defs{margin:6px 0 0;font-size:12.5px;line-height:1.5}.im-defs dt{font-weight:650;color:var(--text-1);margin-top:6px}.im-defs dd{margin:0;color:var(--text-2)}
 details.im-tbl summary,details.im-how summary{cursor:pointer;font-size:13px;color:var(--accent-text);font-weight:600}
 details.im-how p{margin:6px 0 0;font-size:12.5px;color:var(--text-2);line-height:1.6}
 .im-t td,.im-t th{font-variant-numeric:tabular-nums}.im-t td.r,.im-t th.r{text-align:right;white-space:nowrap}
@@ -170,8 +173,8 @@ JS = r"""
   const hasN=x=>!!x&&x.value!=null&&(x.n||0)>0;                      // n = 0 -> 'no data'
   const enough=(m,x)=>hasN(x)&&(x.n||0)>=(m.min_n||0);              // trust rule: below min_n no delta, no %, no colour
   // ONE number formatter for every text, label, tooltip and aria-label, keyed on the current language:
-  // EN 6,255 · 1.78   VI 6 255 · 1,78 (thousands = narrow no-break space, so the page-wide VI number pass cannot flip it again)
-  const loc=s=>T(s,s.replace(/,/g,' ').replace(/\./g,','));
+  // EN 6,255 · 1.78   VI 6.255 · 1,78 ("1.234" is the VI thousands form the page-wide VI number pass leaves alone)
+  const loc=s=>T(s,s.replace(/[.,]/g,c=>c===','?'.':','));
   const fmt=x=>{if(x==null||!isFinite(x))return '–';const a=Math.abs(x);return loc(a>=1000?Math.round(x).toLocaleString('en-US'):a>=100?String(Math.round(x)):a>=10?x.toFixed(1).replace(/\.0$/,''):(x.toFixed(2).replace(/\.?0+$/,'')||'0'));};
   // percent rule, everywhere: whole percent when |x| >= 10, one decimal below that (0 stays 0)
   const pct=x=>{if(x==null||!isFinite(x))return '–';const r=Math.round(x*10)/10;return loc(Math.abs(r)>=10?String(Math.round(x)):r===0?'0':r.toFixed(1));};
@@ -179,7 +182,7 @@ JS = r"""
   const pctTxt=p=>p==null?'':(p>0?'+':p<0?'−':'±')+pct(Math.abs(p))+'%';
   const MON=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
   const dfmt=(iso,time)=>{const d=new Date(iso);if(isNaN(d))return '–';const p=n=>String(n).padStart(2,'0'),t=time?' '+p(d.getUTCHours())+':'+p(d.getUTCMinutes()):'';
-    return T(`${d.getUTCDate()} ${MON[d.getUTCMonth()]} ${d.getUTCFullYear()}`,`${p(d.getUTCDate())}/${p(d.getUTCMonth()+1)}/${d.getUTCFullYear()}`)+(t?t+' UTC':'');};
+    return T(`${d.getUTCDate()} ${MON[d.getUTCMonth()]} ${d.getUTCFullYear()}`,`${d.getUTCFullYear()}-${p(d.getUTCMonth()+1)}-${p(d.getUTCDate())}`)+(t?t+' UTC':'');};
   const WD=()=>T('Mon Tue Wed Thu Fri Sat Sun','T2 T3 T4 T5 T6 T7 CN').split(' ');
   const dayTxt=d=>`${fmt(Math.round(d*10)/10)} ${d===1?T('day','ngày'):T('days','ngày')}`;
   const winTxt=v=>v===AV?`${dfmt(v.since,1)} → ${T('now','nay')} (${dayTxt(v.days||0)})`:`${dfmt(v.since,1)} → ${dfmt(v.until,1)} (${dayTxt(v.days||0)})`;
@@ -200,7 +203,7 @@ JS = r"""
     gpu_h_per_push:[['GPU hours per PR push','Giờ GPU mỗi lần push PR'],['PR GPU time divided by the pushed commits that started a GPU build.','Thời gian GPU của PR chia cho số commit được push có chạy build GPU.']],
     retry_waste_gpu:[['GPU hours per day on retries that failed again','Giờ GPU mỗi ngày cho lần chạy lại vẫn lỗi'],['A failed PR GPU job is retried; when the retry fails too, its GPU time is counted here.','Job GPU của PR bị lỗi được chạy lại; nếu lần chạy lại cũng lỗi, thời gian GPU của nó được tính ở đây.']],
     gpu_queue_p50:[['Typical wait for a GPU','Thời gian chờ GPU thường gặp'],['Typical wait: half of PR GPU jobs wait less than this.','Thời gian chờ thường gặp: một nửa số job GPU của PR chờ ít hơn mức này.']],
-    l12_done_p50:[['Typical time from push to all checks green','Thời gian thường gặp từ lúc push đến khi mọi check xanh'],['From a PR push until the lint gate and the tests (GitHub Actions) are all green; half of pushes are faster than this.','Từ lúc push PR đến khi lint gate và test (GitHub Actions) đều xanh; một nửa số lần push nhanh hơn mức này.']],
+    l12_done_p50:[['Typical time from push to GitHub Actions checks green','Thời gian thường gặp từ lúc push đến khi các check GitHub Actions xanh'],['From a PR push until the lint gate and the tests on GitHub Actions are all green; half of pushes are faster than this. The GPU checks are not in this number. Speed shows another clock: last push of a merged PR → all 4 required checks green, GPU checks and the wait for the full label included.','Từ lúc push PR đến khi lint gate và test trên GitHub Actions đều xanh; một nửa số lần push nhanh hơn mức này. Con số này không gồm các check GPU. Tab Tốc độ dùng thước đo khác: lần push cuối của PR đã merge → cả 4 check bắt buộc xanh, gồm cả check GPU và thời gian chờ nhãn full.']],
     repeat_rate:[['Retries that failed again','Lần chạy lại vẫn lỗi'],['Share of PR GPU job attempts whose retry failed too: a real failure or a broken runner, not a flaky test.','Tỉ lệ lượt job GPU của PR mà lần chạy lại cũng lỗi: lỗi thật hoặc máy chạy hỏng, không phải test flaky.']],
     weekly_pass:[['Weekly full build runs that passed','Lượt weekly full build đạt'],['The weekly full build (#6854) runs every heavy test with a strict pass gate; it is now the only GPU check after merge. Under 80% passing counts as a risk.','Weekly full build (#6854) chạy mọi test nặng với gate đạt nghiêm ngặt; giờ đây nó là kiểm tra GPU duy nhất sau merge. Dưới 80% lượt đạt được tính là rủi ro.']],
     weekly_mp_fail:[['Heavy multiprocess workloads failing in the weekly build','Workload multiprocess nặng bị lỗi trong weekly build'],['Most PRs no longer run the heavy workloads (#6731); the weekly full build is where a break shows up.','Phần lớn PR không còn chạy workload nặng (#6731); weekly full build là nơi lỗi lộ ra.']]};
@@ -266,7 +269,7 @@ JS = r"""
   const CHIP={cost:[['Cost','Chi phí'],['gpu_h_day','gpu_h_per_push'],{better:['▼','down','giảm'],worse:['▲','up','tăng']}],
     speed:[['Speed','Tốc độ'],['gpu_queue_p50','l12_done_p50'],{better:['▼','wait shorter','chờ ngắn hơn'],worse:['▲','wait longer','chờ lâu hơn']}],
     safety:[['Safety','An toàn'],['repeat_rate','weekly_pass','weekly_mp_fail'],{better:['✓','OK','ổn'],worse:['⚠','at risk','có rủi ro']}]};
-  const SHORT={gpu_h_day:['GPU hours a day','giờ GPU mỗi ngày'],gpu_h_per_push:['per push','mỗi lần push'],gpu_queue_p50:['typical GPU wait','chờ GPU thường gặp'],l12_done_p50:['push → all green','push → xanh hết'],
+  const SHORT={gpu_h_day:['GPU hours a day','giờ GPU mỗi ngày'],gpu_h_per_push:['per push','mỗi lần push'],gpu_queue_p50:['typical GPU wait','chờ GPU thường gặp'],l12_done_p50:['push → GitHub Actions green','push → GitHub Actions xanh'],
     repeat_rate:['retries failing again','chạy lại vẫn lỗi'],weekly_pass:['weekly full build','weekly full build'],weekly_mp_fail:['heavy workloads in weekly','workload nặng trong weekly']};
   function evidence(m){const a=aOf(m),j=judge(m),c=change(m);
     if(j==='nodata')return T('no data','không có dữ liệu');if(j==='few')return fewTxt(m,a);
@@ -303,7 +306,7 @@ JS = r"""
     const prs=(AV.prs||[]).map(n=>`<a href="https://github.com/LMCache/LMCache/pull/${esc(n)}" target="_blank" rel="noopener">#${esc(n)}</a> ${esc(T(...(PRN[n]||['',''])))}`).join(' · ');
     // the three windows on ONE line: before · not counted · after (+ when the data was collected)
     let h=`<p class="im-wins" data-im="windows"><span data-win="before"><span class="im-key b" aria-hidden="true"></span><b>${T('Before','Trước')}</b> ${dfmt(BV.since)} → ${dfmt(BV.until,1)} (${dayTxt(BV.days||0)})</span>${gap}${S}`+
-      `<span data-win="after"><span class="im-key a" aria-hidden="true"></span><b>${T('After','Sau')}</b> ${dfmt(AV.since,1)} → ${T('now','nay')} (${dayTxt(ADAYS)})</span>${S}<span class="im-sw">${T('updated','cập nhật')} ${dfmt(D.collected_at||AV.until,1)} UTC</span></p>`+
+      `<span data-win="after"><span class="im-key a" aria-hidden="true"></span><b>${T('After','Sau')}</b> ${dfmt(AV.since,1)} → ${T('now','nay')} (${dayTxt(ADAYS)})</span>${S}<span class="im-sw">${T('updated','cập nhật')} ${dfmt(D.collected_at||AV.until,1)}</span></p>`+
       (prs?`<p class="im-chg-prs">${T('Changes measured','Thay đổi được đo')}: ${prs}</p>`:'');
     // weekday warning: ONE sentence
     if(ADAYS<MATCH_DAYS){const w=weekdays(),t=M('gpu_h_day'),b=t&&hasN(bOf(t))?bOf(t).value:null,dl=w?` (${w.days.join(', ')}, UTC)`:'';
@@ -405,6 +408,7 @@ JS = r"""
     // the sum written out: before total − unmeasured parts = comparable before; + change of each measured part (+ unexplained) = after total
     const meas=PARTS.filter(([k])=>!gapK.includes(k));
     const ok=b.total!=null&&a.total!=null&&PARTS.every(([k])=>b[k]!=null&&(a[k]!=null||gapK.includes(k)));
+    let bridgeH='';   // WP-C (content plan 4.8): the sum written out and its notes sit in one closed fold under the chart
     if(ok){const dd=meas.map(([k])=>[k,pn(k),a[k]-b[k]]);let sum=bc+dd.reduce((s,x)=>s+x[2],0);const un_=a.total-sum;
       if(Math.abs(un_)>=0.05){dd.push(['unexplained',T('unexplained','chưa giải thích được'),un_]);sum+=un_;}
       // shown to one decimal; the computed part (≈ ready PR runs) takes the rounding, so the sum closes on the numbers as shown
@@ -412,7 +416,7 @@ JS = r"""
       const ddS=dd.map(([k,n,d])=>[k,n,r1(d)]),ri=ddS.findIndex(x=>x[0]==='ready');
       if(ri>=0)ddS[ri][2]=r1(aS-cS-ddS.reduce((s,x,i)=>i===ri?s:s+x[2],0));
       const term=([k,n,d])=>`<span data-term="${k}">${d<0?'−':'+'} ${f1(Math.abs(d))} ${esc(n)}</span>`;
-      h+=`<p class="im-bridge" data-im="bridge" data-sum="${sum.toFixed(2)}" data-after="${a.total.toFixed(2)}" data-gap="${gapK.join(',')}" data-gapv="${gapV.toFixed(2)}" data-before="${b.total.toFixed(2)}"><b data-v="before">${f1(bS)}</b> ${T('before','trước')} `+
+      bridgeH=`<p class="im-bridge" data-im="bridge" data-sum="${sum.toFixed(2)}" data-after="${a.total.toFixed(2)}" data-gap="${gapK.join(',')}" data-gapv="${gapV.toFixed(2)}" data-before="${b.total.toFixed(2)}"><b data-v="before">${f1(bS)}</b> ${T('before','trước')} `+
         (gapV>0?`<span class="gapt" data-term="gap">− ${f1(gS)} ${esc(gapNames)} (${T('no data after','chưa có dữ liệu sau')})</span> = <b data-v="comparable">${f1(cS)}</b> ${T('comparable','so sánh được')}; `:'')+
         ddS.map(term).join(' ')+` = <b data-v="after">${f1(aS)}</b> ${T('after','sau')} (${GH}, ${T('to one decimal','làm tròn một chữ số thập phân')})</p>`;
       const dC=a.total-bc,dD=a.draft-b.draft,dR=a.ready-b.ready,dRt=a.retry-b.retry,share=bc?100*b.draft/bc:0;
@@ -431,10 +435,10 @@ JS = r"""
       h+=`<p class="im-why" data-im="why">${esc(why)}</p>`;}
     const kn=M('draft_share'),pj=M('gpu_h_day_pr'),known=kn&&pj&&aOf(pj).n?100*(aOf(kn).n||0)/aOf(pj).n:null,knownB=kn&&pj&&bOf(pj).n?100*(bOf(kn).n||0)/bOf(pj).n:null;
     const notes=[T('≈ Ready PR runs are computed (PR GPU − drafts − failed retries), not measured on their own.','≈ Phần chạy trên PR ready là số tính ra (GPU của PR − draft − chạy lại vẫn lỗi), không đo riêng.'),
-      known!=null?T(`Draft or ready is known for ${pct(Math.min(knownB??100,known))}% or more of PR GPU jobs; the rest count as ready.`,`Biết được draft hay ready cho ít nhất ${pct(Math.min(knownB??100,known))}% job GPU của PR; phần còn lại được tính là ready.`):'',
+      known!=null?(Math.min(knownB??100,known)>=99.95?T('Draft or ready is known for every PR GPU job.','Biết được draft hay ready cho mọi job GPU của PR.'):Math.min(knownB??100,known)>=99.5?T('Draft or ready is known for almost every PR GPU job; the few without it count as ready.','Biết được draft hay ready cho gần như mọi job GPU của PR; số ít còn lại được tính là ready.'):T(`Draft or ready is known for at least ${pct(Math.min(knownB??100,known))}% of PR GPU jobs; the rest count as ready.`,`Biết được draft hay ready cho ít nhất ${pct(Math.min(knownB??100,known))}% job GPU của PR; phần còn lại được tính là ready.`)):'',
       T('A failed retry on a draft PR counts in both "draft" and "retries"; that overlap is not measured (small: drafts are a small part).','Một lần chạy lại lỗi trên PR draft được tính ở cả "draft" và "chạy lại"; phần trùng này không đo được (nhỏ, vì draft chỉ là phần nhỏ).'),
       perRun!=null?T(`≈ Weekly full build: ${fmt(wa.n)} runs in ${dayTxt(ADAYS)} while it was being rolled out, so its daily figure is too high; at one run a week it is about ${fmt(perRun/7)} GPU hours a day.`,`≈ Weekly full build: ${fmt(wa.n)} lượt trong ${dayTxt(ADAYS)} lúc mới triển khai nên số mỗi ngày đang cao; nếu mỗi tuần một lượt thì khoảng ${fmt(perRun/7)} giờ GPU mỗi ngày.`):''].filter(Boolean);
-    return h+`<ul class="im-notes" data-im="notes">${notes.map(x=>`<li>${esc(x)}</li>`).join('')}</ul>`;}
+    return h+`<details class="rd-fold im-calc" data-im="calc"><summary>${T('How the sum is computed','Cách tính tổng')}</summary>${bridgeH}<ul class="im-notes" data-im="notes">${notes.map(x=>`<li>${esc(x)}</li>`).join('')}</ul></details>`;}
 
   // ---------- 4: watchlist (worse with enough runs, or a safety risk) + one next step each
   const NEXT={gpu_h_day:['Do not act yet: wait for day 7 and read the weekday-matched row. If it is still up, look at ready PR runs in "Where did the GPU time go".','Chưa cần làm gì: chờ đến ngày 7 và xem dòng so theo cùng ngày trong tuần. Nếu vẫn tăng, xem phần chạy trên PR ready ở mục "Thời gian GPU đã đi đâu".'],
@@ -446,6 +450,10 @@ JS = r"""
     weekly_mp_fail:['Open the latest weekly run and fix the failing heavy workloads before the next release.','Mở run weekly mới nhất và sửa các workload nặng bị lỗi trước bản phát hành tiếp theo.'],
     _:['Watch it for a few more days; if it stays worse, open the jobs behind it.','Theo dõi thêm vài ngày; nếu vẫn tệ hơn, mở các job đứng sau con số này.']};
   NEXT.repeat_rate=NEXT.retry_waste_gpu;
+  // owner of a watchlist row = CODEOWNERS of the pipeline file behind the number (uxData.owners, build_ux.py); never a guess
+  const OWN_OF=k=>/^weekly/.test(k)?'Buildkite (all)':/^(mp_|heavy|retry|repeat|gpu_h_day|draft_gpu_mp)/.test(k)?'k3-multiprocess-test':/^gha|^l12/.test(k)?'GitHub Actions (CPU)':'k3-unit-tests';
+  function ownerOf(k){let O={};try{O=(JSON.parse(document.getElementById('uxData').textContent)||{}).owners||{};}catch(e){}
+    const o=(O[OWN_OF(k)]||[]).map(x=>String(x).replace(/^@/,''));return o.length?`<span title="${esc(OWN_OF(k)+' (CODEOWNERS): '+o.join(', '))}">@${esc(o[0])}${o.length>1?` +${o.length-1}`:''} (CODEOWNERS)</span>`:T('no owner set','chưa có người phụ trách');}
   function watch(){const L=MS.filter(m=>!DET.has(m.key)).map(m=>[m,judge(m),change(m)]).filter(([m,j,c])=>j==='risk'||(j==='worse'&&c&&(c.p==null||Math.abs(c.p)>=WATCH)));
     const keys=new Set(L.map(x=>x[0].key));const W=L.filter(([m])=>!(m.key==='repeat_rate'&&keys.has('retry_waste_gpu')))   // same failures, counted once
       .sort((x,y)=>(y[1]==='risk')-(x[1]==='risk')||(x[0].family==='rel'?-1:0)-(y[0].family==='rel'?-1:0)||Math.abs((y[2]||{}).p||0)-Math.abs((x[2]||{}).p||0));
@@ -454,7 +462,7 @@ JS = r"""
       const what=j==='risk'?evidence(m):`${vu(m,b.value)} → ${vu(m,a.value)}`,ch=c?` (${c.p!=null?pctTxt(c.p):du(m,c.d)})`:'';
       const nx=T(...(NEXT[m.key]||NEXT._)),lnk=/^weekly/.test(m.key)?` <a href="#obs/weekly">${T('Weekly tab','Tab Weekly')} →</a>`:'';
       return `<li data-watch="${esc(m.key)}"><span class="ic" aria-hidden="true">⚠</span><div><div class="t"><b>${esc(nameOf(m))}</b>: ${esc(what)}${esc(ch)} ${pill(j)}</div>`+
-        `<p class="nx"><b>${T('Next','Việc tiếp theo')}:</b> ${esc(nx)}${lnk}</p></div></li>`;}).join('')+`</ul>`;}
+        `<p class="nx"><b>${T('Next','Việc tiếp theo')}:</b> ${esc(nx)}${lnk} <span class="im-own" data-im="owner"><b>${T('Owner','Phụ trách')}:</b> ${ownerOf(m.key)}</span></p></div></li>`;}).join('')+`</ul>`;}
 
   // ---------- 5: details: sortable table of every metric (always in the DOM) + how it is measured
   const FAM={gpu:['GPU','GPU'],mp:['Multiprocess tests','Test multiprocess'],gha:['GitHub Actions','GitHub Actions'],rel:['Reliability','Độ tin cậy']};
@@ -483,14 +491,16 @@ JS = r"""
       T(`Every number needs a minimum of runs (shown as "runs after / needed"). Below it the page shows the value as a hollow dot, with no change, no % and no better / worse. "Proven" needs ${MIN} days after the change and enough runs for every key number. Changes under ${pct(FLAT)}% count as about the same. The weekly full build is at risk under ${pct(WEEKLY_OK)}% of runs passing. The watchlist shows numbers that got worse by ${pct(WATCH)}% or more.`,
         `Mỗi con số cần một số lượt chạy tối thiểu (cột "lượt chạy sau / cần"). Chưa đủ thì trang chỉ hiện giá trị bằng chấm rỗng, không có mức thay đổi, không có % và không có tốt / tệ. "Đủ cơ sở" cần ${MIN} ngày sau thay đổi và đủ lượt chạy cho mọi con số chính. Thay đổi dưới ${pct(FLAT)}% được coi là gần như không đổi. Weekly full build có rủi ro khi dưới ${pct(WEEKLY_OK)}% lượt đạt. Danh sách theo dõi gồm các con số tệ hơn từ ${pct(WATCH)}% trở lên.`)+
       (c.gha_runs?' '+T(`GitHub runs matched to a PR: ${pct(100*c.gha_runs_with_pr/c.gha_runs)}%.`,`Lượt chạy GitHub khớp được với PR: ${pct(100*c.gha_runs_with_pr/c.gha_runs)}%.`):'')+
-      ` ${T('Scope','Phạm vi')}: <span class="obsraw">${esc(D.scope||'')}</span>. ${T('Collected','Thu thập lúc')} ${esc(String(D.collected_at||'').slice(0,16).replace('T',' '))} UTC.</p></details>`;}
+      ` ${T('Scope','Phạm vi')}: <span class="obsraw">${esc(D.scope||'')}</span>. ${T('Collected','Thu thập lúc')} ${esc(String(D.collected_at||'').slice(0,16).replace('T',' '))} UTC.</p>`+
+      `<p><b>${T('What each key number means','Mỗi con số chính nghĩa là gì')}</b></p><dl class="im-defs" data-im="defs">${HEAD().map(m=>{const d=defOf(m);return `<dt>${esc(nameOf(m))}</dt><dd>${esc(d||'')}</dd>`;}).join('')}</dl></details>`;}
 
   const set=(id,h,body)=>{const e=document.getElementById(id);if(!e)return;e.querySelector('h2').textContent=h;document.getElementById(id+'B').innerHTML=body;};
   function render(){
-    if(!MS.length||!VS.length){set('imWin',T('CI impact','Tác động CI'),`<p class="dk-mute" data-im="empty">${T('No data yet: run ops-app/backend/collect_ci_impact.py (the daily refresh does).','Chưa có dữ liệu: chạy ops-app/backend/collect_ci_impact.py (lần làm mới hằng ngày sẽ chạy).')}</p>`);
+    if(!MS.length||!VS.length){set('imWin',T('CI optimization','Tối ưu CI'),`<p class="dk-mute" data-im="empty">${T('No data yet: run ops-app/backend/collect_ci_impact.py (the daily refresh does).','Chưa có dữ liệu: chạy ops-app/backend/collect_ci_impact.py (lần làm mới hằng ngày sẽ chạy).')}</p>`);
       ['imGpu','imMp','imGha','imRel'].forEach(id=>set(id,'',''));return;}
     const open=!!document.querySelector('#imRel details.im-tbl[open]');
-    set('imWin',T('CI impact: cheaper, faster, still safe?','Tác động CI: rẻ hơn, nhanh hơn, vẫn an toàn?'),windows()+verdict());
+    set('imWin',T('CI optimization: did the CI changes work?','Tối ưu CI: các thay đổi CI có hiệu quả không?'),windows()+verdict()+
+      `<p class="im-scope" data-im="scope">${T('These are the windows of the CI change, not the Usage window: Usage adds up all PR CI hours of its own window. Below: the proof per change, the watchlist, then the proposals to apply next.','Đây là các khung của thay đổi CI, không phải khung của Mức dùng: Mức dùng cộng mọi giờ CI của PR trong khung riêng của nó. Bên dưới: bằng chứng cho từng thay đổi, danh sách cần theo dõi, rồi các đề xuất nên áp dụng tiếp.')}</p>`);
     set('imGpu',T('Before → after, in real units','Trước → sau, theo đơn vị thật'),beforeAfter());
     set('imMp',T('Where did the GPU time go?','Thời gian GPU đã đi đâu?'),gpuGo());
     set('imGha',T('Watchlist','Danh sách cần theo dõi'),watch());

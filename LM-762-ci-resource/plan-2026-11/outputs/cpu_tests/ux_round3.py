@@ -7,7 +7,8 @@ Checks (plan-2026-11/outputs/expert_review/round3/A_visual.md, B_content.md, C_i
   R3-1  #obs/today first viewport (1440 x 900) holds <= 200 visible words in EN and <= 250 in VI
         (owner decision 2026-11-29: Vietnamese runs about 25 % longer than English for the same content)
   R3-2  header + nav take <= 22 % of the first viewport (1440 x 900)
-  R3-3  no data-age chip is green or red (class ok / fail) on the Management tabs
+  R3-3  no data-age chip is green or red (class ok / fail) on the Triage, Release and Changes tabs, nor where the old
+        History and CI cost tabs landed (Shipped, Usage)
   R3-4  help text is off by default and then hides the section subtitles (p.sub)
   R3-5  the Today banner shows at most 3 rows; the rest sits in a closed "Details" <details>
   R3-6  the "Refresh data" button and the data-age item sit on the build-stamp line
@@ -52,7 +53,7 @@ const subs=[...document.querySelectorAll('section[data-view] p.sub')].filter(x=>
 if(cb){cb.click();await Wt(100);R.subsShownOn=subs.filter(shown).length;cb.click();await Wt(100);}
 // R3-3: age chips on the Management tabs
 const ageRe=/(<\s*1\s*(h|giờ)|\b\d+\s*(h|d|giờ|ngày|min|phút)\b|cũ\s*\d+)/;R.ageBad=[];
-for(const t of ['today','hist','release','coming','cost','overlap']){vizNav.show('obs',t);await Wt(250);
+for(const t of ['today','coming','weekly','release','overlap','hist','cost']){vizNav.show('obs',t);await Wt(250);
   document.querySelectorAll('.ux-chip.ok,.ux-chip.fail,[data-age].ok,[data-age].fail,.obs-bar .src span.ok,.obs-bar .src span.err').forEach(e=>{if(!shown(e))return;
     if(e.hasAttribute('data-age')||ageRe.test(e.textContent))R.ageBad.push(t+': '+e.textContent.trim().slice(0,60));});}
 vizNav.show('obs','today');await Wt(250);

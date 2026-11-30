@@ -110,12 +110,17 @@ def part1():
     ok(g["verdict"] == "no_go" and g["after"]["verdict"] == "unknown" and "CANNOT TELL" in g["after"]["en"] and "k3-unit-tests" in g["after"]["en"],
        "no_go with a gate that has no build: 'after' says the verdict becomes CANNOT TELL", str(g["after"]))
     ok(gate(builds())["after"] is None, "'after' is only set for no_go")
+    _a = g["after"]["actions"]   # WP-B: "Then, to reach GO" = verb-first actions; the rc gates are one of them while the latest tag is an rc
+    ok([x["kind"] for x in _a] == ["dev_build", "rc_gates"] and _a[0]["en"].startswith("Run k3-unit-tests on dev") and _a[0]["slugs"] == ["k3-unit-tests"]
+       and all(x["en"] and x["vi"] for x in _a) and _a[1]["goto"] == "obs/coming",
+       "'after' lists what lifts CANNOT TELL as actions: run the missing dev build, record the rc gates", str(_a))
     ok(G.next_action(dict(kind="publish", cmd="x", detail="(no error line found)"))["en"].startswith("Read the failed job log"),
        "a publish job without an error line never says 'Fix the build error'")
     _p = dict(kind="publish", cmd="x", detail="(no error line found)", evidence="https://g/actions/runs/7/job/1")
     _m = dict(kind="publish", cmd="x", code="Build MUSA / Build MUSA wheel", detail="ModuleNotFoundError", gating=False, evidence="https://g/actions/runs/7/job/2")
-    ok("same run's MUSA job failed (known issue, not gating)" in G.next_action(_p, [_p, _m])["en"],
-       "a publish job without an error line names the same run's failed job and says it is a known issue")
+    _p["title"] = "v0.5.9rc2 publish (release): Publish x"
+    ok(G.next_action(_p, [_p, _m])["en"] == "Re-run the publish job for v0.5.9rc2 after checking it does not need the MUSA wheel",
+       "a publish job without an error line: one imperative naming the tag and the same run's known-issue artifact", G.next_action(_p, [_p, _m])["en"])
     for k in ("publish", "artifact", "dev_red", "block", "dev_unknown", "recheck", "carry", "decide"):
         ok(any(r["kind"] == k for r in gate(builds())["reasons"]), f"reason kind present: {k}")
 

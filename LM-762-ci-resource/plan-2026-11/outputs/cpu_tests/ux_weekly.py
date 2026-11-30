@@ -56,7 +56,7 @@ R.problemsOrOk=!!q('#wkProb [data-wk="problems"],#wkProb [data-wk="allok"],#wkPr
 {const NR=p=>['scheduled','not_created','not_run'].includes(p.state);R.w10=[];
   for(const rr of WEEKLY.runs){const ls=Object.entries(rr.lanes||{}).filter(([,l])=>l&&l.state!=='not_run');
     const nr=ls.flatMap(([,l])=>(l.pipelines||[]).filter(NR));if(!nr.length)continue;
-    const want=ls.filter(([,l])=>!(l.pipelines||[]).length||!(l.pipelines||[]).every(NR)).flatMap(([,l])=>(l.pipelines||[]).filter(p=>!NR(p))).reduce((a,p)=>a+(p.problems||[]).length,0);
+    const want=ls.filter(([,l])=>!(l.pipelines||[]).length||!(l.pipelines||[]).every(NR)).flatMap(([,l])=>(l.pipelines||[]).filter(p=>!NR(p))).reduce((a,p)=>a+(p.problems||[]).filter((q,i,x)=>!(q.kind==='build'&&x.length>1)).length,0);   // WP-B: "build failed" beside job rows is not a row
     WEEKLY.pick(rr.run_id);await Wt(120);
     const tl=[...document.querySelectorAll('#wkHero [data-wk="tiles"] > .dk-tile')][2],got=tl?tl.querySelector('.v').textContent.trim():'';
     const grp=[...document.querySelectorAll('#wkProb .dk-grp')].map(e=>e.textContent);

@@ -10,7 +10,7 @@ Tasks (targets from the UX brief):
   T4 A CI gate is red: which PR / feature likely caused it?        <= 3 clicks
   T5 What changed since yesterday?                                 <= 4 clicks
   T6 Where is the RFC / FRS for feature F<nn>, is it stale?         <= 4 clicks
-  T7 A Research PR: which context, what does the benchmark say?    <= 4 clicks
+  T7 A Research PR: which context, what does the benchmark say?    <= 4 clicks (while Research is cut: no research card shows)
 An answer counts only if the UI states it (an explicit element), not if it can be inferred from raw tables.
 
   python -X utf8 ux_tasks.py [--pr 5673] [--fid F05] [--json out.json]
@@ -51,7 +51,7 @@ await task('T2',async()=>{if(!(await type(PR))){const a=q(`section[data-view] [d
   const m=dr.querySelector('[data-ux="merge-verdict"]');const c=dr.querySelector('.pi-check li');
   return m&&c?{ok:true,answer:(m.textContent+' | first check: '+c.textContent).slice(0,200)}:{ok:false,why:'no merge verdict in the Inspector',answer:c?c.textContent.slice(0,80):''};});
 // T3
-await task('T3',async()=>{await click(q('#vPills [data-t="overlap"]'));const m=q('[data-ux="rebase-now"]');
+await task('T3',async()=>{await click(q('#rdNav [data-ia="changes"]'));const m=q('[data-ux="rebase-now"]');
   if(m&&vis(m))return {ok:true,answer:m.textContent.slice(0,200)};
   const rows=[...document.querySelectorAll('section[data-ops="overlap"] .tdy-v')].filter(x=>/rebase/i.test(x.textContent)&&vis(x));
   return {ok:false,why:`no explicit "rebase now" list (${rows.length} rebase chips in the table)`};});
@@ -62,7 +62,8 @@ await task('T4',async()=>{const f=q('[data-ux="find-cause"]');if(f&&vis(f)){awai
   const dr=q('#piDrawer');const sus=dr&&dr.classList.contains('on')?dr.querySelectorAll('.pi-items>li .pi-pr').length:0;const unk=dr?dr.querySelectorAll('.pi-unk').length:0;
   return sus||unk?{ok:true,answer:`${sus} suspect PR(s), ${unk} unknown note(s): `+((dr.querySelector('#piTitle')||{}).textContent||'').slice(0,80)}:{ok:false,why:'no cause view'};});
 // T5
-await task('T5',async()=>{let m=q('[data-ux="since-yesterday"]');if(!(m&&vis(m))){const h=q('#vPills [data-t="hist"]');if(h)await click(h);m=q('[data-ux="since-yesterday"]');}
+await task('T5',async()=>{let m=q('[data-ux="since-yesterday"]');if(!(m&&vis(m))){   // nav 2026-11-29: History merged into Release > Shipped
+    const g=q('#rdNav [data-ia="release"]');if(g)await click(g);const h=q('#vPills [data-v="obs"][data-t="release"]');if(h)await click(h);m=q('[data-ux="since-yesterday"]');}
   return m&&vis(m)?{ok:true,answer:m.textContent.slice(0,200)}:{ok:false,why:'no "since yesterday" view'};});
 // T6
 await task('T6',async()=>{if(await type(FID)){const d=q('[data-ux="doc-age"]');if(!d){const r=q('[data-ux="search-results"] [data-kind="frs"]');if(r)await click(r);}
@@ -74,7 +75,13 @@ await task('T6',async()=>{if(await type(FID)){const d=q('[data-ux="doc-age"]');i
   const fa=PI.model(pr).areas.find(x=>(PI.data.areas[x].F||[]).includes(FID));const t=q(`#piDrawer [data-kb="frs:${fa}"]`);if(t)await click(t);
   return {ok:false,why:'reachable only by knowing a PR of that feature; no stale label',answer:((q('#piDrawer .pi-kb-meta')||{}).textContent||'').slice(0,120)};});
 // T7
-await task('T7',async()=>{const rp=q('#vPills [data-t="research"]');if(rp)await click(rp);else{vizNav.show('obs','research');await wait(300);}const c=[...document.querySelectorAll('.rs-card')].find(x=>vis(x)&&x.querySelector('[data-pi^="pr:"]'));
+// content plan 2026-11-29 (1.2 row 12): Research is cut while the inbox holds only shipped samples. Then T7 checks the cut:
+// no research card is visible on any of the nav destinations. With a real report, Research needs its tab back: not met.
+await task('T7',async()=>{const real=(((window.RESEARCH&&RESEARCH.data)||{}).reports||[]).filter(r=>!r.sample);
+  if(!real.length){const seen=[];for(const g of Object.values(vizNav.IA))for(const [v,t] of g){vizNav.show(v,t,false);await wait(60);if([...document.querySelectorAll('.rs-card')].some(vis))seen.push(v+'/'+t);}
+    return seen.length?{ok:false,why:'Research is cut but its cards show on '+seen.join(', ')}:{ok:true,answer:'no real research report: Research is cut and none of its cards shows on the '+Object.values(vizNav.IA).flat().length+' nav destinations'};}
+  if(!vizNav.IA.reference.some(x=>x[0]==='obs'&&x[1]==='research'))return {ok:false,why:real.length+' real research report(s) but Research has no tab'};
+  const rp=q('#vPills [data-t="research"]');if(rp)await click(rp);else{vizNav.show('obs','research');await wait(300);}const c=[...document.querySelectorAll('.rs-card')].find(x=>vis(x)&&x.querySelector('[data-pi^="pr:"]'));
   if(!c)return {ok:false,why:'no research card with a PR'};const sec=c.closest('section');return {ok:true,answer:((sec.querySelector('h2')||{}).textContent+' | '+(c.querySelector('.rs-v')||{}).textContent+' | '+c.querySelector('.rs-tab tbody tr').textContent).slice(0,200)};});
 await fetch('/result',{method:'POST',body:JSON.stringify(R)});})();</script>"""
 
