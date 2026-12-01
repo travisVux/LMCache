@@ -1,6 +1,21 @@
 # Buildkite Web UI Setup: Unit Tests
 
-**Steps editor**: the upload step for `.buildkite/k3_tests/unit/pipeline.yml`.
+**Steps editor**: the contents of `buildkite-pipeline.yml`: a maintainer gate
+for fork PRs, then the upload step for `.buildkite/k3_tests/unit/pipeline.yml`.
+
+**Fork PR gate**: the upload step runs the PR's own scripts and `pipeline.yml`
+on a GPU agent, and in November 2026 fork PRs used that to request 8 GPUs and
+mine crypto (LM-1135). A fork PR's build therefore stops at a block step until
+a maintainer reviews the commit's full diff and clicks **Unblock** in the
+Buildkite UI, or cancels the build. Every push makes a new build that waits
+again. Branches pushed to `LMCache/LMCache` itself are not gated.
+- The block step must stay in the Steps editor, not in `pipeline.yml`, which
+  the PR controls.
+- `blocked_state: running` keeps `buildkite/k3-unit-tests` pending while the
+  build waits; without it the required check would pass before any test runs.
+- Changes under `.buildkite/` and `.github/` also need a code-owner review
+  (`.github/CODEOWNERS`) once the `dev` ruleset has "Require review from Code
+  Owners" enabled.
 
 **GitHub settings**:
 - Filter builds using a conditional: `build.pull_request.id != null && build.pull_request.draft != true`

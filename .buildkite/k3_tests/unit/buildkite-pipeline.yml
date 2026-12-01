@@ -1,7 +1,7 @@
 # Paste this into the Buildkite pipeline's "Steps" editor.
 # It uploads the real pipeline definition from the repo.
 agents:
-  queue: "k3-h200-local"
+  queue: "k8s"
 
 env:
   # Optional: unit tests run without it. Setting it unlocks one extra test
@@ -9,5 +9,19 @@ env:
   HF_TOKEN: ""
 
 steps:
+  # The upload step runs the PR's own scripts, hooks and pipeline.yml on a GPU
+  # agent, so a fork PR waits here for a maintainer. Each push creates a new
+  # build that waits again. This gate must live in the Steps editor: a PR can
+  # rewrite anything under .buildkite/ in its own checkout.
+  - block: ":lock: Approve GPU unit tests for this fork PR"
+    if: build.pull_request.repository.fork == true
+    prompt: >-
+      Review the full diff of this commit (not only .buildkite/: run.sh,
+      tests and conftest also run on the GPU), then unblock. Cancel the build
+      if anything requests more resources, downloads or runs unknown code.
+    # Keeps buildkite/k3-unit-tests pending; the default ("passed") would
+    # report the required check green before any test ran.
+    blocked_state: running
+
   - label: ":pipeline: Upload pipeline"
     command: bash .buildkite/k3_tests/common_scripts/upload-pipeline.sh .buildkite/k3_tests/unit/pipeline.yml
