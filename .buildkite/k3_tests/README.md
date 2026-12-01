@@ -15,6 +15,11 @@ Each subdirectory under `k3_tests/` is a self-contained test with these files:
 
 Before creating pipelines, make sure a queue named `k8s` exists in your Buildkite cluster. Go to **Organization Settings → Default cluster → Queues → New Queue** and create it. The queue needs no configuration and no agents — agent-stack-k8s creates ephemeral pod-based agents automatically when jobs arrive.
 
+`k3-unit-tests` and the two multiprocess pipelines do not use `k8s`: each runs in
+its own Buildkite cluster on queue `k8s-unit` or `k8s-mp`, whose controllers a
+pull request cannot reconfigure. See
+[`../k3_harness/runner_isolation/README.md`](../k3_harness/runner_isolation/README.md).
+
 ### Per-pipeline setup
 
 For each test directory, create a pipeline in the Buildkite UI.

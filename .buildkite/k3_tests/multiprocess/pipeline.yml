@@ -99,7 +99,7 @@ steps:
           automatic:
             - exit_status: -1
               limit: 2
-        agents: { queue: "k8s" }
+        agents: { queue: "k8s-mp" }
         plugins:
           - kubernetes:
               podSpec:
@@ -154,7 +154,7 @@ steps:
           SEPARATE_OBJECT_GROUPS: "1"
         timeout_in_minutes: 90
         retry: *flaky-retry
-        agents: { queue: "k8s" }
+        agents: { queue: "k8s-mp" }
         plugins:
           - kubernetes:
               podSpec:
@@ -196,7 +196,7 @@ steps:
               limit: 2
             - exit_status: "*"
               limit: 2
-        agents: { queue: "k8s" }
+        agents: { queue: "k8s-mp" }
         plugins:
           - kubernetes:
               podSpec:
@@ -224,7 +224,7 @@ steps:
           LMCACHE_REQUEST_TRANSPORT: "{{matrix.request_transport}}"
         timeout_in_minutes: 30
         retry: *vllm-bench-retry
-        agents: { queue: "k8s" }
+        agents: { queue: "k8s-mp" }
         plugins:
           - kubernetes:
               podSpec: &pod-2gpu
@@ -249,7 +249,7 @@ steps:
           LMCACHE_REQUEST_TRANSPORT: "{{matrix.request_transport}}"
         timeout_in_minutes: 30
         retry: *flaky-retry
-        agents: { queue: "k8s" }
+        agents: { queue: "k8s-mp" }
         plugins: [{ kubernetes: { podSpec: *pod-2gpu } }]
         artifact_paths: ["*.log", "ci_results_*/long_doc_qa/**/*"]
 
@@ -263,7 +263,7 @@ steps:
           CLIENT_CHUNK_SIZE: "512"
           SECOND_CLIENT_CHUNK_SIZE: "768"
         timeout_in_minutes: 30
-        agents: { queue: "k8s" }
+        agents: { queue: "k8s-mp" }
         plugins: [{ kubernetes: { podSpec: *pod-2gpu } }]
         artifact_paths: ["*.log", "ci_results_*/multi_chunk_size/**/*"]
 
@@ -275,7 +275,7 @@ steps:
           LMCACHE_REQUEST_TRANSPORT: "{{matrix.request_transport}}"
         timeout_in_minutes: 30
         retry: *flaky-retry
-        agents: { queue: "k8s" }
+        agents: { queue: "k8s-mp" }
         plugins: [{ kubernetes: { podSpec: *pod-2gpu } }]
         # The /metrics snapshot and per-check summary are the evidence a flaky
         # threshold verdict needs; cleanup.sh stages RESULTS_DIR as
@@ -289,7 +289,7 @@ steps:
           INFERENCE_ENGINE: "{{matrix.inference_engine}}"
           LMCACHE_REQUEST_TRANSPORT: "{{matrix.request_transport}}"
         timeout_in_minutes: 30
-        agents: { queue: "k8s" }
+        agents: { queue: "k8s-mp" }
         plugins: [{ kubernetes: { podSpec: *pod-2gpu } }]
         artifact_paths: ["*.log"]
 
@@ -300,7 +300,7 @@ steps:
           INFERENCE_ENGINE: "{{matrix.inference_engine}}"
           LMCACHE_REQUEST_TRANSPORT: "{{matrix.request_transport}}"
         timeout_in_minutes: 30
-        agents: { queue: "k8s" }
+        agents: { queue: "k8s-mp" }
         plugins: [{ kubernetes: { podSpec: *pod-2gpu } }]
         artifact_paths: ["*.log"]
 
@@ -323,7 +323,7 @@ steps:
           P2P_RPC_PORT_MODE: "{{matrix.p2p_rpc_port_mode}}"
           LMCACHE_REQUEST_TRANSPORT: "{{matrix.request_transport}}"
         timeout_in_minutes: 30
-        agents: { queue: "k8s" }
+        agents: { queue: "k8s-mp" }
         plugins: [{ kubernetes: { podSpec: *pod-2gpu } }]
         artifact_paths: ["*.log"]
 
@@ -342,7 +342,7 @@ steps:
           LMCACHE_REQUEST_TRANSPORT: "{{matrix.request_transport}}"
         timeout_in_minutes: 60
         retry: *flaky-retry
-        agents: { queue: "k8s" }
+        agents: { queue: "k8s-mp" }
         plugins: [{ kubernetes: { podSpec: *pod-2gpu } }]
         artifact_paths: ["*.log", "ci_results_*/kimi_linear_tp/**/*"]
 
@@ -375,7 +375,7 @@ steps:
           LMCACHE_REQUEST_TRANSPORT: "{{matrix.request_transport}}"
         timeout_in_minutes: 30
         retry: *flaky-retry
-        agents: { queue: "k8s" }
+        agents: { queue: "k8s-mp" }
         plugins:
           - kubernetes:
               podSpec: &pod-1gpu-dshm
@@ -423,7 +423,7 @@ steps:
           NUM_CONCURRENT: "256"
           MAX_MODEL_LEN: "4096"
           MAX_WAIT_SECONDS: "600"
-        agents: { queue: "k8s" }
+        agents: { queue: "k8s-mp" }
         plugins: [{ kubernetes: { podSpec: *pod-1gpu-dshm } }]
         artifact_paths: ["*.log"]
 
@@ -453,7 +453,7 @@ steps:
           # and the default FLASH_ATTN backend.
           ENFORCE_EAGER: "1"
           MAX_WAIT_SECONDS: "600"
-        agents: { queue: "k8s" }
+        agents: { queue: "k8s-mp" }
         plugins: [{ kubernetes: { podSpec: *pod-2gpu } }]
         # The answer files are the evidence this test produces, not just the
         # logs; cleanup.sh stages RESULTS_DIR as ci_results_<build>.
@@ -468,7 +468,7 @@ steps:
           INFERENCE_ENGINE: "{{matrix.inference_engine}}"
           LMCACHE_REQUEST_TRANSPORT: "{{matrix.request_transport}}"
         timeout_in_minutes: 30
-        agents: { queue: "k8s" }
+        agents: { queue: "k8s-mp" }
         plugins: [{ kubernetes: { podSpec: *pod-1gpu } }]
         artifact_paths: ["*.log"]
 
@@ -479,7 +479,7 @@ steps:
           INFERENCE_ENGINE: "{{matrix.inference_engine}}"
           LMCACHE_REQUEST_TRANSPORT: "{{matrix.request_transport}}"
         timeout_in_minutes: 30
-        agents: { queue: "k8s" }
+        agents: { queue: "k8s-mp" }
         plugins: [{ kubernetes: { podSpec: *pod-1gpu } }]
         artifact_paths: ["*.log"]
 
@@ -490,7 +490,7 @@ steps:
           INFERENCE_ENGINE: "{{matrix.inference_engine}}"
           LMCACHE_REQUEST_TRANSPORT: "{{matrix.request_transport}}"
         timeout_in_minutes: 30
-        agents: { queue: "k8s" }
+        agents: { queue: "k8s-mp" }
         plugins: [{ kubernetes: { podSpec: *pod-1gpu } }]
         artifact_paths: ["*.log"]
 
@@ -506,7 +506,7 @@ steps:
           INFERENCE_ENGINE: "{{matrix.inference_engine}}"
           LMCACHE_REQUEST_TRANSPORT: "{{matrix.request_transport}}"
         timeout_in_minutes: 30
-        agents: { queue: "k8s" }
+        agents: { queue: "k8s-mp" }
         plugins: [{ kubernetes: { podSpec: *pod-1gpu } }]
         artifact_paths: ["*.log", "ci_results_*/p2p_write/*.json"]
 
@@ -520,7 +520,7 @@ steps:
           INFERENCE_ENGINE: "{{matrix.inference_engine}}"
           LMCACHE_REQUEST_TRANSPORT: "{{matrix.request_transport}}"
         timeout_in_minutes: 30
-        agents: { queue: "k8s" }
+        agents: { queue: "k8s-mp" }
         plugins: [{ kubernetes: { podSpec: *pod-1gpu } }]
         artifact_paths: ["*.log"]
 
@@ -535,7 +535,7 @@ steps:
           INFERENCE_ENGINE: "{{matrix.inference_engine}}"
           LMCACHE_REQUEST_TRANSPORT: "{{matrix.request_transport}}"
         timeout_in_minutes: 30
-        agents: { queue: "k8s" }
+        agents: { queue: "k8s-mp" }
         plugins: [{ kubernetes: { podSpec: *pod-1gpu } }]
         artifact_paths: ["*.log"]
 
@@ -546,7 +546,7 @@ steps:
           INFERENCE_ENGINE: "{{matrix.inference_engine}}"
           LMCACHE_REQUEST_TRANSPORT: "{{matrix.request_transport}}"
         timeout_in_minutes: 30
-        agents: { queue: "k8s" }
+        agents: { queue: "k8s-mp" }
         plugins: [{ kubernetes: { podSpec: *pod-1gpu } }]
         artifact_paths: ["*.log", "ci_results_*/sleep_mode/**/*"]
 
@@ -557,7 +557,7 @@ steps:
           INFERENCE_ENGINE: "{{matrix.inference_engine}}"
           LMCACHE_REQUEST_TRANSPORT: "{{matrix.request_transport}}"
         timeout_in_minutes: 30
-        agents: { queue: "k8s" }
+        agents: { queue: "k8s-mp" }
         plugins: [{ kubernetes: { podSpec: *pod-1gpu } }]
         artifact_paths: ["*.log"]
 
@@ -568,7 +568,7 @@ steps:
           INFERENCE_ENGINE: "{{matrix.inference_engine}}"
           LMCACHE_REQUEST_TRANSPORT: "{{matrix.request_transport}}"
         timeout_in_minutes: 30
-        agents: { queue: "k8s" }
+        agents: { queue: "k8s-mp" }
         plugins:
           - kubernetes:
               podSpec:
@@ -616,7 +616,7 @@ steps:
               - "grpc"
         env: { LMCACHE_REQUEST_TRANSPORT: "{{matrix.request_transport}}" }
         timeout_in_minutes: 30
-        agents: { queue: "k8s" }
+        agents: { queue: "k8s-mp" }
         plugins:
           - kubernetes:
               podSpec:
@@ -660,7 +660,7 @@ steps:
       LMCACHE_REQUEST_TRANSPORT: "{{matrix.request_transport}}"
     timeout_in_minutes: 30
     retry: *vllm-bench-retry
-    agents: { queue: "k8s" }
+    agents: { queue: "k8s-mp" }
     plugins:
       - kubernetes:
           podSpec:
@@ -701,7 +701,7 @@ steps:
       LMCACHE_REQUEST_TRANSPORT: "{{matrix.request_transport}}"
     timeout_in_minutes: 30
     retry: *flaky-retry
-    agents: { queue: "k8s" }
+    agents: { queue: "k8s-mp" }
     plugins:
       - kubernetes:
           podSpec: *pod-1gpu
@@ -709,15 +709,20 @@ steps:
 
   - wait
 
+  # The pin token is a Buildkite cluster secret whose access policy admits
+  # only dev-branch builds. It is not a Kubernetes Secret: pull-request
+  # pipeline YAML on this queue can mount any Secret in the job namespace.
   - label: ":pushpin: Pin verified vLLM nightly"
     if: build.env("VERIFY_AND_PIN_VLLM") =~ /true/
     command: |
       buildkite-agent artifact download "verified_vllm_*.txt" .
+      GITHUB_TOKEN="$(buildkite-agent secret get LMCACHE_PIN_GITHUB_TOKEN)"
+      export GITHUB_TOKEN
       VLLM_VERSION="$(head -n1 verified_vllm_grpc.txt)" \
         VLLM_CUDA_VARIANT="$(sed -n 's/^cuda_variant=//p' verified_vllm_grpc.txt)" \
         bash .github/scripts/pin-tested-vllm.sh
     timeout_in_minutes: 10
-    agents: { queue: "k8s" }
+    agents: { queue: "k8s-mp" }
     plugins:
       - kubernetes:
           podSpec:
@@ -725,23 +730,19 @@ steps:
               - name: container-0
                 image: lmcache/ci-base:latest
                 imagePullPolicy: Never
-                env:
-                  - name: GITHUB_TOKEN
-                    valueFrom:
-                      secretKeyRef:
-                        name: buildkite-git-creds
-                        key: GITHUB_TOKEN
 
   - label: ":pushpin: Pin verified SGLang nightly"
     if: build.env("VERIFY_AND_PIN_SGLANG") =~ /true/
     command: |
       buildkite-agent artifact download "verified_sglang_*.txt" .
+      GITHUB_TOKEN="$(buildkite-agent secret get LMCACHE_PIN_GITHUB_TOKEN)"
+      export GITHUB_TOKEN
       SGLANG_VERSION="$(sed -n '1p' verified_sglang_grpc.txt)" \
       SGLANG_SHORT_SHA="$(sed -n 's/^short_sha=//p' verified_sglang_grpc.txt)" \
       SGLANG_INDEX_URL="$(sed -n 's/^index_url=//p' verified_sglang_grpc.txt)" \
         bash .github/scripts/pin-tested-sglang.sh
     timeout_in_minutes: 10
-    agents: { queue: "k8s" }
+    agents: { queue: "k8s-mp" }
     plugins:
       - kubernetes:
           podSpec:
@@ -749,9 +750,3 @@ steps:
               - name: container-0
                 image: lmcache/ci-base:latest
                 imagePullPolicy: Never
-                env:
-                  - name: GITHUB_TOKEN
-                    valueFrom:
-                      secretKeyRef:
-                        name: buildkite-git-creds
-                        key: GITHUB_TOKEN

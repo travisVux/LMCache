@@ -1,0 +1,32 @@
+# Namespace of the k8s-mp controller and its job pods.
+
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: buildkite-mp
+---
+# Parameters of admission-policy.yaml for this namespace. Every pod spec in
+# multiprocess/pipeline.yml and smoke-pipeline.yml must stay inside them
+# (tests/ci/test_runner_isolation.py); raise a limit here in the same PR that
+# needs it.
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: ci-pod-limits
+  namespace: buildkite-mp
+data:
+  maxGpusPerPod: "4"
+  allowedImagePrefixes: "lmcache/ci-base:,ghcr.io/buildkite/agent:"
+  allowedHostPaths: "/data/huggingface,/data/gds-scratch,/run/udev"
+  agentTokenSecret: "agent-stack-k8s-mp-secrets"
+---
+# GPUs the multiprocess lanes may hold at once; the rest of the node is left
+# to k8s-unit (4) and the pipelines still on the k8s queue. Size to the node.
+apiVersion: v1
+kind: ResourceQuota
+metadata:
+  name: gpu
+  namespace: buildkite-mp
+spec:
+  hard:
+    requests.nvidia.com/gpu: "8"

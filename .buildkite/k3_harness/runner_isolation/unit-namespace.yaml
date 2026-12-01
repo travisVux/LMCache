@@ -1,0 +1,58 @@
+# Namespace of the k8s-unit controller and its job pods.
+
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: buildkite-unit
+---
+# Parameters of admission-policy.yaml for this namespace. The controller's
+# pod-spec-patch must stay inside them (tests/ci/test_runner_isolation.py).
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: ci-pod-limits
+  namespace: buildkite-unit
+data:
+  maxGpusPerPod: "1"
+  allowedImagePrefixes: "lmcache/ci-base:,ghcr.io/buildkite/agent:"
+  allowedHostPaths: "/data/huggingface"
+  agentTokenSecret: "agent-stack-k8s-unit-secrets"
+---
+apiVersion: v1
+kind: ResourceQuota
+metadata:
+  name: gpu
+  namespace: buildkite-unit
+spec:
+  hard:
+    requests.nvidia.com/gpu: "4"
+---
+# Job pods may resolve names and reach the egress proxy, nothing else. The
+# proxy enforces the host allowlist; kube-router rejects and logs (NFLOG group
+# 100) anything sent around it, which egress-guard.yaml turns into a pod kill.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: unit-job-egress
+  namespace: buildkite-unit
+spec:
+  podSelector:
+    matchExpressions:
+      - { key: buildkite.com/job-uuid, operator: Exists }
+  policyTypes: [Egress]
+  egress:
+    - to:
+        - namespaceSelector:
+            matchLabels: { kubernetes.io/metadata.name: kube-system }
+          podSelector:
+            matchLabels: { k8s-app: kube-dns }
+      ports:
+        - { protocol: UDP, port: 53 }
+        - { protocol: TCP, port: 53 }
+    - to:
+        - namespaceSelector:
+            matchLabels: { kubernetes.io/metadata.name: egress-guard }
+          podSelector:
+            matchLabels: { app: egress-proxy }
+      ports:
+        - { protocol: TCP, port: 3128 }

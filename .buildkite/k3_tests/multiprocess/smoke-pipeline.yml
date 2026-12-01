@@ -45,7 +45,7 @@ steps:
           LMCACHE_REQUEST_TRANSPORT: "grpc"
         timeout_in_minutes: 30
         retry: *flaky-retry
-        agents: { queue: "k8s" }
+        agents: { queue: "k8s-mp" }
         plugins: [{ kubernetes: { podSpec: *pod-1gpu-dshm } }]
         artifact_paths: ["*.log"]
 
@@ -61,7 +61,7 @@ steps:
         timeout_in_minutes: 45
         soft_fail:
           - exit_status: 42
-        agents: { queue: "k8s" }
+        agents: { queue: "k8s-mp" }
         plugins: [{ kubernetes: { podSpec: *pod-1gpu-dshm } }]
         artifact_paths: ["*.log", "ci_results_*/client_wheel/*.txt"]
 
@@ -71,7 +71,7 @@ steps:
           INFERENCE_ENGINE: "vllm"
           LMCACHE_REQUEST_TRANSPORT: "grpc"
         timeout_in_minutes: 30
-        agents: { queue: "k8s" }
+        agents: { queue: "k8s-mp" }
         plugins: [{ kubernetes: { podSpec: *pod-1gpu } }]
         artifact_paths: ["*.log"]
 
@@ -81,7 +81,7 @@ steps:
           INFERENCE_ENGINE: "vllm"
           LMCACHE_REQUEST_TRANSPORT: "grpc"
         timeout_in_minutes: 30
-        agents: { queue: "k8s" }
+        agents: { queue: "k8s-mp" }
         plugins: [{ kubernetes: { podSpec: *pod-1gpu } }]
         artifact_paths: ["*.log"]
 
@@ -91,7 +91,7 @@ steps:
           INFERENCE_ENGINE: "vllm"
           LMCACHE_REQUEST_TRANSPORT: "grpc"
         timeout_in_minutes: 30
-        agents: { queue: "k8s" }
+        agents: { queue: "k8s-mp" }
         plugins: [{ kubernetes: { podSpec: *pod-1gpu } }]
         artifact_paths: ["*.log"]
 
@@ -101,7 +101,7 @@ steps:
           INFERENCE_ENGINE: "vllm"
           LMCACHE_REQUEST_TRANSPORT: "grpc"
         timeout_in_minutes: 30
-        agents: { queue: "k8s" }
+        agents: { queue: "k8s-mp" }
         plugins: [{ kubernetes: { podSpec: *pod-1gpu } }]
         artifact_paths: ["*.log"]
 
@@ -125,7 +125,7 @@ steps:
               - "grpc"
         env: { LMCACHE_REQUEST_TRANSPORT: "{{matrix.request_transport}}" }
         timeout_in_minutes: 30
-        agents: { queue: "k8s" }
+        agents: { queue: "k8s-mp" }
         plugins:
           - kubernetes:
               podSpec:

@@ -312,7 +312,7 @@ for each test:
   env:
     INFERENCE_ENGINE: "{{matrix.inference_engine}}"
     LMCACHE_REQUEST_TRANSPORT: "{{matrix.request_transport}}"
-  agents: { queue: "k8s" }
+  agents: { queue: "k8s-mp" }
 ```
 
 Do not run all workloads sequentially in one pod merely because they share an

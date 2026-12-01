@@ -1,0 +1,197 @@
+# Egress proxy and responder for k8s-unit job pods (namespace buildkite-unit).
+#
+#   job pod --CONNECT--> egress-proxy (Squid, host allowlist) --> internet
+#      |                      | access log
+#      | anything else        v
+#      x  rejected by    responder sidecar: host not in allowlist -> delete pod
+#         NetworkPolicy
+#         -> NFLOG 100 -> egress-nflog DaemonSet: any packet -> delete pod
+#
+# EGRESS_DRY_RUN=1 (the default here) only logs the pod that would be deleted;
+# README.md describes the audit run and the switch to enforcement.
+# install.sh creates the `egress-responder` ConfigMap from egress_responder.py.
+
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: egress-guard
+---
+# The hosts a unit-test job needs. Squid dstdomain syntax: a leading dot also
+# matches subdomains. Shared by Squid and the responder.
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: egress-allowlist
+  namespace: egress-guard
+data:
+  allowlist.txt: |
+    # Buildkite: agent API, job logs, artifact downloads
+    agent.buildkite.com
+    buildkiteartifacts.com
+    # Buildkite-managed artifact uploads (presigned S3); confirm in the audit run
+    .buildkiteartifacts.com.s3.amazonaws.com
+    # Checkout and base-branch merge; the repository is public
+    github.com
+    # uv pip install
+    pypi.org
+    files.pythonhosted.org
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: squid-config
+  namespace: egress-guard
+data:
+  squid.conf: |
+    http_port 3128
+    acl allowed_hosts dstdomain "/etc/egress/allowlist.txt"
+    acl CONNECT method CONNECT
+    acl tls_port port 443
+    http_access deny CONNECT !tls_port
+    http_access allow allowed_hosts
+    http_access deny all
+    # <client ip> <squid status>/<http status> <method> <url>; parsed by
+    # egress_responder.py --source proxy.
+    logformat egress %>a %Ss/%>Hs %rm %ru
+    access_log stdio:/var/log/squid/access.log egress
+    cache deny all
+    logfile_rotate 0
+---
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: egress-responder
+  namespace: egress-guard
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: egress-responder
+  namespace: buildkite-unit
+rules:
+  - apiGroups: [""]
+    resources: ["pods"]
+    verbs: ["get", "list", "delete"]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: egress-responder
+  namespace: buildkite-unit
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: Role
+  name: egress-responder
+subjects:
+  - kind: ServiceAccount
+    name: egress-responder
+    namespace: egress-guard
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: egress-proxy
+  namespace: egress-guard
+spec:
+  replicas: 1
+  selector:
+    matchLabels: { app: egress-proxy }
+  template:
+    metadata:
+      labels: { app: egress-proxy }
+    spec:
+      serviceAccountName: egress-responder
+      containers:
+        - name: squid
+          image: ubuntu/squid:6.6-24.04_beta
+          ports:
+            - { containerPort: 3128 }
+          volumeMounts:
+            - { name: squid-config, mountPath: /etc/squid/squid.conf, subPath: squid.conf }
+            - { name: allowlist, mountPath: /etc/egress }
+            - { name: logs, mountPath: /var/log/squid }
+        - name: responder
+          image: python:3.12-alpine
+          env:
+            - { name: EGRESS_DRY_RUN, value: "1" }
+          command: ["sh", "-c"]
+          args:
+            - >-
+              tail -n0 -F /var/log/squid/access.log |
+              python -u /app/egress_responder.py --source proxy
+              --namespace buildkite-unit --allowlist /etc/egress/allowlist.txt
+              $([ "$EGRESS_DRY_RUN" = 1 ] && echo --dry-run)
+          volumeMounts:
+            - { name: responder, mountPath: /app }
+            - { name: allowlist, mountPath: /etc/egress }
+            - { name: logs, mountPath: /var/log/squid }
+      volumes:
+        - { name: squid-config, configMap: { name: squid-config } }
+        - { name: allowlist, configMap: { name: egress-allowlist } }
+        - { name: responder, configMap: { name: egress-responder } }
+        - { name: logs, emptyDir: {} }
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: egress-proxy
+  namespace: egress-guard
+spec:
+  selector: { app: egress-proxy }
+  ports:
+    - { port: 3128, targetPort: 3128 }
+---
+# Only the unit job namespace may use the proxy.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: egress-proxy-clients
+  namespace: egress-guard
+spec:
+  podSelector:
+    matchLabels: { app: egress-proxy }
+  policyTypes: [Ingress]
+  ingress:
+    - from:
+        - namespaceSelector:
+            matchLabels: { kubernetes.io/metadata.name: buildkite-unit }
+      ports:
+        - { protocol: TCP, port: 3128 }
+---
+# kube-router logs every packet a NetworkPolicy rejects to NFLOG group 100 on
+# the node that sent it. The responder deletes the pod only when the source
+# IP belongs to a buildkite-unit job pod.
+apiVersion: apps/v1
+kind: DaemonSet
+metadata:
+  name: egress-nflog
+  namespace: egress-guard
+spec:
+  selector:
+    matchLabels: { app: egress-nflog }
+  template:
+    metadata:
+      labels: { app: egress-nflog }
+    spec:
+      serviceAccountName: egress-responder
+      hostNetwork: true
+      dnsPolicy: ClusterFirstWithHostNet
+      containers:
+        - name: responder
+          image: python:3.12-alpine
+          env:
+            - { name: EGRESS_DRY_RUN, value: "1" }
+          securityContext:
+            capabilities: { add: ["NET_ADMIN", "NET_RAW"] }
+          command: ["sh", "-c"]
+          args:
+            - >-
+              apk add --no-cache tcpdump >/dev/null &&
+              tcpdump -n -l -q -t -i nflog:100 |
+              python -u /app/egress_responder.py --source nflog
+              --namespace buildkite-unit
+              $([ "$EGRESS_DRY_RUN" = 1 ] && echo --dry-run)
+          volumeMounts:
+            - { name: responder, mountPath: /app }
+      volumes:
+        - { name: responder, configMap: { name: egress-responder } }

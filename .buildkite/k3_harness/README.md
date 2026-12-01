@@ -120,6 +120,7 @@ k3_harness/
 ├── gpu-monitor.sh          # Host-level: detect stale non-K8s GPU processes
 ├── setup-gpu-monitor.sh    # Install gpu-monitor.sh as a cron job
 ├── teardown.sh             # Remove everything (preserves /data/*)
+├── runner_isolation/       # Locked k8s-unit and k8s-mp runners, egress guard
 └── README.md
 ```
 

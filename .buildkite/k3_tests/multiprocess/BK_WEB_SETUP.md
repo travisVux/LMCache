@@ -9,6 +9,13 @@ Multiprocess tests run in two independent, parallel Buildkite pipelines:
 
 `split_manifest.yaml` lists which workload belongs to which tier.
 
+**Cluster**: both pipelines belong to their own Buildkite cluster, which holds
+only queue `k8s-mp`. An admission policy caps the pod specs that steps request;
+the limits are in
+[`../../k3_harness/runner_isolation/mp-namespace.yaml`](../../k3_harness/runner_isolation/mp-namespace.yaml).
+The pin steps read `LMCACHE_PIN_GITHUB_TOKEN` from a Buildkite secret limited to
+`dev` builds; no GitHub token is available to job pods.
+
 **GitHub trigger settings** (both pipelines):
 - Filter: `(build.pull_request.labels includes "mp" || build.pull_request.labels includes "full") && build.pull_request.draft != true`
 - Rebuild on PR label change: Yes

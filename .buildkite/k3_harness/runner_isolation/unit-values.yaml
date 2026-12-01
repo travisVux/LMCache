@@ -1,0 +1,60 @@
+# Helm values for the k8s-unit agent-stack-k8s controller (chart 0.38.0).
+# install.sh passes agentToken from the dedicated Buildkite cluster.
+#
+# Pull-request pipeline YAML cannot change the pod: the controller rejects the
+# kubernetes plugin, and the admission policy rejects step `image:` overrides
+# (applied after this patch) and anything above one GPU.
+# Every step, including the Steps-editor upload, gets this same pod.
+
+config:
+  tags: ["queue=k8s-unit"]
+  prohibit-kubernetes-plugin: true
+  # One GPU per job, so this is also the GPU ceiling of the unit tests.
+  max-in-flight: 4
+  # Upper bound on top of each step's timeout_in_minutes (unit: 60).
+  job-active-deadline-seconds: 5400
+
+  pod-spec-patch:
+    containers:
+      - name: agent
+        env: &proxy-env
+          - { name: HTTPS_PROXY, value: "http://egress-proxy.egress-guard.svc.cluster.local:3128" }
+          - { name: https_proxy, value: "http://egress-proxy.egress-guard.svc.cluster.local:3128" }
+          - { name: HTTP_PROXY, value: "http://egress-proxy.egress-guard.svc.cluster.local:3128" }
+          - { name: http_proxy, value: "http://egress-proxy.egress-guard.svc.cluster.local:3128" }
+          # Many tests start servers inside the pod; httpx and gRPC honour the
+          # proxy variables, so loopback must stay direct.
+          - { name: NO_PROXY, value: "localhost,127.0.0.1,::1" }
+          - { name: no_proxy, value: "localhost,127.0.0.1,::1" }
+      - name: checkout
+        env: *proxy-env
+      - name: container-0
+        image: lmcache/ci-base:latest
+        imagePullPolicy: Never
+        env:
+          - { name: HTTPS_PROXY, value: "http://egress-proxy.egress-guard.svc.cluster.local:3128" }
+          - { name: https_proxy, value: "http://egress-proxy.egress-guard.svc.cluster.local:3128" }
+          - { name: HTTP_PROXY, value: "http://egress-proxy.egress-guard.svc.cluster.local:3128" }
+          - { name: http_proxy, value: "http://egress-proxy.egress-guard.svc.cluster.local:3128" }
+          - { name: NO_PROXY, value: "localhost,127.0.0.1,::1" }
+          - { name: no_proxy, value: "localhost,127.0.0.1,::1" }
+          # Models come from the read-only host cache; a test that would
+          # download one fails at once instead of waiting on blocked egress.
+          - { name: HF_HUB_OFFLINE, value: "1" }
+        resources:
+          requests:
+            cpu: "32"
+            memory: "96Gi"
+          limits:
+            nvidia.com/gpu: "1"
+            cpu: "64"
+            memory: "200Gi"
+        volumeMounts:
+          # Read-only: job pods run as root and must not poison the shared cache.
+          - { name: hf-cache, mountPath: /root/.cache/huggingface, readOnly: true }
+          # K8s defaults /dev/shm to 64 MiB, which causes SIGBUS in
+          # allocator-heavy distributed tests.
+          - { name: dshm, mountPath: /dev/shm }
+    volumes:
+      - { name: hf-cache, hostPath: { path: /data/huggingface, type: Directory } }
+      - { name: dshm, emptyDir: { medium: Memory, sizeLimit: 16Gi } }

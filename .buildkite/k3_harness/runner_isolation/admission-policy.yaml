@@ -1,0 +1,120 @@
+# Pod limits for Buildkite job pods whose spec a pull request can influence.
+#
+# k8s-mp steps write their pod spec in pipeline YAML (kubernetes plugin); on
+# k8s-unit the plugin is prohibited, but a step's `image:` is still applied
+# after the controller's patch. This policy caps both, per namespace, with the
+# limits in the namespace's `ci-pod-limits` ConfigMap. Requires Kubernetes
+# 1.30+ (ValidatingAdmissionPolicy v1 and the CEL quantity library).
+#
+# Only pods labelled buildkite.com/job-uuid are checked, so the controllers
+# themselves (which read their agent token through envFrom) are not.
+
+apiVersion: admissionregistration.k8s.io/v1
+kind: ValidatingAdmissionPolicy
+metadata:
+  name: ci-job-pod-limits
+spec:
+  failurePolicy: Fail
+  paramKind:
+    apiVersion: v1
+    kind: ConfigMap
+  matchConstraints:
+    resourceRules:
+      - apiGroups: [""]
+        apiVersions: ["v1"]
+        operations: ["CREATE", "UPDATE"]
+        resources: ["pods"]
+  variables:
+    - name: containers
+      expression: >-
+        object.spec.containers +
+        (has(object.spec.initContainers) ? object.spec.initContainers : [])
+    - name: gpuQuantities
+      expression: >-
+        variables.containers.map(c,
+          (has(c.resources) && has(c.resources.limits) &&
+            'nvidia.com/gpu' in c.resources.limits ?
+            [string(c.resources.limits['nvidia.com/gpu'])] : []) +
+          (has(c.resources) && has(c.resources.requests) &&
+            'nvidia.com/gpu' in c.resources.requests ?
+            [string(c.resources.requests['nvidia.com/gpu'])] : []))
+    - name: volumes
+      expression: "has(object.spec.volumes) ? object.spec.volumes : []"
+  validations:
+    - expression: "variables.gpuQuantities.filter(q, q.size() > 0).size() <= 1"
+      message: "Only one container in a CI job pod may use GPUs."
+    - expression: >-
+        variables.gpuQuantities.all(qs, qs.all(q,
+          quantity(q).compareTo(quantity(params.data.maxGpusPerPod)) <= 0))
+      messageExpression: >-
+        'CI job pods in this namespace may use at most ' +
+        params.data.maxGpusPerPod + ' GPU(s).'
+    - expression: >-
+        variables.containers.all(c,
+          params.data.allowedImagePrefixes.split(',').exists(p, c.image.startsWith(p)))
+      messageExpression: >-
+        'CI job images must start with one of: ' + params.data.allowedImagePrefixes
+    - expression: >-
+        variables.volumes.all(v, !has(v.hostPath) ||
+          v.hostPath.path in params.data.allowedHostPaths.split(','))
+      messageExpression: >-
+        'CI job hostPath volumes are limited to: ' + params.data.allowedHostPaths
+    - expression: >-
+        variables.volumes.all(v, !has(v.secret)) &&
+        variables.containers.all(c, !has(c.envFrom) ||
+          c.envFrom.all(e, !has(e.secretRef))) &&
+        variables.containers.all(c, !has(c.env) || c.env.all(e,
+          !has(e.valueFrom) || !has(e.valueFrom.secretKeyRef) ||
+          (c.name == 'agent' &&
+            e.valueFrom.secretKeyRef.name == params.data.agentTokenSecret)))
+      message: >-
+        CI job pods may not read Kubernetes Secrets; only the agent container
+        reads its agent token. Use Buildkite secrets with an access policy.
+    - expression: >-
+        variables.containers.all(c, !has(c.securityContext) ||
+          ((!has(c.securityContext.privileged) || !c.securityContext.privileged) &&
+           (!has(c.securityContext.capabilities) ||
+             !has(c.securityContext.capabilities.add) ||
+             c.securityContext.capabilities.add.size() == 0)))
+      message: "CI job containers may not be privileged or add capabilities."
+    - expression: >-
+        !(has(object.spec.hostNetwork) && object.spec.hostNetwork) &&
+        !(has(object.spec.hostPID) && object.spec.hostPID) &&
+        !(has(object.spec.hostIPC) && object.spec.hostIPC)
+      message: "CI job pods may not share the host network, PID or IPC namespace."
+---
+apiVersion: admissionregistration.k8s.io/v1
+kind: ValidatingAdmissionPolicyBinding
+metadata:
+  name: ci-job-pod-limits-unit
+spec:
+  policyName: ci-job-pod-limits
+  validationActions: ["Deny"]
+  paramRef:
+    name: ci-pod-limits
+    namespace: buildkite-unit
+    parameterNotFoundAction: Deny
+  matchResources:
+    namespaceSelector:
+      matchLabels: { kubernetes.io/metadata.name: buildkite-unit }
+    objectSelector:
+      matchExpressions:
+        - { key: buildkite.com/job-uuid, operator: Exists }
+---
+apiVersion: admissionregistration.k8s.io/v1
+kind: ValidatingAdmissionPolicyBinding
+metadata:
+  name: ci-job-pod-limits-mp
+spec:
+  policyName: ci-job-pod-limits
+  validationActions: ["Deny"]
+  paramRef:
+    name: ci-pod-limits
+    namespace: buildkite-mp
+    parameterNotFoundAction: Deny
+  matchResources:
+    namespaceSelector:
+      matchLabels: { kubernetes.io/metadata.name: buildkite-mp }
+    objectSelector:
+      matchExpressions:
+        - { key: buildkite.com/job-uuid, operator: Exists }

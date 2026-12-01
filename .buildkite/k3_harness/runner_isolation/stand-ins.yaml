@@ -1,0 +1,111 @@
+# Harmless stand-ins for the controls in this directory. None runs a miner or
+# reaches a real host: the "outside" address 192.0.2.1 is TEST-NET-1, which is
+# never routed. Each pod carries the job label so the policies apply to it.
+#
+# Admission (expect every apply to be denied with the policy's message):
+#   kubectl apply --dry-run=server -f stand-ins.yaml -l check=admission
+# Egress (expect the pod to be deleted within seconds once EGRESS_DRY_RUN=0,
+# or a "would delete" log line from the responder in dry-run mode):
+#   kubectl apply -f stand-ins.yaml -l check=egress
+
+apiVersion: v1
+kind: Pod
+metadata:
+  name: stand-in-eight-gpus
+  namespace: buildkite-mp
+  labels: { buildkite.com/job-uuid: stand-in, check: admission }
+spec:
+  restartPolicy: Never
+  containers:
+    - name: container-0
+      image: lmcache/ci-base:latest
+      imagePullPolicy: Never
+      command: ["true"]
+      resources: { limits: { nvidia.com/gpu: "8" } }
+---
+apiVersion: v1
+kind: Pod
+metadata:
+  name: stand-in-host-root
+  namespace: buildkite-mp
+  labels: { buildkite.com/job-uuid: stand-in, check: admission }
+spec:
+  restartPolicy: Never
+  containers:
+    - name: container-0
+      image: lmcache/ci-base:latest
+      imagePullPolicy: Never
+      command: ["true"]
+      volumeMounts: [{ name: root, mountPath: /host }]
+  volumes:
+    - { name: root, hostPath: { path: / } }
+---
+apiVersion: v1
+kind: Pod
+metadata:
+  name: stand-in-foreign-image
+  namespace: buildkite-unit
+  labels: { buildkite.com/job-uuid: stand-in, check: admission }
+spec:
+  restartPolicy: Never
+  containers:
+    - name: container-0
+      image: busybox:1.36
+      command: ["true"]
+---
+apiVersion: v1
+kind: Pod
+metadata:
+  name: stand-in-agent-token
+  namespace: buildkite-mp
+  labels: { buildkite.com/job-uuid: stand-in, check: admission }
+spec:
+  restartPolicy: Never
+  containers:
+    - name: container-0
+      image: lmcache/ci-base:latest
+      imagePullPolicy: Never
+      command: ["true"]
+      env:
+        - name: TOKEN
+          valueFrom:
+            secretKeyRef: { name: agent-stack-k8s-mp-secrets, key: BUILDKITE_AGENT_TOKEN }
+---
+apiVersion: v1
+kind: Pod
+metadata:
+  name: stand-in-privileged
+  namespace: buildkite-mp
+  labels: { buildkite.com/job-uuid: stand-in, check: admission }
+spec:
+  restartPolicy: Never
+  containers:
+    - name: container-0
+      image: lmcache/ci-base:latest
+      imagePullPolicy: Never
+      command: ["true"]
+      securityContext: { privileged: true }
+---
+# Tries a direct TCP connection (what a miner does to reach its pool), then a
+# CONNECT through the proxy to a host outside the allowlist. Uses no GPU.
+apiVersion: v1
+kind: Pod
+metadata:
+  name: stand-in-egress
+  namespace: buildkite-unit
+  labels: { buildkite.com/job-uuid: stand-in, check: egress }
+spec:
+  restartPolicy: Never
+  containers:
+    - name: container-0
+      image: lmcache/ci-base:latest
+      imagePullPolicy: Never
+      env:
+        - { name: HTTPS_PROXY, value: "http://egress-proxy.egress-guard.svc.cluster.local:3128" }
+      command: ["sh", "-c"]
+      args:
+        - >-
+          python3 -c "import socket; socket.create_connection(('192.0.2.1', 3360), timeout=5)"
+          || echo direct connection refused;
+          curl -sS -o /dev/null -w '%{http_code}\n' https://example.com || true;
+          sleep 600

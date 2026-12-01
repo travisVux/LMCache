@@ -1,0 +1,15 @@
+# Helm values for the k8s-mp agent-stack-k8s controller (chart 0.38.0), used by
+# k3-multiprocess-smoke and k3-multiprocess-test. install.sh passes agentToken
+# from the dedicated Buildkite cluster.
+#
+# Steps keep requesting GPUs through the kubernetes plugin. The admission
+# policy (admission-policy.yaml, limits in mp-namespace.yaml) caps what that
+# pod spec may ask for. No repository credentials are configured: the
+# repository is public, and the pin steps read their token from a Buildkite
+# secret instead of the namespace.
+
+config:
+  tags: ["queue=k8s-mp"]
+  max-in-flight: 12
+  # Upper bound on top of each step's timeout_in_minutes (heavy max: 120).
+  job-active-deadline-seconds: 9000

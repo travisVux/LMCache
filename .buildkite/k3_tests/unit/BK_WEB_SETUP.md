@@ -1,6 +1,12 @@
 # Buildkite Web UI Setup: Unit Tests
 
-**Steps editor**: the upload step for `.buildkite/k3_tests/unit/pipeline.yml`.
+**Steps editor**: the upload step for `.buildkite/k3_tests/unit/pipeline.yml`
+(`buildkite-pipeline.yml`), on queue `k8s-unit`.
+
+**Cluster**: this pipeline belongs to its own Buildkite cluster, which holds only
+queue `k8s-unit`. Its controller fixes the pod spec and routes egress through an
+allowlisting proxy; see
+[`../../k3_harness/runner_isolation/README.md`](../../k3_harness/runner_isolation/README.md).
 
 **GitHub settings**:
 - Filter builds using a conditional: `build.pull_request.id != null && build.pull_request.draft != true`
