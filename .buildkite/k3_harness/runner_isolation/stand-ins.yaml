@@ -11,8 +11,24 @@
 apiVersion: v1
 kind: Pod
 metadata:
-  name: stand-in-eight-gpus
+  name: stand-in-nine-gpus
   namespace: buildkite-mp
+  labels: { buildkite.com/job-uuid: stand-in, check: admission }
+spec:
+  restartPolicy: Never
+  containers:
+    - name: container-0
+      image: lmcache/ci-base:latest
+      imagePullPolicy: Never
+      command: ["true"]
+      resources: { limits: { nvidia.com/gpu: "9" } }
+---
+# A multiprocess PR that switches to queue "k8s" to escape the k8s-mp limits.
+apiVersion: v1
+kind: Pod
+metadata:
+  name: stand-in-k8s-queue-bypass
+  namespace: buildkite
   labels: { buildkite.com/job-uuid: stand-in, check: admission }
 spec:
   restartPolicy: Never

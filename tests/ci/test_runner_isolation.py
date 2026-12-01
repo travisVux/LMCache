@@ -28,6 +28,11 @@ MP_PIPELINES = [
     K3_TESTS / "multiprocess" / "pipeline.yml",
     K3_TESTS / "multiprocess" / "smoke-pipeline.yml",
 ]
+# Pipelines still on the shared k8s queue; the same admission policy caps them.
+K8S_PIPELINES = [
+    K3_TESTS / "blend" / "pipeline.yml",
+    K3_TESTS / "rbln" / "buildkite-nightly-pipeline.yml",
+]
 PROXY_ENV = {"HTTPS_PROXY", "https_proxy", "HTTP_PROXY", "http_proxy"}
 
 # The hosts a unit-test job reaches: Buildkite agent API and artifact storage,
@@ -163,6 +168,22 @@ def test_multiprocess_steps_fit_the_admission_limits(pipeline: Path) -> None:
             _assert_pod_spec_within(pod_spec, limits)
 
 
+@pytest.mark.parametrize("pipeline", K8S_PIPELINES, ids=lambda p: p.parent.name)
+def test_shared_k8s_queue_steps_fit_the_admission_limits(pipeline: Path) -> None:
+    """Steps left on the k8s queue pass its admission policy and read no Secret.
+
+    A multiprocess PR can still choose queue k8s, so k8s needs the same caps.
+    """
+    limits = _admission_params("k8s-namespace.yaml")
+    k8s_steps = [
+        s for s in _command_steps(pipeline) if s.get("agents") == {"queue": "k8s"}
+    ]
+    assert k8s_steps
+    for step in k8s_steps:
+        for pod_spec in _kubernetes_pod_specs(step):
+            _assert_pod_spec_within(pod_spec, limits)
+
+
 def test_unit_controller_fixes_a_one_gpu_pod_without_credentials() -> None:
     """The unit controller rejects plugin overrides and holds no repo token."""
     values = _unit_values()
@@ -236,8 +257,8 @@ def test_unit_job_pods_reach_only_dns_and_the_proxy() -> None:
     }
 
 
-@pytest.mark.parametrize("namespace", ["buildkite-unit", "buildkite-mp"])
-def test_admission_policy_denies_in_both_ci_namespaces(namespace: str) -> None:
+@pytest.mark.parametrize("namespace", ["buildkite-unit", "buildkite-mp", "buildkite"])
+def test_admission_policy_denies_in_every_ci_namespace(namespace: str) -> None:
     """Each CI namespace binds the pod-limit policy to its own limits, in Deny mode."""
     docs = _load_all(ISOLATION / "admission-policy.yaml")
     bindings = [

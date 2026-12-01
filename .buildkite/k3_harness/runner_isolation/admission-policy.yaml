@@ -118,3 +118,24 @@ spec:
     objectSelector:
       matchExpressions:
         - { key: buildkite.com/job-uuid, operator: Exists }
+---
+# The existing k8s controller. Its repository credentials must be removed first
+# (install.sh does it): the checkout container would otherwise mount the
+# buildkite-git-creds Secret and every pod would be denied.
+apiVersion: admissionregistration.k8s.io/v1
+kind: ValidatingAdmissionPolicyBinding
+metadata:
+  name: ci-job-pod-limits-k8s
+spec:
+  policyName: ci-job-pod-limits
+  validationActions: ["Deny"]
+  paramRef:
+    name: ci-pod-limits
+    namespace: buildkite
+    parameterNotFoundAction: Deny
+  matchResources:
+    namespaceSelector:
+      matchLabels: { kubernetes.io/metadata.name: buildkite }
+    objectSelector:
+      matchExpressions:
+        - { key: buildkite.com/job-uuid, operator: Exists }

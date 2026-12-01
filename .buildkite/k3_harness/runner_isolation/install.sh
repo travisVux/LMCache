@@ -6,9 +6,10 @@
 #
 # Arguments:
 #   UNIT_AGENT_TOKEN  agent token of the Buildkite cluster holding queue k8s-unit
-#   MP_AGENT_TOKEN    agent token of the Buildkite cluster holding queue k8s-mp
+#   MP_AGENT_TOKEN    agent token of the existing Buildkite cluster (queue k8s-mp)
 #
-# Neither runner gets GitHub credentials. Run once per K3s cluster; rerunning
+# Also removes the GitHub credentials of the existing k8s controller and caps
+# its job pods. No runner gets GitHub credentials. Run once per K3s cluster; rerunning
 # applies changes. The egress responders start in dry-run (audit) mode; see
 # README.md for switching them to enforcement.
 set -euo pipefail
@@ -22,7 +23,18 @@ CHART_VERSION=0.38.0
 
 # Namespaces and their limits first: the admission policy reads them, and
 # job pods must never start without the policy in place.
-kubectl apply -f "${HERE}/unit-namespace.yaml" -f "${HERE}/mp-namespace.yaml"
+kubectl apply -f "${HERE}/unit-namespace.yaml" -f "${HERE}/mp-namespace.yaml" \
+    -f "${HERE}/k8s-namespace.yaml"
+
+# The existing k8s controller drops its repository credentials before its
+# namespace is bound to the policy, which denies pods that mount Secrets.
+# The repository is public, so checkout needs none.
+helm upgrade agent-stack-k8s "${CHART}" --version "${CHART_VERSION}" \
+    --namespace buildkite --reuse-values \
+    --set config.default-checkout-params=null \
+    --set config.pod-spec-patch=null \
+    --wait --timeout 3m
+
 kubectl apply -f "${HERE}/admission-policy.yaml"
 
 kubectl create namespace egress-guard --dry-run=client -o yaml | kubectl apply -f -

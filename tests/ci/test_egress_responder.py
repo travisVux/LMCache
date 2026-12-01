@@ -135,3 +135,18 @@ def test_dry_run_reports_without_deleting() -> None:
     v = er.Violation("10.42.0.17", "huggingface.co:443", "proxy")
     assert responder.handle(v) == er.JobPod("buildkite-abc", "https://bk/b/1")
     assert api.deleted == []
+
+
+@pytest.mark.parametrize(("dry_run", "level"), [(False, "ERROR"), (True, "WARNING")])
+def test_each_kill_is_logged_with_pod_destination_and_build(
+    dry_run: bool, level: str, caplog: pytest.LogCaptureFixture
+) -> None:
+    """A kill is an ERROR naming pod, destination and build; dry run warns."""
+    api = FakePodApi({"10.42.0.17": "buildkite-abc"})
+    responder = er.Responder(api, dry_run=dry_run)
+    with caplog.at_level("WARNING", logger="egress_responder"):
+        responder.handle(er.Violation("10.42.0.17", "pool.example.net:443", "proxy"))
+    [record] = caplog.records
+    assert record.levelname == level
+    for text in ("buildkite-abc", "pool.example.net:443", "https://bk/b/1"):
+        assert text in record.getMessage()

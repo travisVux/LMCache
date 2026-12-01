@@ -15,7 +15,7 @@ metadata:
   name: ci-pod-limits
   namespace: buildkite-mp
 data:
-  maxGpusPerPod: "4"
+  maxGpusPerPod: "8"
   allowedImagePrefixes: "lmcache/ci-base:,ghcr.io/buildkite/agent:"
   allowedHostPaths: "/data/huggingface,/data/gds-scratch,/run/udev"
   agentTokenSecret: "agent-stack-k8s-mp-secrets"

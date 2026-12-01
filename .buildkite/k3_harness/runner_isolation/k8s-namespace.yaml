@@ -1,0 +1,17 @@
+# Limits for job pods of the existing k8s controller (namespace buildkite,
+# installed by ../install-agent-stack.sh). k3-blend-test, k3-correctness-test
+# and the rbln nightly pin step still run there, and a multiprocess PR can set
+# `queue: "k8s"` because that queue shares the multiprocess pipelines' cluster.
+# Every pod spec on k8s in the repository must stay inside these limits
+# (tests/ci/test_runner_isolation.py).
+
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: ci-pod-limits
+  namespace: buildkite
+data:
+  maxGpusPerPod: "2"
+  allowedImagePrefixes: "lmcache/ci-base:,ghcr.io/buildkite/agent:"
+  allowedHostPaths: "/data/huggingface"
+  agentTokenSecret: "agent-stack-k8s-secrets"

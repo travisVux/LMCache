@@ -2,6 +2,11 @@
 # install-agent-stack.sh sets these automatically.
 # This file is for documentation only.
 # Docs: https://github.com/buildkite/agent-stack-k8s
+#
+# On a cluster that runs runner_isolation/install.sh, the k8s controller has
+# neither the checkout credentials nor the pod-spec-patch below: job pods there
+# may not read Kubernetes Secrets, because pull-request pipeline YAML runs on
+# this queue. See runner_isolation/README.md.
 
 agentToken: "<from install-agent-stack.sh>"
 

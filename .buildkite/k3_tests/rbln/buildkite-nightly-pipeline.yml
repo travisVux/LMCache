@@ -11,7 +11,8 @@
 # - Schedule: cron "0 18 * * *" (UTC, 03:00 KST) on branch dev.
 # - Notifications: notify on failed builds of this pipeline.
 # - Cluster: the pipeline's Buildkite cluster must serve both rbln-queue and
-#   k8s, because the pin step reuses the k8s queue's buildkite-git-creds.
+#   k8s, and its LMCACHE_PIN_GITHUB_TOKEN secret must admit this pipeline. Job
+#   pods on k8s cannot read Kubernetes Secrets (runner_isolation/).
 #
 # Cluster prerequisite: the verified images live on harbor.mgmt.rbln.in,
 # which rejects anonymous pulls, so the rbln-queue job pods need an image
@@ -29,7 +30,10 @@ steps:
   - wait
 
   - label: ":pushpin: Pin verified rbln-serve image"
-    command: bash .buildkite/k3_tests/rbln/pin-nightly-image.sh
+    command: |
+      GITHUB_TOKEN="$(buildkite-agent secret get LMCACHE_PIN_GITHUB_TOKEN)"
+      export GITHUB_TOKEN
+      bash .buildkite/k3_tests/rbln/pin-nightly-image.sh
     timeout_in_minutes: 10
     agents:
       queue: "k8s"
@@ -40,9 +44,3 @@ steps:
               - name: container-0
                 image: lmcache/ci-base:latest
                 imagePullPolicy: Never
-                env:
-                  - name: GITHUB_TOKEN
-                    valueFrom:
-                      secretKeyRef:
-                        name: buildkite-git-creds
-                        key: GITHUB_TOKEN

@@ -173,7 +173,8 @@ class Responder:
 
         Args:
             api: Kubernetes access for the guarded namespace.
-            dry_run: Audit mode: log the pod that would be deleted, delete nothing.
+            dry_run: Audit mode: log the pod that would be deleted at WARNING,
+                delete nothing. Otherwise each deletion is logged at ERROR.
         """
         self._api = api
         self._dry_run = dry_run
@@ -193,9 +194,15 @@ class Responder:
         if pod is None or pod.name in self._handled:
             return None
         self._handled.add(pod.name)
-        action = "would delete" if self._dry_run else "deleting"
-        logger.warning(
-            "%s pod %s: %s reached %s (%s)",
+        # A kill is an incident to alert on; in dry run it is a finding to review.
+        level, action = (
+            (logging.WARNING, "would delete")
+            if self._dry_run
+            else (logging.ERROR, "deleting")
+        )
+        logger.log(
+            level,
+            "%s pod %s: %s reached %s outside the egress allowlist (%s)",
             action,
             pod.name,
             violation.source_ip,
