@@ -2,7 +2,7 @@
 """The MP connector stores, finds and retrieves the unfull chunk."""
 
 # Standard
-from dataclasses import dataclass
+from dataclasses import fields
 from types import SimpleNamespace
 from typing import cast
 from unittest.mock import MagicMock
@@ -13,12 +13,19 @@ import pytest
 pytest.importorskip("vllm", reason="MP connector imports vLLM at module top")
 
 # Third Party
-from vllm.config import KVTransferConfig, VllmConfig  # noqa: E402
+from vllm.config import CacheConfig, KVTransferConfig, VllmConfig  # noqa: E402
 from vllm.distributed.kv_transfer.kv_connector.v1.base import (  # noqa: E402
     KVConnectorRole,
 )
+from vllm.v1 import kv_cache_interface  # noqa: E402
+from vllm.v1.core.single_type_kv_cache_manager import (  # noqa: E402
+    FullAttentionManager,
+    MambaManager,
+)
+from vllm.v1.kv_cache_interface import KVCacheConfig  # noqa: E402
 from vllm.v1.request import RequestStatus  # noqa: E402
 from vllm.v1.utils import ConstantList  # noqa: E402
+import torch  # noqa: E402
 
 # First Party
 from lmcache.integration.vllm import lmcache_mp_connector as connector_mod  # noqa: E402
@@ -42,26 +49,13 @@ TAIL_BOUNDARY = (PROMPT - 1) // GRID * GRID
 GROUP_TOKENS_PER_BLOCK = [16, CHUNK]
 MAMBA_BLOCKS = [500, 501, 502]
 BOUNDARY_STATE_BLOCK = 900
-
-
-# Doubles for vLLM KV cache specs, which LMCache detects by class name; they
-# keep the hybrid constructor tests independent of vLLM's spec API.
-
-
-@dataclass
-class AttentionSpec:
-    block_size: int
-
-
-@dataclass
-class FullAttentionSpec(AttentionSpec):
-    pass
-
-
-@dataclass
-class MambaSpec:
-    block_size: int
-    mamba_cache_mode: str
+# LMCache #5749 (d46f81a) gates only cases requiring the removed API.
+HAS_MAMBA_CACHE_MODE = any(
+    field.name == "mamba_cache_mode" for field in fields(CacheConfig)
+)
+requires_all_mode = pytest.mark.skipif(
+    not HAS_MAMBA_CACHE_MODE, reason="vLLM removed all-mode Mamba (vllm#63830)"
+)
 
 
 def test_mamba_tail_boundary_is_where_vllm_offered_a_boundary_state():
@@ -136,6 +130,16 @@ def test_speculative_decoding_does_not_block_unfull_chunks(
     _construct_scheduler(monkeypatch, num_speculative_tokens=2)
 
 
+def test_unfull_chunk_accepts_draft_tokens_for_align_mode_mamba(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Align-mode Mamba can save a boundary snapshot with draft tokens."""
+    _construct_scheduler(
+        monkeypatch, num_speculative_tokens=2, mamba_cache_mode="align"
+    )
+
+
+@requires_all_mode
 def test_unfull_chunk_rejects_draft_tokens_for_all_mode_mamba(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
@@ -147,6 +151,7 @@ def test_unfull_chunk_rejects_draft_tokens_for_all_mode_mamba(
         )
 
 
+@requires_all_mode
 def test_unfull_chunk_accepts_all_mode_mamba_without_draft_tokens(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
@@ -562,32 +567,27 @@ def _construct_scheduler(
     )
     monkeypatch.setattr(connector_mod, "print_banner_once", MagicMock())
     monkeypatch.setattr(connector_mod, "vllm_layout_hints", lambda config: {})
-    cache_config = SimpleNamespace(block_size=GRID, enable_prefix_caching=True)
+    cache_config = SimpleNamespace(
+        block_size=GRID, enable_prefix_caching=True, prefix_match_unit=None
+    )
     kv_cache_config = None
     if mamba_cache_mode is not None:
-        cache_config.mamba_cache_mode = mamba_cache_mode
-        kv_cache_config = SimpleNamespace(
-            has_mamba_layers=True,
-            kv_cache_groups=[
-                SimpleNamespace(
-                    layer_names=["attn"],
-                    kv_cache_spec=FullAttentionSpec(block_size=GRID),
-                ),
-                SimpleNamespace(
-                    layer_names=["mamba"],
-                    kv_cache_spec=MambaSpec(
-                        block_size=CHUNK, mamba_cache_mode=mamba_cache_mode
-                    ),
-                ),
-            ],
-        )
+        if HAS_MAMBA_CACHE_MODE:
+            cache_config.mamba_cache_mode = mamba_cache_mode
+        kv_cache_config = _hybrid_cache_config(mamba_cache_mode)
     vllm_config = SimpleNamespace(
         model_config=SimpleNamespace(model="test-model", use_mla=False),
         parallel_config=SimpleNamespace(
-            world_size=1, rank=0, tensor_parallel_size=1, pipeline_parallel_size=1
+            world_size=1,
+            rank=0,
+            tensor_parallel_size=1,
+            pipeline_parallel_size=1,
+            decode_context_parallel_size=1,
         ),
         cache_config=cache_config,
-        scheduler_config=SimpleNamespace(disable_hybrid_kv_cache_manager=True),
+        scheduler_config=SimpleNamespace(
+            disable_hybrid_kv_cache_manager=True, max_num_batched_tokens=CHUNK
+        ),
         speculative_config=SimpleNamespace(
             num_speculative_tokens=num_speculative_tokens
         ),
@@ -600,8 +600,51 @@ def _construct_scheduler(
     return LMCacheMPConnector(
         cast(VllmConfig, vllm_config),
         KVConnectorRole.SCHEDULER,
-        kv_cache_config,  # type: ignore[arg-type]
+        kv_cache_config,
     )
+
+
+def _hybrid_cache_config(mamba_cache_mode: str) -> KVCacheConfig:
+    """Return the attention and Mamba groups for the selected vLLM cache API."""
+    attention_fields = dict(
+        block_size=GRID, num_kv_heads=1, head_size=8, dtype=torch.float32
+    )
+    mamba_fields = dict(block_size=CHUNK, shapes=((8,),), dtypes=(torch.float32,))
+    # Adapted from LMCache #5749 (526025f): new vLLM reads policy
+    # from the real group's manager config instead of the layer spec.
+    if hasattr(kv_cache_interface, "KVCacheGroup"):
+        mamba_params = (
+            {"mamba_cache_mode": mamba_cache_mode}
+            if HAS_MAMBA_CACHE_MODE
+            else {"enable_prefix_caching": True}
+        )
+        groups = [
+            kv_cache_interface.KVCacheGroup(
+                kv_cache_specs={
+                    "attn": kv_cache_interface.AttentionSpec(**attention_fields)
+                },
+                manager_config=FullAttentionManager.config(),
+                block_size=GRID,
+            ),
+            kv_cache_interface.KVCacheGroup(
+                kv_cache_specs={"mamba": kv_cache_interface.MambaSpec(**mamba_fields)},
+                manager_config=MambaManager.config(**mamba_params),
+                block_size=CHUNK,
+            ),
+        ]
+    else:
+        groups = [
+            kv_cache_interface.KVCacheGroupSpec(
+                ["attn"], kv_cache_interface.FullAttentionSpec(**attention_fields)
+            ),
+            kv_cache_interface.KVCacheGroupSpec(
+                ["mamba"],
+                kv_cache_interface.MambaSpec(
+                    **mamba_fields, mamba_cache_mode=mamba_cache_mode
+                ),
+            ),
+        ]
+    return KVCacheConfig(num_blocks=32, kv_cache_tensors=[], kv_cache_groups=groups)
 
 
 def _connector(lookup_hit: int) -> tuple[LMCacheMPConnector, MagicMock]:
