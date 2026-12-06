@@ -49,6 +49,7 @@ RELEASES = APP / "releases"
 LOGS = APP / "logs"
 SKIP_TABLES = {"sync_run"}            # local bookkeeping; D1 keeps its own rd_sync
 MAX_SQL = 90_000                      # D1: a statement is at most 100 kB
+READ_BYTES = 20_000_000               # D1: one answer is at most 50 MB (kb_proposal passed it on 2026-12-01): read in pages
 LOCK_S = 1800
 TIME_COLS = ("day", "at", "created_at", "started_at", "tagged_at", "published_at", "merged_at", "finished_at", "collected_at")
 META_DDL = [
@@ -291,6 +292,20 @@ def table_hash(rows):
 
 
 # ───────────── remote side ─────────────
+def remote_rows(tg, h, cl, where, params=(), local=None):
+    """Rows of h_t matching `where` (_k + the table's columns), read in rowid pages so no answer passes D1's 50 MB
+    limit. Page size from the largest local row (x2: D1 sends JSON with the column names, and may hold an older,
+    larger version); rowid > last, not OFFSET, so D1 reads every row once."""
+    big = max((len(json.dumps(v[1], ensure_ascii=False, default=str)) for v in (local or {}).values()), default=1000)
+    n = max(50, min(5000, READ_BYTES // (2 * (big + 30 * len(cl)))))
+    cols, out, last = ", ".join(qi(c) for c in cl), [], -1
+    while True:
+        page = tg.q(f"SELECT rowid AS _rid, _k, {cols} FROM {qi(h)} WHERE ({where}) AND rowid > ? ORDER BY rowid LIMIT {n}",
+                    tuple(params) + (last,))[0]
+        out += page
+        if len(page) < n:
+            return out
+        last = page[-1]["_rid"]
 def exposed_meta(src, tabs, views):
     """{name: {kind, cols, pk, time}}: the same metadata backend/dbapi.exposed() gives on the release PC."""
     out = {}
@@ -426,8 +441,7 @@ def push(tg, db, label, data_build=None, errors=None, keep=7, log=print, as_of=N
             # the hash definition or of the volatile columns never rewrites a row
             cl = [c for c, _ in spec["cols"]]
             mk = mask_of(cl)
-            remote = {r["_k"]: row_hash([r[c] for c in cl], mk) for r in
-                      tg.q(f"SELECT _k, {', '.join(qi(c) for c in cl)} FROM {qi(h)} WHERE _to IS NULL")[0]}
+            remote = {r["_k"]: row_hash([r[c] for c in cl], mk) for r in remote_rows(tg, h, cl, "_to IS NULL", local=rows)}
             plan.append((t, spec, rows, th, remote))
         # write budget (D1 free plan: 100k rows written / day, index rows included; review 2026-11-28): estimate this
         # push (+ the later clean-up of what it closes) and stop BEFORE writing when it would not fit today
@@ -491,8 +505,7 @@ def verify(tg, db, log=print, days=0, as_of=None):
         cl = [c for c, _ in spec["cols"]]
         mk = mask_of(cl)
         r = {x["_k"]: row_hash([x[c] for c in cl], mk) for x in
-             tg.q(f"SELECT _k, {', '.join(qi(c) for c in cl)} FROM {qi('h_' + t)} WHERE _from <= ? AND (_to IS NULL OR _to > ?)",
-                  (cur, cur))[0]}
+             remote_rows(tg, "h_" + t, cl, "_from <= ? AND (_to IS NULL OR _to > ?)", (cur, cur), local=rows)}
         n_view = tg.q(f"SELECT COUNT(*) AS n FROM {qi(t)}")[0][0]["n"]
         ok = {k: v[0] for k, v in rows.items()} == r and n_view == len(rows)
         if not ok:

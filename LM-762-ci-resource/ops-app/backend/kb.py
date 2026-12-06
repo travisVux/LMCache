@@ -193,7 +193,7 @@ def _prov_line(P, made, extra=""):
     p = P or {}
     up = f"LMCache `{p.get('ref') or 'dev'}` @ `{p['upstream']}` ({str(p.get('upstream_at') or '')[:10]})" if p.get("upstream") else "the local LMCache clone"
     return (f"> Generated from {up}{extra} and the local CI snapshot of {p.get('data_at') or made}; built {made}; template v{TPL}. "
-            "Generated sections follow the facts: day-to-day changes (PRs, overlaps, tests) are applied automatically, CI, gate and template changes wait for a person to accept them. Write only in the sections marked (edit); they are always kept.\n")
+            "Generated sections follow the facts. An update that changes only day-to-day facts (PRs, overlaps, tests) is applied automatically; an update that also changes CI, gates or the template waits, as a whole, for a person to accept it. Write only in the sections marked (edit); they are always kept.\n")
 
 
 def _more(items, shown, fmt=lambda x: f"`{x}`"):
@@ -340,9 +340,13 @@ AUTO_TRIGGERS = {"pr_change", "pr_overlap", "test_change"}
 
 
 def triggers_of(changes):
-    """Every trigger a change set matches (feature_change when no rule matches)."""
+    """Every trigger a change set matches (feature_change when no rule matches). The per-run provenance (`prov`:
+    snapshot time, upstream commit) is new on every build and is not a change of the document: it is left out here, as in
+    stable_hash, so it can neither make a CI change look like a template change nor block the owner's day-to-day auto-accept."""
     out = []
     for c in changes:
+        if re.match(r"prov(\.|$)", c["fact"]):
+            continue
         t = next((t for t, rx in TRIGGER_RULES if re.search(rx, c["fact"])), "feature_change")
         if t not in out:
             out.append(t)
@@ -415,8 +419,18 @@ def supersede_outdated(con, doc_id, cv, now, by=None):
                 "WHERE doc_id=? AND status='open' AND base_version<>?", (now, by, f"document moved on to v{cv}", doc_id, cv))
 
 
+def stable_hash(f):
+    """Hash of the facts that decide "did this document change": the per-run provenance (`prov`: snapshot time and
+    upstream commit of the build) is left out. Round 5 F10: `prov` is new on every refresh, so every document the build
+    touched got a new proposal with the full text on every run (about 275 rows / 5 MB a run; 55 % of all superseded
+    proposals differed from the one before in `prov` only). The stored facts and facts_hash still carry `prov`."""
+    f = norm_facts(f)
+    f.pop("prov", None)
+    return h(f)
+
+
 def upsert_doc(con, doc_id, kind, subject, title, facts, body, links, now, source="build", made=None, auto=False):
-    fh = h(facts)
+    fh, sh = h(facts), stable_hash(facts)
     row = con.execute("SELECT current_version FROM kb_doc WHERE doc_id=?", (doc_id,)).fetchone()
     if not row:
         con.execute("INSERT INTO kb_doc(doc_id,kind,subject,title,status,current_version,created_at,updated_at) VALUES (?,?,?,?,?,?,?,?)",
@@ -428,13 +442,16 @@ def upsert_doc(con, doc_id, kind, subject, title, facts, body, links, now, sourc
         cv = row["current_version"]
         cur = con.execute("SELECT body_md,facts_json,facts_hash FROM kb_version WHERE doc_id=? AND version=?", (doc_id, cv)).fetchone()
         supersede_outdated(con, doc_id, cv, now)
-        if cur["facts_hash"] == fh or h(norm_facts(json.loads(cur["facts_json"]))) == fh:
+        if cur["facts_hash"] == fh or h(norm_facts(json.loads(cur["facts_json"]))) == fh or stable_hash(json.loads(cur["facts_json"])) == sh:
             res = "same"
             # the facts are back to the current version (or only their order differed): open proposals are moot
             con.execute("UPDATE kb_proposal SET status='superseded', decided_at=?, decision_reason='facts equal the current version again' "
                         "WHERE doc_id=? AND status='open' AND source=?", (now, doc_id, source))
         elif con.execute("SELECT 1 FROM kb_proposal WHERE doc_id=? AND status='open' AND new_facts_hash=? AND base_version=? AND source=?",
-                         (doc_id, fh, cv, source)).fetchone():
+                         (doc_id, fh, cv, source)).fetchone() or any(
+                stable_hash(json.loads(r[0])) == sh for r in con.execute(
+                    "SELECT new_facts_json FROM kb_proposal WHERE doc_id=? AND status='open' AND base_version=? AND source=?", (doc_id, cv, source)).fetchall()):
+            # the open proposal already says this (same facts; only the provenance of the run differs): keep it as it is
             res = "proposed (already open)"
         else:
             nid = (con.execute("SELECT COALESCE(MAX(proposal_id),0)+1 FROM kb_proposal").fetchone()[0])
@@ -588,6 +605,15 @@ def export(db):
                                                  changes=json.loads(r["changes_json"])[:30], diff=r["diff"][:12000]) for r in con.execute(
                                      "SELECT * FROM kb_proposal WHERE doc_id=? AND status='open' ORDER BY proposal_id", (d["doc_id"],))],
                                  links=[[r["ref"], r["rel"]] for r in con.execute("SELECT ref,rel FROM kb_link WHERE doc_id=?", (d["doc_id"],))])
+        # Review round 5 (C10): a document no person has written in, with an open proposal from a real build, is shown with
+        # the proposal's body (today's facts), not the stored one whose facts are known to have changed. Nothing is stored:
+        # the version and the proposal stay as they are, and `shown` tells the page which proposal the text comes from.
+        if not any(v[2] == "human" for v in docs[d["doc_id"]]["versions"]):
+            p = con.execute("SELECT proposal_id,created_at,new_body_md FROM kb_proposal WHERE doc_id=? AND status='open' AND source='build' "
+                            "AND base_version=? ORDER BY proposal_id DESC LIMIT 1", (d["doc_id"], d["current_version"])).fetchone()
+            if p and (p["new_body_md"] or "").strip():
+                docs[d["doc_id"]]["body"] = p["new_body_md"]
+                docs[d["doc_id"]]["shown"] = dict(proposal=p["proposal_id"], at=p["created_at"])
     analyses = {r["ref"]: dict(summary=r["summary"], n=len(json.loads(r["suspects_json"]))) for r in con.execute("SELECT * FROM kb_analysis")}
     last = con.execute("SELECT MAX(last_seen) FROM kb_doc").fetchone()[0]
     return dict(made=now_iso(), facts_made=last, docs=docs, analyses=analyses)

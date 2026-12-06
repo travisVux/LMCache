@@ -48,6 +48,8 @@ def main():
     print(f"wrote {OUT} ({os.path.getsize(OUT) / 1024:.0f} KB), PRs {len(data['prs'])}, errors {len(oc.ERRORS)}")
     if not a.no_build:
         import build_ops_tabs
+        import build_pr_inspector   # review round 5: same queue rules as build_page.py (decisions.requeue)
+        build_pr_inspector.wrap_analyze(build_ops_tabs)
         build_ops_tabs.main()
 
 

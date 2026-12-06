@@ -4,6 +4,8 @@ export_window(lake, since, until, out):
   out/window.json
   out/raw/builds_30d.json                 k3-multiprocess-test builds created in the window   (same format as P1/fetch_builds.py)
   out/raw/builds_k3-unit-tests_30d.json   k3-unit-tests builds
+  out/raw/builds_k3-multiprocess-smoke_30d.json, builds_k3-blend-test_30d.json   the other pipelines on the shared GPU queue
+                                          (build_jobs_table.py writes them to jobs_extra_30d.csv, outside the baseline)
   out/raw/gh_checks_30d.json              PRs open in the window + every commit's checks + force-pushed commits (same as fetch_gh_checks.py)
   out/raw/gh_run_jobs_30d.jsonl           REST jobs of the window's workflow runs (same as fetch_gh_job_queue.py)
   out/raw/fail_signatures.json, log_markers.json   cached log evidence (lake/cache), so sample_fail_logs.py only reads new logs
@@ -18,9 +20,11 @@ import shutil
 from datetime import datetime, timedelta, timezone
 
 from core.pipeline import days, ts
-from sources import BK_PIPELINES, REPO, UNFINISHED, GhPrs, BkBuilds, GhCommits, GhRunJobs, pr_is_final, _suite_last, _all_concluded, _suites
+from sources import BK_PIPELINES, REPO, UNFINISHED, BkBuilds, GhCommits, GhRunJobs, pr_is_final, _suite_last, _all_concluded, _suites
 
-BUILD_FILE = {"k3-multiprocess-test": "builds_30d.json", "k3-unit-tests": "builds_k3-unit-tests_30d.json"}
+BUILD_FILE = {"k3-multiprocess-test": "builds_30d.json", "k3-unit-tests": "builds_k3-unit-tests_30d.json",
+              "k3-multiprocess-smoke": "builds_k3-multiprocess-smoke_30d.json", "k3-blend-test": "builds_k3-blend-test_30d.json"}
+assert set(BUILD_FILE) == set(BK_PIPELINES), "every pipeline in sources.BK_PIPELINES needs an export file name"
 CACHE_FILES = ("fail_signatures.json", "log_markers.json")
 
 

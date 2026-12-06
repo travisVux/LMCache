@@ -29,6 +29,7 @@ PAGE = Path(__file__).resolve().parents[2] / "06_PR_TO_CI_VISUAL.html"
 HOMES = [
     ("obs/today", None, None, None, "obs/today obs/now obs/desk triage obs"),
     ("obs/coming", None, None, None, "obs/coming obs/prs obs/fixed obs/merged release"),
+    ("obs/coming", None, None, None, "obs/cp obs/fm"),   # round 6: Next rc with the Critical path / Tests per feature evidence open (step 3 of the PR drawer trail; check_inspector.py tests that the section lands in view)
     ("obs/weekly", None, None, None, "obs/weekly obs/full obs/weekly-full obs/wfb weekly"),
     ("obs/release", None, None, None, "obs/release obs/report obs/trend"),
     ("obs/release", "relHealth", "obs/hist", None, "obs/hist obs/history"),

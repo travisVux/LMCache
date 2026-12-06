@@ -44,7 +44,7 @@
 
   const SCOPE=new Set(N.items.flatMap(i=>i.prs)), PR=Object.fromEntries(N.prs.map(p=>[p.num,p]));
   const HEAD_CUT=Math.max(0,N.prs.length-1), MIN_CUT=(m=>m<0?HEAD_CUT:m)(Math.max(-1,...[...SCOPE].map(n=>PR[n]?PR[n].i:-1)));   // round 2: no listed PR in range (next line not prepared yet) -> cut at HEAD
-  let cut=MIN_CUT,pick=null,selArea=null,rideLimit=10,ckPhase=1,ckUser=false,cpJ='A',cpMode='scope',cpBug=null,cpNode=null;
+  let cut=MIN_CUT,pick=null,selArea=null,rideLimit=10,ckPhase=1,ckUser=false,cpJ='A',cpMode='scope',cpBug=null,cpNode=null,cpPr=null;   // cpPr = {n, F}: a PR opened from the PR drawer (trail step 3); its F-ids are lit
   // 2026-11-29 (owner): the journey plays ONCE per journey when it is first on screen (steps appear left to right, each
   // connector grows into the next step, then touched steps pulse once), then rests. No replay button. Reduced motion: none.
   const cpPlayed={};
@@ -117,13 +117,52 @@
       // round 3 (decision 4): G2 has no check in the data this page reads; the row says so instead of skipping the number
       {lvl:'undef',id:'G2',title:T('No check defined for G2','Chưa định nghĩa check cho G2'),owner:'',body:T('The runbook names G2 but this page has no check for it. Add it to next_release.js (p3Items) when the runbook says what G2 verifies.','Runbook có G2 nhưng trang này chưa có check cho nó. Thêm vào next_release.js (p3Items) khi runbook nêu G2 kiểm gì.'),ev:'',rec:'Runbook Phase 3'},
       {lvl:'none',id:'G3–G5',n:3,title:T('Images build and smoke on both arches; native code loads; Python 3.10 / 3.12 / 3.14','Build image và chạy smoke test trên cả 2 kiến trúc; native code load được; Python 3.10 / 3.12 / 3.14'),owner:'Release Signal',body:T('Needs pinned release images and a smoke test that loads native code (release prep C1, C4)','Cần pin image release và smoke test có load native code (release prep C1, C4)'),ev:'',rec:'Runbook Phase 3'},
-      {lvl:'bad',id:'G6',since:'2026-10-28',title:T('GPU CI green on the rc commit with the FULL k3-multiprocess-test (no skip label)','GPU CI xanh trên commit rc, chạy ĐỦ k3-multiprocess-test (không nhãn skip)'),owner:'Release Signal',
-        body:T(`dev has not run the MP workloads since 2026-10-28 (only the scheduled engine-nightly check; checked on Buildkite 2026-11-12), so this is the only integration proof.${nd.length?' Critical nodes the scope changes: '+esc(nd.join(' · ')):''}`,`dev không chạy MP workload từ 2026-10-28 (chỉ còn build định kỳ verify engine nightly; kiểm trên Buildkite 2026-11-12), nên đây là bằng chứng tích hợp duy nhất.${nd.length?' Node critical mà scope đổi: '+esc(nd.join(' · ')):''}`),
+      // round 5 B-03 (4): no fixed sentence about dev ("has not run the MP workloads since 2026-10-28"): the row reads the newest dev build of
+      // k3-multiprocess-test from the release gate data and shows it with its link and date
+      {lvl:'bad',id:'G6',title:T('GPU CI green on the rc commit with the FULL k3-multiprocess-test (no skip label)','GPU CI xanh trên commit rc, chạy ĐỦ k3-multiprocess-test (không nhãn skip)'),owner:'Release Signal',
+        body:(()=>{const m=(gateData()||{dev:[]}).dev.find(r=>r.slug==='k3-multiprocess-test'),day=m&&String(m.as_of||'').slice(0,10);
+          const dev=m&&m.number?T(`Newest dev build of k3-multiprocess-test: <a href="${esc(m.url||'#')}" target="_blank" rel="noopener">#${esc(m.number)}</a> ${m.last_state==='failed'?'failed':'passed'} on ${esc(day)} UTC.`,`Build dev mới nhất của k3-multiprocess-test: <a href="${esc(m.url||'#')}" target="_blank" rel="noopener">#${esc(m.number)}</a> ${m.last_state==='failed'?'lỗi':'đạt'} ngày ${esc(day)} UTC.`):T('No finished dev build of k3-multiprocess-test in the data.','Dữ liệu không có build dev nào của k3-multiprocess-test đã xong.');
+          return T(`This gate needs a full run on the rc commit itself; a dev build is not that proof. ${dev}${nd.length?' Critical nodes the scope changes: '+esc(nd.join(' · ')):''}`,`Gate này cần một lần chạy đủ trên chính commit rc; build trên dev không phải bằng chứng đó. ${dev}${nd.length?' Node critical mà scope đổi: '+esc(nd.join(' · ')):''}`);})(),
         ev:evb('nr-cp','Critical path','Critical path')+evb('nr-fm','Tests per feature','Test theo feature'),rec:T('Buildkite link in the tracker issue','Link Buildkite vào tracker issue')},
       {lvl:'none',id:'G7',title:T('Controllers RC green','Controllers RC xanh'),owner:'Release Signal',body:T('Coordinator / Kafka (feature F09)','Coordinator / Kafka (feature F09)'),ev:'',rec:'Runbook Phase 3'},
       {lvl:'none',id:'G8',title:T('XPU wheel imports in a clean env','XPU wheel import trong môi trường sạch'),owner:T('Intel contact','đầu mối Intel'),body:T('XPU wheel change #6281 (release prep item C6)','Thay đổi XPU wheel #6281 (mục C6 của release prep)'),ev:'',rec:'Runbook Phase 3'}];}
   // expert review 2026-11-25 (R1): when the line of the prep doc already has a final tag (ops.db, deskData), the
   // cockpit is in Phase 6 · Watch and never offers to cut an rc of a shipped version.
+  const deskO=()=>{try{return JSON.parse(document.getElementById('deskData').textContent).overview||{};}catch(e){return {};}};
+  const gateData=()=>deskO().gate||null;
+  // round 5 B-03 / T5: the go / no-go for the next rc, on this tab, in every state (shipped too): verdict, each reason with its
+  // evidence link, the dev gates with age, the weekly full build beside it (B-04), what is left once the blockers are fixed,
+  // the notes about the inputs (missing prep doc, old bug source) and the time the verdict was computed (B-05).
+  function verdictBlock(){const O=deskO(),G=O.gate;if(!G)return `<div class="nr-next" data-nr="verdict">${rchip('unk',T('CANNOT TELL','CHƯA RÕ'))} ${T('The release gate was not computed: re-run the refresh.','Chưa tính release gate: chạy lại refresh.')}</div>`;
+    const W={no_go:['fail','NO-GO','KHÔNG CẮT RC'],unknown:['stale','CANNOT TELL','CHƯA RÕ'],go_with_items:['attn','GO with open items','CẮT RC ĐƯỢC, còn việc mở'],go:['pass','GO','CẮT RC ĐƯỢC']}[G.verdict]||['unk',G.verdict,G.verdict];
+    const lim=G.stale_days||7,dAgo=iso=>{const t=Date.parse(iso||'');return isNaN(t)?null:Math.max(0,(Date.now()-t)/864e5);},dTx=d=>d==null?'':d<2?Math.max(1,Math.round(d*24))+T(' h',' giờ'):Math.round(d)+T(' d',' ngày');
+    const ext=u=>u?` <a class="rd-ev" href="${esc(u)}"${/^#/.test(u)?'':' target="_blank" rel="noopener"'}>${T('evidence','bằng chứng')}${/^#/.test(u)?' →':' ↗'}</a>`:'';
+    const devBy={};(G.dev||[]).forEach(r=>{devBy[r.slug]=r;});
+    // round 6 (regression review N-c): the age of a dev gate in a reason is read at view time from the build time, like its chip below
+    const liveIt=r=>(r.items||[]).map(x=>{const sl=String(x).replace(/ \(.*\)$/,''),g=devBy[sl],d=g?dAgo(g.as_of):null;
+      return d==null?sl:r.kind==='dev_unknown'?`${sl} (${dTx(d)})`:d>lim?T(`${sl} (last build red, ${dTx(d)} ago)`,`${sl} (build cuối đỏ, ${dTx(d)} trước)`):sl;});
+    const rs=(G.reasons||[]).filter(r=>r.n).map(r=>{const it=(r.kind==='dev_red'||r.kind==='dev_unknown')?liveIt(r):(V()?r.show_vi:r.show)||r.items||[];
+      return `<li data-reason="${esc(r.kind)}"><b>${r.n}</b> ${esc(T(r.en,r.vi))}${it.length?`: <span class="obsraw">${esc(it.slice(0,6).join(', '))}${it.length>6?' …':''}</span>`:''}${ext(r.ev)}</li>`;}).join('');
+    const gates=(G.dev||[]).map(r=>{const d=dAgo(r.as_of);
+      const k=r.state==='green'?'pass':r.state==='red'?'fail':r.state==='unknown'?'stale':'unk';
+      const tx=r.state==='green'?T(`green · ${dTx(d)} ago`,`xanh · ${dTx(d)} trước`):r.state==='red'?T(`red · ${dTx(d)} ago`,`đỏ · ${dTx(d)} trước`):r.state==='unknown'?T(`no recent dev build · ${dTx(d)}`,`không có build dev gần đây · ${dTx(d)}`):T('no dev build','chưa có build dev');
+      const alt=r.alt?`<span class="sub" data-nr="alt" style="display:block">${T("Newest build on dev's commit under another branch name",'Build mới nhất trên commit của dev dưới tên nhánh khác')}: <a href="${esc(r.alt.url||'#')}" target="_blank" rel="noopener">#${esc(r.alt.number)}</a> ${esc(T(r.alt.state,r.alt.state==='passed'?'đạt':'lỗi'))} · ${esc(String(r.alt.created_at||'').slice(0,10))} · ${T('branch','nhánh')} <span class="obsraw">${esc(r.alt.branch)}</span>${r.alt.via?' · '+esc(r.alt.via):''}. ${T('Evidence only, not counted.','Chỉ là bằng chứng, không được tính.')}</span>`:'';
+      return `<li data-gate="${esc(r.slug)}">${rchip(k,tx)} ${r.url?`<a class="obsraw" href="${esc(r.url)}" target="_blank" rel="noopener">${esc(r.slug)} #${esc(r.number)}</a>`:`<span class="obsraw">${esc(r.slug)}</span>`}${r.required?` <span class="rd-meta">· ${T('required','bắt buộc')}</span>`:''}${alt}</li>`;}).join('');
+    const A=G.after,AW=A&&({unknown:['CANNOT TELL','CHƯA RÕ'],go_with_items:['GO with open items','CẮT RC ĐƯỢC, còn việc mở'],go:['GO','CẮT RC ĐƯỢC']}[A.verdict]);
+    const own=o=>o&&o.who?` <span class="rd-meta">· ${/codeowners/.test(o.how||'')?'CODEOWNERS: ':''}<span class="obsraw">@${esc(String(o.who).split(/[\s,]+/)[0])}${String(o.who).split(/[\s,]+/).filter(Boolean).length>1?' +':''}</span></span>`:` <span class="rd-meta">· ${T('no owner set','chưa có người phụ trách')}</span>`;
+    const after=A?`<div class="nr-sub" data-nr="after"><h3 class="label-caps">${esc(T('Once the blockers are fixed','Sau khi sửa xong blocker'))}</h3><span class="rd-meta">${esc(T(AW?AW[0]:A.verdict,AW?AW[1]:A.verdict))}</span></div><p class="nr-mute" style="margin:0 0 4px">${esc(T(A.en,A.vi))}</p>`+
+      ((A.actions||[]).length?`<ol class="nr-vl" style="margin:0 0 4px;padding-left:18px;line-height:1.5">${A.actions.map(a=>`<li data-then="${esc(a.kind)}">${esc(T(a.en,a.vi))}${own(a.owner)}${(a.alt||[]).map(x=>`<span class="sub" style="display:block">${T('Evidence','Bằng chứng')}: ${esc(T(x.en,x.vi))}${x.url?` <a href="${esc(x.url)}" target="_blank" rel="noopener">↗</a>`:''}</span>`).join('')}</li>`).join('')}</ol>`:''):'';
+    const wk=G.weekly?`<p data-nr="weekly" style="margin:6px 0 0">${rchip(G.weekly.state==='passed'&&!G.weekly.stale?'pass':G.weekly.state==='failed'?'fail':'stale',T('Weekly full build','Weekly full build'))} ${esc(T(G.weekly.en,G.weekly.vi))} <a class="rd-ev" href="#obs/weekly">${T('open','mở')} →</a></p>`:'';
+    const notes=(G.notes||[]).map(n=>`<p class="nr-mute" data-nr="note" data-note="${esc(n.kind)}" style="margin:6px 0 0">${rchip('stale',T('Note','Lưu ý'))} ${esc(T(n.en,n.vi))}</p>`).join('');
+    const S3=(G.summary||[])[2],asof=G.as_of?String(G.as_of).slice(0,16).replace('T',' ')+' UTC':'';
+    // round 6 (regression review N-a): ONE line (verdict chip, counts, link to Triage); the reasons, the dev gates, the weekly build,
+    // "once fixed" and the notes open under it. The stepper is the first thing on the tab again (rCockpit).
+    const C=G.counts||{},nN=(G.notes||[]).length;
+    return `<details class="nr-vd" data-nr="verdict" data-gate="${esc(G.verdict)}"><summary>${rchip(W[0],T(W[1],W[2])+(G.next_rc?(V()&&G.verdict!=='unknown'?' ':T(' for ',' cho '))+G.next_rc:''))} <b>${T(`${C.hard||0} blocking`,`${C.hard||0} đang chặn`)}</b> · ${T(`${C.soft||0} open items`,`${C.soft||0} việc mở`)} · ${T(`${C.known||0} known issues`,`${C.known||0} vấn đề đã biết`)}${nN?' · '+T(`${nN} note${nN===1?'':'s'}`,`${nN} lưu ý`):''} <span class="rd-meta" data-nr="verdict-more">· ${T('open for the reasons, the dev gates and what comes after the fix','mở để xem lý do, gate dev và việc sau khi sửa')}</span> · <a class="rd-ev" href="#obs/today" data-ux="verdict-link">${T('blockers and commands: Triage','blocker và lệnh: Phân loại')} →</a></summary>`+
+      `<p class="rd-meta" style="margin:8px 0 6px">${T('Rule verdict from release_gate.py, no AI','Kết luận theo quy tắc của release_gate.py, không dùng AI')}${asof?' · '+T('as of','tính lúc')+' '+esc(asof):''}</p>`+
+      (rs?`<ul class="nr-vl" style="margin:0 0 4px;padding-left:18px;line-height:1.5" data-nr="reasons">${rs}</ul>`:`<p class="nr-mute">${T('Nothing blocks.','Không có gì chặn.')}</p>`)+
+      (S3&&G.verdict!=='go'?`<p data-nr="do-first" style="margin:6px 0 0"><b>${T('Do first','Việc làm trước')}:</b> ${esc(T(S3.en,S3.vi))}</p>`:'')+
+      `<div class="nr-sub"><h3 class="label-caps">${esc(T('Dev gates','Gate dev'))}</h3><span class="rd-meta">${T(`a green counts for ${lim} days; a red stays until a newer build is green`,`build xanh có giá trị ${lim} ngày; đỏ giữ nguyên tới khi có build mới hơn xanh`)}</span></div><ul class="nr-vl" style="margin:0 0 4px;padding-left:18px;line-height:1.5" data-nr="gates">${gates}</ul>`+wk+after+notes+`</details>`;}
   function shipped(){let L=((N.roadmap.rel||'').match(/release-([\d.]+)/)||[])[1];
     let O={};try{O=JSON.parse(document.getElementById('deskData').textContent).overview||{};}catch(e){}
     const base=t=>String(t||'').replace(/^v/,'').split(/rc|\.post|\.dev/)[0];
@@ -138,15 +177,24 @@
     // v2: the stepper shows state by glyph + text (tone colours the text only for attention / failure), no coloured borders
     const ch=(tone,t)=>({tone,t});
     return {0:{st:'unk',...ch('','')},
-      1:{st:open.length?'carry':'done',...(open.length?ch('warn',T(`${open.length} carried over`,`${open.length} việc chuyển tiếp`)):ch('',T('done','xong')))},
+      1:{st:open.length?'carry':'done',...(open.length?ch('warn',T(`${open.length} still open`,`còn ${open.length} việc mở`)):ch('',T('done','xong')))},
       2:{st:SH.rcs.length?'done':'unk',...(SH.rcs.length?ch('',T(`${SH.rcs.length} rc cut`,`đã cắt ${SH.rcs.length} rc`)):ch('',T('no rc seen','không thấy rc')))},
-      3:{st:'unk',...ch('',T('no data','chưa có dữ liệu'))},
-      4:{st:'unk',...ch('',T('no data','chưa có dữ liệu'))},
+      // round 5 B-03 (2): these two steps are about the line that already shipped; nobody recorded its rc gates or its decision.
+      // "no data" read as "no verdict": the computed verdict for the NEXT rc is in the block above the stepper.
+      3:{st:'unk',...ch('',T(`not recorded for ${SH.line}`,`chưa ghi cho ${SH.line}`))},
+      4:{st:'unk',...ch('',T(`not recorded for ${SH.line}`,`chưa ghi cho ${SH.line}`))},
       5:{st:gaps.length?'warn':'done',...(gaps.length?ch('bad',T(`${gaps.length} post-publish gap(s)`,`${gaps.length} thiếu sót sau publish`)):ch('',T('artifacts present','đủ artifact')))},
       6:{st:'cur',...((O.watch&&O.watch.until)?ch('',O.watch.over?T('watch over','hết theo dõi'):T(`until ${String(O.watch.until).slice(0,10)}`,`tới ${String(O.watch.until).slice(0,10)}`)):ch('',''))}};}
-  function nextLine(SH,open){const O=SH.O||{},W=O.watch||{},nx=W.next_line||'next';
-    return `<div class="nr-next"><b>${T(`Start ${nx}:`,`Bắt đầu ${nx}:`)}</b> ${T(`create the prep doc of ${nx} and move the ${open.length} open item(s) of ${SH.line} into it as "carried over".`,`tạo tài liệu chuẩn bị của ${nx} và chuyển ${open.length} việc còn mở của ${SH.line} vào đó dưới mục "chuyển tiếp".`)}
-      <pre class="nr-cmd">mkdir release-${esc(nx)}\ncp release-${esc(SH.line)}/RELEASE_PREP.md release-${esc(nx)}/RELEASE_PREP.md   # then edit: version ${esc(nx)}, "Prepared &lt;date&gt;", carried-over items</pre>
+  // round 5 B-07: copy from a prep doc that EXISTS (overview.watch.prep_src = the newest release-<line>/RELEASE_PREP.md on disk; the
+  // shipped line may never have had one), and count what really carries over: the open carry-over blockers and decisions of the gate.
+  function nextLine(SH,open){const O=SH.O||{},W=O.watch||{},nx=W.next_line||'next',src=W.prep_src,P=O.prep||{};
+    const nC=(O.blockers||[]).filter(b=>b.kind==='carryover').length,nD=(O.decisions||[]).filter(d=>(d.status||'open')==='open').length,from=P.carried_from||src||SH.line;
+    const miss=P.missing?T(` <span class="obsraw">${esc(P.path)}</span> does not exist, so the list comes from ${esc(from)}.`,` Chưa có <span class="obsraw">${esc(P.path)}</span>, nên danh sách lấy từ ${esc(from)}.`):'';   // round 6 N-b
+    const what=T(`create the prep doc of ${nx} and move the open items into it as "carried over": ${nC} carry-over blocker(s) and ${nD} decision(s) from ${esc(from)}${open.length?`, plus the ${open.length} open item(s) listed under Prepare`:''}.`,`tạo tài liệu chuẩn bị của ${nx} và chuyển các việc còn mở vào đó dưới mục "chuyển tiếp": ${nC} blocker mang sang và ${nD} quyết định từ ${esc(from)}${open.length?`, cùng ${open.length} việc còn mở ở bước Chuẩn bị`:''}.`);
+    const cmd=src?`mkdir release-${esc(nx)}\ncp release-${esc(src)}/RELEASE_PREP.md release-${esc(nx)}/RELEASE_PREP.md   # then edit: version ${esc(nx)}, "Prepared &lt;date&gt;", carried-over items`
+      :`mkdir release-${esc(nx)}   # ${T('no RELEASE_PREP.md exists yet to copy from: write release-'+esc(nx)+'/RELEASE_PREP.md by hand','chưa có RELEASE_PREP.md nào để chép: tự viết release-'+esc(nx)+'/RELEASE_PREP.md')}`;
+    return `<div class="nr-next"><b>${T(`Start ${nx}:`,`Bắt đầu ${nx}:`)}</b> <span>${what}${miss}</span>
+      <pre class="nr-cmd">${cmd}</pre>
       <span class="ops-src">${T(`First true: the ${SH.tag} watch window is over (${String(W.until||'?').slice(0,10)}) or no yank is needed, and every post-publish gap of ${SH.tag} has a recorded decision (decide.py).`,`Điều kiện trước: hết cửa sổ theo dõi ${SH.tag} (${String(W.until||'?').slice(0,10)}) hoặc chắc chắn không cần yank, và mọi thiếu sót sau publish của ${SH.tag} đã có quyết định được ghi (decide.py).`)}</span></div>`;}
   function rcCut(){let O={};try{O=JSON.parse(document.getElementById('deskData').textContent).overview||{};}catch(e){}   // newest tag is an rc above stable
     const la=O.latest||{};if(la.kind!=='rc'||!la.tag)return null;
@@ -189,7 +237,7 @@
       if(RC){const gs=p3Items(),cnt=l=>gs.filter(x=>x.lvl===l).reduce((a,x)=>a+(x.n||1),0),tot=gs.reduce((a,x)=>a+(x.n||1),0),sn=(gs.find(x=>x.lvl==='bad'&&x.since)||{}).since,nu=cnt('undef');
         return T(`<b>${esc(RC.tag)} cut</b>${RC.at?` ${esc(RC.at.slice(0,10))}`:''} · rc gates: <b>${cnt('ok')} of ${tot} proven</b>${cnt('bad')?` · ${cnt('bad')} without proof${sn?' since '+sn:''}`:''}${cnt('none')?` · ${cnt('none')} not recorded`:''}${nu?` · ${nu} not defined`:''}`,
           `<b>Đã cắt ${esc(RC.tag)}</b>${RC.at?` ${esc(RC.at.slice(0,10))}`:''} · gate rc: <b>${cnt('ok')} / ${tot} có bằng chứng</b>${cnt('bad')?` · ${cnt('bad')} chưa có bằng chứng${sn?' từ '+sn:''}`:''}${cnt('none')?` · ${cnt('none')} chưa ghi`:''}${nu?` · ${nu} chưa định nghĩa`:''}`);}
-      return SH?T(`<b>${esc(SH.tag)} shipped</b>${SH.at?` ${esc(String(SH.at).slice(5,10))}`:''} · watch to ${wu} · ${open.length} items carry over`,`<b>${esc(SH.tag)} đã phát hành</b>${SH.at?` ${esc(String(SH.at).slice(5,10))}`:''} · theo dõi tới ${wu} · ${open.length} việc chuyển tiếp`)
+      return SH?T(`<b>${esc(SH.tag)} shipped</b>${SH.at?` ${esc(String(SH.at).slice(5,10))}`:''} UTC · watch to ${wu} · ${open.length} open item(s) under Prepare`,`<b>${esc(SH.tag)} đã phát hành</b>${SH.at?` ${esc(String(SH.at).slice(5,10))}`:''} UTC · theo dõi tới ${wu} · còn ${open.length} việc mở ở bước Chuẩn bị`)
         :open.length?T(`Phase 1 · Prepare: ${open.length} left, ${nb} to decide`,`Giai đoạn 1 · Chuẩn bị: còn ${open.length} việc, ${nb} cần quyết`):T('Ready to cut rc1.','Sẵn sàng cắt rc1.');})();
     const PS=SH?shipStat(SH,open):null;
     // round 3 (decision 4): the cut step names the NEXT rc from the latest tag (rc2 cut -> "Cut rc3", the gate's target); the last cut is its status
@@ -203,12 +251,12 @@
       const isCur=st==='cur'||(n===cur&&!PS);
       return `<li class="nr-st ${st}"><button class="nr-ph ${st}${isCur&&st!=='cur'?' cur':''}${ckPhase===n?' sel':''}" data-ph="${n}" type="button" aria-pressed="${ckPhase===n}"${isCur?' aria-current="step"':''}>`+
         `<span class="nr-sn">${NODE[st]||''}</span><span class="nr-tx"><span class="nr-pn ux-sr">${T('Phase','Giai đoạn')} ${n}</span><b>${esc(T(en,vi))}</b>${t?`<span class="gch nr-pst${tone?' t-'+tone:''}">${esc(t)}</span>`:''}</span></button></li>`;};
-    // the verdict has one home (Triage): here one chip with a link, never the reasons again
-    const GT=(()=>{try{return (JSON.parse(document.getElementById('deskData').textContent).overview||{}).gate||null;}catch(e){return null;}})();
-    const GCH={no_go:['fail','NO-GO','KHÔNG CẮT RC'],unknown:['stale','CANNOT TELL','CHƯA RÕ'],go_with_items:['attn','GO with open items','CẮT RC ĐƯỢC, còn việc mở'],go:['pass','GO','CẮT RC ĐƯỢC']};
-    const vlink=GT&&GCH[GT.verdict]&&!SH?`<a class="nr-vlink" href="#obs/today" data-ux="verdict-link" data-gate="${esc(GT.verdict)}">${rchip(GCH[GT.verdict][0],T(GCH[GT.verdict][1],GCH[GT.verdict][2])+(GT.next_rc?' · '+GT.next_rc:''))}<span class="rd-meta">${T('why: Triage','lý do: Phân loại')} →</span></a>`:'';
-    s.innerHTML=`<div class="head"><h2>${esc(T('Release plan','Kế hoạch phát hành'))} <span class="rd-meta nr-sum">${sum}</span>${vlink}</h2></div>`+
-      `<ol class="nr-phases nr-step" aria-label="${esc(T('Runbook phases','Các phase của runbook'))}">${PH.map(step).join('')}</ol>`+body;}
+    // round 5 B-03: this tab answers go / no-go itself, in every state (also after a ship). Round 6: the stepper comes first, the
+    // verdict is one line under it that opens (verdictBlock). The blocker rows and their commands stay on Triage.
+    const vdOpen=!!(s.querySelector('details.nr-vd')||{}).open;
+    s.innerHTML=`<div class="head"><h2>${esc(T('Release plan','Kế hoạch phát hành'))} <span class="rd-meta nr-sum">${sum}</span></h2></div>`+
+      `<ol class="nr-phases nr-step" aria-label="${esc(T('Runbook phases','Các phase của runbook'))}">${PH.map(step).join('')}</ol>`+verdictBlock()+body;
+    if(vdOpen){const d=s.querySelector('details.nr-vd');if(d)d.open=true;}}
 
   /* ================= Evidence: 3B–3E fold into one tabbed panel (v2, spec 5.2); "Show the evidence" is the tab click ================= */
   const EVT=[['nr-scope','Scope','Scope'],['nr-cp','Critical path','Critical path'],['nr-fm','Tests per feature','Test theo feature'],['nr-cut','rc cut point','Điểm cắt rc']];
@@ -254,13 +302,17 @@
       T('Journeys and features F01–F17 come from the Feature Matrix xlsx. <b>By change</b>: pick a scope item; changed nodes are the critical stages to test. <b>Trace bug</b>: pick a symptom; the page shows the node, the feature, the suspect PRs in the rc and the CPU / GPU tests.','Journey và feature F01–F17 lấy từ Feature Matrix xlsx. <b>Theo thay đổi</b>: chọn mục scope; node bị đổi là critical stage cần test. <b>Trace bug</b>: chọn triệu chứng; trang chỉ ra node, feature, PR nghi ngờ trong rc và test CPU / GPU.'));
     if(!CP){s.innerHTML=H+`<div class="ops-empty">${T('Feature Matrix xlsx not found in knowledge/inputs.','Không thấy Feature Matrix xlsx trong knowledge/inputs.')}</div>`;return;}
     const Jn=CP.journeys.find(j=>j.id===cpJ),nodes=CP.node_f[cpJ],touch=fTouch(cpMode==='bug'?shipping():pickedPRs()),bugF=cpMode==='bug'&&cpBug?cpBug:null;
-    const tabs=CP.journeys.map(j=>{const n=CP.node_f[j.id].filter(fs=>bugF?fs.includes(bugF):fs.some(f=>touch[f])).length;return`<button type="button" data-cpj="${j.id}" aria-pressed="${cpJ===j.id}">${j.id} · ${esc(j.name)} <span class="n">${n}/${CP.node_f[j.id].length}</span></button>`;}).join('');
+    const prF=cpPr&&cpMode==='scope'?new Set(cpPr.F):null;
+    const tabs=CP.journeys.map(j=>{const n=CP.node_f[j.id].filter(fs=>bugF?fs.includes(bugF):prF?fs.some(f=>prF.has(f)):fs.some(f=>touch[f])).length;return`<button type="button" data-cpj="${j.id}" aria-pressed="${cpJ===j.id}">${j.id} · ${esc(j.name)} <span class="n">${n}/${CP.node_f[j.id].length}</span></button>`;}).join('');
     const sel=cpMode==='scope'?`<label class="nr-mute" for="nrPick">${T('Change','Thay đổi')}:</label><select id="nrPick" class="nr-sel"><option value="all"${pick===null?' selected':''}>${T('Whole rc (selected cut)','Toàn bộ rc (điểm cắt đang chọn)')}</option>${N.items.map((it,i)=>`<option value="${i}"${pick===i?' selected':''}>${esc(it.text)} (${it.prs.map(n=>'#'+n).join(' ')})</option>`).join('')}<option value="ride"${pick==='ride'?' selected':''}>${T('Risky PRs that ship','PR đi kèm rủi ro cao')}</option></select>`
       :`<label class="nr-mute" for="nrBug">${T('Symptom','Triệu chứng')}:</label><select id="nrBug" class="nr-sel"><option value="">${T('Pick what users / CI see…','Chọn điều người dùng / CI thấy…')}</option>${CP.features.map(f=>`<option value="${f.id}"${cpBug===f.id?' selected':''}>${esc(f.risk)} · ${f.id} ${esc(f.step)}</option>`).join('')}</select>`;
-    const seq=Jn.steps.map((st_,i)=>{const fs=nodes[i]||[];let c='';if(bugF)c=fs.includes(bugF)?'bug':'';else{const lv=fs.map(f=>fLevel(touch[f])).filter(Boolean);c=lv.includes('bad')?'bad':lv.includes('warn')?'warn':lv.length?'ch':'';}
+    const seq=Jn.steps.map((st_,i)=>{const fs=nodes[i]||[];let c='';if(bugF)c=fs.includes(bugF)?'bug':'';else if(prF)c=fs.some(f=>prF.has(f))?'ch':'';else{const lv=fs.map(f=>fLevel(touch[f])).filter(Boolean);c=lv.includes('bad')?'bad':lv.includes('warn')?'warn':lv.length?'ch':'';}
       const sc=new Set(fs.flatMap(f=>touch[f]?touch[f].scope.map(x=>x.p.num):[])).size,al=new Set(fs.flatMap(f=>touch[f]?[...touch[f].scope,...touch[f].ride].map(x=>x.p.num):[])).size;
       return`${i?`<span class="nr-conn${c?' to-hit':''}" style="--i:${i}" aria-hidden="true"></span>`:''}<button type="button" class="nr-node ${c}${cpNode===i?' sel':''}" style="--i:${i}" data-cpnode="${i}" aria-pressed="${cpNode===i}"><span class="t">${esc(st_)}</span><span class="nr-fs">${fs.map(f=>`<span class="nr-f" data-fid="${f}">${f}</span>`).join('')}</span>${!bugF&&al?`<span class="nr-mute">${sc?T(`${sc} scope`,`${sc} scope`):''}${sc&&al-sc?' · ':''}${al-sc?T(`${al-sc} ship-along`,`${al-sc} đi kèm`):''}</span>`:''}</button>`;}).join('');
-    const fids=bugF?[bugF]:cpNode!=null?(nodes[cpNode]||[]):[...new Set(nodes.flat())].filter(f=>touch[f]);
+    const fids=bugF?[bugF]:cpNode!=null?(nodes[cpNode]||[]):[...new Set(nodes.flat())].filter(f=>prF?prF.has(f):touch[f]);
+    // round 6: arrived from the PR drawer: say which PR, which of its features are on this journey, and offer the way back
+    const onJ=prF?[...new Set(nodes.flat())].filter(f=>prF.has(f)):[],anyJ=prF&&CP.journeys.some(j=>CP.node_f[j.id].some(fs=>fs.some(f=>prF.has(f))));
+    const from=prF?`<p class="nr-from" id="nrFrom" role="status"><span class="rd-chip">${T('From PR','Từ PR')} #${esc(cpPr.n)}</span> <span>${!cpPr.F.length?T('no feature is mapped for this PR','PR này chưa ánh xạ feature nào'):!anyJ?T('none of its features is on a critical-path journey','không feature nào của PR nằm trên hành trình critical path'):onJ.length?T('its features on this journey are lit','các feature của PR trên hành trình này được tô sáng')+': '+onJ.join(' '):T('none of its features is on this journey; see the other journeys','không feature nào của PR nằm trên hành trình này; xem các hành trình khác')}</span> <button type="button" class="rd-btn sm" data-pi="pr:${esc(cpPr.n)}" data-pi-tab="impact">${T('Back to the PR','Quay lại PR')}</button><button type="button" class="nr-link" data-cpclear="1">${T('show the rc instead','xem rc thay vào')}</button></p>`:'';
     const areasOfF=fid=>Object.entries(CP.area_f).filter(([,fs])=>fs.includes(fid)).map(([a])=>a);
     const prl=xs=>`<span class="nr-prl">`+xs.sort((a,b)=>(b.mk==='●')-(a.mk==='●')||RANK[b.p.ride.lvl]-RANK[a.p.ride.lvl]||b.p.i-a.p.i).slice(0,6).map(x=>`<a href="${GH(x.p.num)}" target="_blank" rel="noopener" title="${esc(x.p.title)}">#${x.p.num}</a>${x.p.mp_ci==='skip'&&mpReq(x.p)?'<span class="nr-warn" title="skip MP CI">!</span>':''}`).join(', ')+(xs.length>6?`<span class="nr-mute"> +${xs.length-6}</span>`:'')+`</span>`;
     const rows=fids.map(fid=>{const f=FF[fid],r=touch[fid]||{scope:[],ride:[]},lv=bugF?'bug':(fLevel(r)||'none');
@@ -275,7 +327,7 @@
         <li><b>Trace</b> ${T('at','tại')} ${esc(where)}, journey ${esc(Jn.id)}: ${esc(Jn.steps.join(' → '))}. ${T('Logs and events of that step first, then the next one.','Xem log và event ở bước đó trước, rồi bước ngay sau.')}</li>
         <li><b>Isolate</b>: ${sus.length?T('suspect PRs, in order: ','PR nghi ngờ, theo thứ tự: ')+sus.slice(0,8).map(x=>`<a href="${GH(x.p.num)}" target="_blank" rel="noopener">#${x.p.num}</a>${SCOPE.has(x.p.num)?'':`<span class="nr-mute">(${T('ship-along','đi kèm')})</span>`}`).join(', '):T('no PR in the rc touches it; suspect the environment (engine, image).','không PR nào trong rc chạm; nghi môi trường (engine, image).')}</li>
         <li><b>${T('Verify on GPU','Verify trên GPU')}</b>: <span class="obsraw">${fids.map(fid=>`${fid}: ${esc(FF[fid].gpu)}`).join(' · ')}. Workload: ${wl.length?esc(wl.join(', ')):'–'}.</span> ${T('On the rc commit, no skip label.','Trên commit rc, không gắn nhãn skip.')}</li></ol>`;}
-    s.innerHTML=H+`<div class="nr-cpbar"><span class="rd-seg" role="group" aria-label="Journey">${tabs}</span></div><div class="nr-cpbar"><span class="rd-seg" role="group" aria-label="${T('Mode','Chế độ')}"><button type="button" data-cpmode="scope" aria-pressed="${cpMode==='scope'}">${T('By change','Theo thay đổi')}</button><button type="button" data-cpmode="bug" aria-pressed="${cpMode==='bug'}">Trace bug</button></span>${sel}</div>
+    s.innerHTML=H+from+`<div class="nr-cpbar"><span class="rd-seg" role="group" aria-label="Journey">${tabs}</span></div><div class="nr-cpbar"><span class="rd-seg" role="group" aria-label="${T('Mode','Chế độ')}"><button type="button" data-cpmode="scope" aria-pressed="${cpMode==='scope'}">${T('By change','Theo thay đổi')}</button><button type="button" data-cpmode="bug" aria-pressed="${cpMode==='bug'}">Trace bug</button></span>${sel}</div>
       <div class="obs-scroll"><div class="nr-seq ${cpPlayed[cpJ]?'nr-done':'nr-pre'}" data-k="${cpJ}" style="--n:${Jn.steps.length}">${seq}</div></div><p class="ops-src"><b>${esc(Jn.name)}</b>: ${esc(Jn.test)}. ${esc(Jn.impact)}.${cpNode!=null?` <button type="button" class="nr-link" data-cpnode="${cpNode}">${T('clear node','bỏ chọn node')}</button>`:''}</p>
       ${fids.length?`<div class="obs-scroll"><table class="obs-t nr-t"><thead><tr><th>F</th><th>${T('Feature · code areas','Feature · nhóm code')}</th><th>${T('CPU test proves','CPU test chứng minh')}</th><th>${T('GPU test proves','GPU test chứng minh')}</th><th>Critical</th><th>${T('Symptom when broken','Triệu chứng khi hỏng')}</th><th>${T('PRs in the rc','PR trong rc')}</th></tr></thead><tbody>${rows}</tbody></table></div>${dbg}`:`<div class="ops-empty">${bugF?'':T('No node of this journey is touched by the selection.','Không node nào trên journey này bị chạm bởi lựa chọn hiện tại.')}</div>`}
       <p class="ops-src">${T(`Model: <code>${esc(CP.src)}</code>. Node → F and code area → F maps are drafts (next_release.py). Gates in the xlsx are proposals, not test results.`,`Mô hình: <code>${esc(CP.src)}</code>. Bảng nối node → F và nhóm code → F là bản nháp (next_release.py). Gate trong xlsx là đề xuất, không phải kết quả test.`)}</p>`;cpPlay(s);}
@@ -360,8 +412,10 @@
   const inNr=e=>e.target.closest('section[data-ops^="nr-"]');
   document.addEventListener('click',e=>{
     if(e.target.closest('.nr-x'))return hide();if(e.target.closest('.nr-pop'))return;if(!inNr(e)){hide();return;}if(e.target.closest('a'))return;
-    const b=e.target.closest('[data-ph],[data-evtab],[data-goto],[data-cut],[data-pick],[data-more],[data-clear],[data-cpj],[data-cpmode],[data-cpnode]');
+    const b=e.target.closest('[data-ph],[data-evtab],[data-goto],[data-cut],[data-pick],[data-more],[data-clear],[data-cpj],[data-cpmode],[data-cpnode],[data-cpclear]');
     if(b){hide();const d=b.dataset;
+      if(d.cpclear){cpPr=null;return rCP();}
+      if(d.pick!=null||d.cpmode)cpPr=null;   // another change or the bug trace was picked: the PR context ends
       if(d.ph!=null){ckPhase=+d.ph;ckUser=true;return rCockpit();}
       if(d.evtab!=null){const k=d.evtab===evTab?'':d.evtab,f=k||d.evtab||EVT[0][0];setEv(k);const nb=sec('nr-ev')&&sec('nr-ev').querySelector(`.rd-seg [data-evtab="${f}"]`);if(nb)nb.focus({preventScroll:true});return;}
       const isEv=d.goto&&EVT.some(x=>x[0]===d.goto);if(isEv&&evTab!==d.goto)setEv(d.goto);
@@ -376,10 +430,18 @@
     const df=defOf(e.target);if(df)show(df,e.clientX,e.clientY);else hide();
     const row=e.target.closest('tr.nr-arow');if(row&&row.dataset.area!==selArea){selArea=row.dataset.area;rFM();rCut();}
   });
-  document.addEventListener('change',e=>{if(e.target.id==='nrPick'){const v=e.target.value;pick=v==='all'?null:v==='ride'?'ride':+v;selArea=null;cpNode=null;rCP();rFM();rCut();}
+  document.addEventListener('change',e=>{if(e.target.id==='nrPick'||e.target.id==='nrBug')cpPr=null;if(e.target.id==='nrPick'){const v=e.target.value;pick=v==='all'?null:v==='ride'?'ride':+v;selArea=null;cpNode=null;rCP();rFM();rCut();}
     if(e.target.id==='nrBug'){cpBug=e.target.value||null;cpNode=null;if(cpBug&&CP){const j=CP.journeys.find(j=>CP.node_f[j.id].some(fs=>fs.includes(cpBug)));if(j)cpJ=j.id;}rCP();}});
   document.addEventListener('keydown',e=>{if(e.key==='Escape')hide();});
   addEventListener('scroll',hide,{passive:true});
+  // round 6: the PR drawer's trail (step 3) opens the Critical path with one PR's features lit: nrShowF(['F04','F05'], 6417).
+  // The journey with the most of those features is selected. #obs/cp and #obs/fm open the evidence tab they name (build_nav.py SUBT).
+  window.nrShowF=(ids,pr)=>{if(!CP)return false;cpPr={n:pr,F:[...(ids||[])]};cpMode='scope';cpBug=null;cpNode=null;
+    let best=null,bn=0;CP.journeys.forEach(j=>{const n=CP.node_f[j.id].filter(fs=>fs.some(f=>cpPr.F.includes(f))).length;if(n>bn){bn=n;best=j.id;}});if(best)cpJ=best;
+    if(evTab!=='nr-cp')setEv('nr-cp');rCP();return true;};
+  const subEv=s=>{const k={cp:'nr-cp',fm:'nr-fm'}[s];if(!k)return;if(evTab!==k)setEv(k);
+    setTimeout(()=>{const x=sec(k);if(x)x.scrollIntoView({block:'start',behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'});},90);};
+  addEventListener('viewchange',e=>subEv((e.detail||{}).sub));if(window.vizNav)subEv(vizNav.state.sub);
   render();addEventListener('langchange',()=>{hide();render();});
   // deskData (release state) may be parsed after this script: draw the cockpit again once the page is complete
   if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',()=>{if(shipped()||rcCut())rCockpit();});

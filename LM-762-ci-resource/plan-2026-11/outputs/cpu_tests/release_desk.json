@@ -1,10 +1,177 @@
 {
- "made": "2026-11-27T07:30:56Z",
- "latest": "v0.5.9rc1",
- "stable": "v0.5.8",
+ "made": "2026-12-06T13:37:01Z",
+ "latest": "v0.5.9",
+ "stable": "v0.5.9",
  "line": "0.5.9",
- "next_rc": "v0.5.9rc2",
+ "next_rc": null,
  "releases": {
+  "v0.5.9": {
+   "kind": "final",
+   "at": "2026-12-02T12:05:42Z",
+   "verdict": "partial",
+   "n_ok": 12,
+   "n_expected": 15,
+   "missing": [
+    {
+     "code": "pypi:lmcache-cli",
+     "label": "PyPI lmcache-cli",
+     "detail": "Wrong version on PyPI: 0.5.10.dev0. pip install gets a dev build."
+    },
+    {
+     "code": "gh:musa",
+     "label": "MUSA wheel",
+     "detail": null
+    },
+    {
+     "code": "gh:cu129",
+     "label": "cu12.9 wheel (D2)",
+     "detail": null
+    }
+   ],
+   "publish_red": true,
+   "runs": [
+    {
+     "event": "release",
+     "conclusion": "failure",
+     "status": "completed",
+     "url": "https://github.com/LMCache/LMCache/actions/runs/46877665948",
+     "created_at": "2026-12-02T12:05:44Z",
+     "failed_jobs": [
+      {
+       "job_id": 143509817391,
+       "name": "Build MUSA / Build MUSA wheel",
+       "url": "https://github.com/LMCache/LMCache/actions/runs/46877665948/job/143509817391",
+       "error_line": "ModuleNotFoundError: No module named 'torch_musa'"
+      }
+     ]
+    },
+    {
+     "event": "push",
+     "conclusion": "failure",
+     "status": "completed",
+     "url": "https://github.com/LMCache/LMCache/actions/runs/46877665211",
+     "created_at": "2026-12-02T12:05:44Z",
+     "failed_jobs": [
+      {
+       "job_id": 143452576454,
+       "name": "Build MUSA / Build MUSA wheel",
+       "url": "https://github.com/LMCache/LMCache/actions/runs/46877665211/job/143452576454",
+       "error_line": "ModuleNotFoundError: No module named 'torch_musa'"
+      }
+     ]
+    }
+   ]
+  },
+  "v0.5.9rc3": {
+   "kind": "rc",
+   "at": "2026-12-01T05:17:35Z",
+   "verdict": "partial",
+   "n_ok": 8,
+   "n_expected": 10,
+   "missing": [
+    {
+     "code": "pypi:lmcache-cli",
+     "label": "PyPI lmcache-cli",
+     "detail": "Wrong version on PyPI: 0.5.9rc4.dev0. pip install gets a dev build."
+    },
+    {
+     "code": "gh:musa",
+     "label": "MUSA wheel",
+     "detail": null
+    }
+   ],
+   "publish_red": true,
+   "runs": [
+    {
+     "event": "push",
+     "conclusion": "failure",
+     "status": "completed",
+     "url": "https://github.com/LMCache/LMCache/actions/runs/46581881649",
+     "created_at": "2026-12-01T05:17:38Z",
+     "failed_jobs": [
+      {
+       "job_id": 142506504981,
+       "name": "Build MUSA / Build MUSA wheel",
+       "url": "https://github.com/LMCache/LMCache/actions/runs/46581881649/job/142506504981",
+       "error_line": "ModuleNotFoundError: No module named 'torch_musa'"
+      }
+     ]
+    },
+    {
+     "event": "release",
+     "conclusion": "failure",
+     "status": "completed",
+     "url": "https://github.com/LMCache/LMCache/actions/runs/46581881005",
+     "created_at": "2026-12-01T05:17:37Z",
+     "failed_jobs": [
+      {
+       "job_id": 142419112469,
+       "name": "Build MUSA / Build MUSA wheel",
+       "url": "https://github.com/LMCache/LMCache/actions/runs/46581881005/job/142419112469",
+       "error_line": "ModuleNotFoundError: No module named 'torch_musa'"
+      }
+     ]
+    }
+   ]
+  },
+  "v0.5.9rc2": {
+   "kind": "rc",
+   "at": "2026-11-28T01:11:14Z",
+   "verdict": "partial",
+   "n_ok": 8,
+   "n_expected": 10,
+   "missing": [
+    {
+     "code": "pypi:lmcache-cli",
+     "label": "PyPI lmcache-cli",
+     "detail": "Wrong version on PyPI: 0.5.9rc3.dev0. pip install gets a dev build."
+    },
+    {
+     "code": "gh:musa",
+     "label": "MUSA wheel",
+     "detail": null
+    }
+   ],
+   "publish_red": true,
+   "runs": [
+    {
+     "event": "release",
+     "conclusion": "failure",
+     "status": "completed",
+     "url": "https://github.com/LMCache/LMCache/actions/runs/46091818040",
+     "created_at": "2026-11-28T01:11:16Z",
+     "failed_jobs": [
+      {
+       "job_id": 140839581551,
+       "name": "Build MUSA / Build MUSA wheel",
+       "url": "https://github.com/LMCache/LMCache/actions/runs/46091818040/job/140839581551",
+       "error_line": "ModuleNotFoundError: No module named 'torch_musa'"
+      },
+      {
+       "job_id": 140863601404,
+       "name": "Publish lmcache-client release to pypi.org",
+       "url": "https://github.com/LMCache/LMCache/actions/runs/46091818040/job/140863601404",
+       "error_line": "(no error line found)"
+      }
+     ]
+    },
+    {
+     "event": "push",
+     "conclusion": "failure",
+     "status": "completed",
+     "url": "https://github.com/LMCache/LMCache/actions/runs/46091817361",
+     "created_at": "2026-11-28T01:11:15Z",
+     "failed_jobs": [
+      {
+       "job_id": 140814473163,
+       "name": "Build MUSA / Build MUSA wheel",
+       "url": "https://github.com/LMCache/LMCache/actions/runs/46091817361/job/140814473163",
+       "error_line": "ModuleNotFoundError: No module named 'torch_musa'"
+      }
+     ]
+    }
+   ]
+  },
   "v0.5.9rc1": {
    "kind": "rc",
    "at": "2026-11-26T05:21:13Z",
@@ -15,7 +182,7 @@
     {
      "code": "pypi:lmcache-cli",
      "label": "PyPI lmcache-cli",
-     "detail": "uploaded 0.5.9rc2.dev0 instead (a pre-release: pip install of this package gets a dev build)"
+     "detail": "Wrong version on PyPI: 0.5.9rc2.dev0. pip install gets a dev build."
     },
     {
      "code": "gh:musa",
@@ -73,7 +240,7 @@
     {
      "code": "pypi:lmcache-cli",
      "label": "PyPI lmcache-cli",
-     "detail": "uploaded 0.5.9.dev0 instead (a pre-release: pip install of this package gets a dev build)"
+     "detail": "Wrong version on PyPI: 0.5.9.dev0. pip install gets a dev build."
     },
     {
      "code": "gh:musa",
@@ -130,7 +297,7 @@
     {
      "code": "pypi:lmcache-cli",
      "label": "PyPI lmcache-cli",
-     "detail": "uploaded 0.5.8rc4.dev0 instead (a pre-release: pip install of this package gets a dev build)"
+     "detail": "Wrong version on PyPI: 0.5.8rc4.dev0. pip install gets a dev build."
     },
     {
      "code": "gh:musa",
@@ -182,7 +349,7 @@
     {
      "code": "pypi:lmcache-cli",
      "label": "PyPI lmcache-cli",
-     "detail": "uploaded 0.5.8rc3.dev0 instead (a pre-release: pip install of this package gets a dev build)"
+     "detail": "Wrong version on PyPI: 0.5.8rc3.dev0. pip install gets a dev build."
     },
     {
      "code": "gh:musa",
@@ -251,7 +418,7 @@
     {
      "code": "pypi:lmcache-cli",
      "label": "PyPI lmcache-cli",
-     "detail": "uploaded 0.5.8rc2.dev0 instead (a pre-release: pip install of this package gets a dev build)"
+     "detail": "Wrong version on PyPI: 0.5.8rc2.dev0. pip install gets a dev build."
     },
     {
      "code": "gh:musa",
@@ -314,7 +481,7 @@
     {
      "code": "pypi:lmcache-cli",
      "label": "PyPI lmcache-cli",
-     "detail": "uploaded 0.5.7.post2.dev0 instead (a pre-release: pip install of this package gets a dev build)"
+     "detail": "Wrong version on PyPI: 0.5.7.post2.dev0. pip install gets a dev build."
     },
     {
      "code": "gh:cu129",
@@ -369,7 +536,7 @@
     {
      "code": "pypi:lmcache-cli",
      "label": "PyPI lmcache-cli",
-     "detail": "uploaded 0.5.8.dev0 instead (a pre-release: pip install of this package gets a dev build)"
+     "detail": "Wrong version on PyPI: 0.5.8.dev0. pip install gets a dev build."
     },
     {
      "code": "docker:vllm-openai",
@@ -422,7 +589,7 @@
     {
      "code": "pypi:lmcache-cli",
      "label": "PyPI lmcache-cli",
-     "detail": "uploaded 0.5.7rc5.dev0 instead (a pre-release: pip install of this package gets a dev build)"
+     "detail": "Wrong version on PyPI: 0.5.7rc5.dev0. pip install gets a dev build."
     }
    ],
    "publish_red": false,
@@ -455,7 +622,7 @@
     {
      "code": "pypi:lmcache-cli",
      "label": "PyPI lmcache-cli",
-     "detail": "uploaded 0.5.7rc4.dev0 instead (a pre-release: pip install of this package gets a dev build)"
+     "detail": "Wrong version on PyPI: 0.5.7rc4.dev0. pip install gets a dev build."
     }
    ],
    "publish_red": false,
@@ -488,7 +655,7 @@
     {
      "code": "pypi:lmcache-cli",
      "label": "PyPI lmcache-cli",
-     "detail": "uploaded 0.5.7rc3.dev0 instead (a pre-release: pip install of this package gets a dev build)"
+     "detail": "Wrong version on PyPI: 0.5.7rc3.dev0. pip install gets a dev build."
     },
     {
      "code": "gh:rbln",
@@ -549,7 +716,7 @@
     {
      "code": "pypi:lmcache-cli",
      "label": "PyPI lmcache-cli",
-     "detail": "uploaded 0.5.7rc2.dev0 instead (a pre-release: pip install of this package gets a dev build)"
+     "detail": "Wrong version on PyPI: 0.5.7rc2.dev0. pip install gets a dev build."
     },
     {
      "code": "gh:rbln",
@@ -611,7 +778,7 @@
     {
      "code": "pypi:lmcache-cli",
      "label": "PyPI lmcache-cli",
-     "detail": "uploaded 0.5.7.dev0 instead (a pre-release: pip install of this package gets a dev build)"
+     "detail": "Wrong version on PyPI: 0.5.7.dev0. pip install gets a dev build."
     },
     {
      "code": "pypi:lmcache-rust-raw-block-io",
@@ -685,7 +852,7 @@
     {
      "code": "pypi:lmcache-cli",
      "label": "PyPI lmcache-cli",
-     "detail": "uploaded 0.5.6rc6.dev0 instead (a pre-release: pip install of this package gets a dev build)"
+     "detail": "Wrong version on PyPI: 0.5.6rc6.dev0. pip install gets a dev build."
     },
     {
      "code": "gh:xpu",
@@ -731,210 +898,23 @@
      ]
     }
    ]
-  },
-  "v0.5.6rc3": {
-   "kind": "rc",
-   "at": "2026-10-06T22:40:07Z",
-   "verdict": "partial",
-   "n_ok": 6,
-   "n_expected": 10,
-   "missing": [
-    {
-     "code": "pypi:lmcache-cli",
-     "label": "PyPI lmcache-cli",
-     "detail": "uploaded 0.5.6rc4.dev0 instead (a pre-release: pip install of this package gets a dev build)"
-    },
-    {
-     "code": "gh:xpu",
-     "label": "XPU wheel",
-     "detail": null
-    },
-    {
-     "code": "gh:rbln",
-     "label": "RBLN wheel",
-     "detail": null
-    },
-    {
-     "code": "docker:sglang",
-     "label": "Docker sglang",
-     "detail": "no tag"
-    }
-   ],
-   "publish_red": true,
-   "runs": [
-    {
-     "event": "push",
-     "conclusion": "failure",
-     "status": "completed",
-     "url": "https://github.com/LMCache/LMCache/actions/runs/37542031551",
-     "created_at": "2026-10-06T22:40:09Z",
-     "failed_jobs": [
-      {
-       "job_id": 112568604624,
-       "name": "Build XPU / Build XPU wheel (SYCL)",
-       "url": "https://github.com/LMCache/LMCache/actions/runs/37542031551/job/112568604624",
-       "error_line": "Process completed with exit code 2."
-      }
-     ]
-    },
-    {
-     "event": "release",
-     "conclusion": "failure",
-     "status": "completed",
-     "url": "https://github.com/LMCache/LMCache/actions/runs/37542031376",
-     "created_at": "2026-10-06T22:40:09Z",
-     "failed_jobs": [
-      {
-       "job_id": 112537154900,
-       "name": "Build XPU / Build XPU wheel (SYCL)",
-       "url": "https://github.com/LMCache/LMCache/actions/runs/37542031376/job/112537154900",
-       "error_line": "Process completed with exit code 2."
-      }
-     ]
-    }
-   ]
-  },
-  "v0.5.6rc2": {
-   "kind": "rc",
-   "at": "2026-09-28T18:05:11Z",
-   "verdict": "partial",
-   "n_ok": 6,
-   "n_expected": 10,
-   "missing": [
-    {
-     "code": "pypi:lmcache-cli",
-     "label": "PyPI lmcache-cli",
-     "detail": "uploaded 0.5.6rc3.dev0 instead (a pre-release: pip install of this package gets a dev build)"
-    },
-    {
-     "code": "gh:xpu",
-     "label": "XPU wheel",
-     "detail": null
-    },
-    {
-     "code": "gh:rbln",
-     "label": "RBLN wheel",
-     "detail": null
-    },
-    {
-     "code": "docker:sglang",
-     "label": "Docker sglang",
-     "detail": "no tag"
-    }
-   ],
-   "publish_red": true,
-   "runs": [
-    {
-     "event": "release",
-     "conclusion": "failure",
-     "status": "completed",
-     "url": "https://github.com/LMCache/LMCache/actions/runs/36462711527",
-     "created_at": "2026-09-28T18:05:14Z",
-     "failed_jobs": [
-      {
-       "job_id": 109109295607,
-       "name": "Build XPU / Build XPU wheel (SYCL)",
-       "url": "https://github.com/LMCache/LMCache/actions/runs/36462711527/job/109109295607",
-       "error_line": "Process completed with exit code 2."
-      }
-     ]
-    },
-    {
-     "event": "push",
-     "conclusion": "failure",
-     "status": "completed",
-     "url": "https://github.com/LMCache/LMCache/actions/runs/36462711134",
-     "created_at": "2026-09-28T18:05:14Z",
-     "failed_jobs": [
-      {
-       "job_id": 109065096081,
-       "name": "Build XPU / Build XPU wheel (SYCL)",
-       "url": "https://github.com/LMCache/LMCache/actions/runs/36462711134/job/109065096081",
-       "error_line": "Process completed with exit code 2."
-      }
-     ]
-    }
-   ]
-  },
-  "v0.5.6rc1": {
-   "kind": "rc",
-   "at": "2026-09-26T08:56:46Z",
-   "verdict": "partial",
-   "n_ok": 6,
-   "n_expected": 10,
-   "missing": [
-    {
-     "code": "pypi:lmcache-cli",
-     "label": "PyPI lmcache-cli",
-     "detail": "uploaded 0.5.6rc2.dev0 instead (a pre-release: pip install of this package gets a dev build)"
-    },
-    {
-     "code": "gh:xpu",
-     "label": "XPU wheel",
-     "detail": null
-    },
-    {
-     "code": "gh:rbln",
-     "label": "RBLN wheel",
-     "detail": null
-    },
-    {
-     "code": "docker:sglang",
-     "label": "Docker sglang",
-     "detail": "no tag"
-    }
-   ],
-   "publish_red": true,
-   "runs": [
-    {
-     "event": "push",
-     "conclusion": "failure",
-     "status": "completed",
-     "url": "https://github.com/LMCache/LMCache/actions/runs/36231293086",
-     "created_at": "2026-09-26T08:56:48Z",
-     "failed_jobs": [
-      {
-       "job_id": 108390667595,
-       "name": "Build XPU / Build XPU wheel (SYCL)",
-       "url": "https://github.com/LMCache/LMCache/actions/runs/36231293086/job/108390667595",
-       "error_line": "PermissionError: [Errno 13] Permission denied: 'dist/xpu-runtime.json'"
-      }
-     ]
-    },
-    {
-     "event": "release",
-     "conclusion": "failure",
-     "status": "completed",
-     "url": "https://github.com/LMCache/LMCache/actions/runs/36231293040",
-     "created_at": "2026-09-26T08:56:48Z",
-     "failed_jobs": [
-      {
-       "job_id": 108374844496,
-       "name": "Build XPU / Build XPU wheel (SYCL)",
-       "url": "https://github.com/LMCache/LMCache/actions/runs/36231293040/job/108374844496",
-       "error_line": "PermissionError: [Errno 13] Permission denied: 'dist/xpu-runtime.json'"
-      }
-     ]
-    }
-   ]
   }
  },
  "focus": [
-  "v0.5.9rc1",
-  "v0.5.8",
-  "v0.5.7.post1"
+  "v0.5.9",
+  "v0.5.8"
  ],
  "matrix": {
-  "v0.5.9rc1": [
+  "v0.5.9": [
    {
     "code": "pypi:lmcache",
     "label": "PyPI lmcache",
     "expected": 1,
     "present": 1,
     "ok": 1,
-    "ref": "0.5.9rc1",
+    "ref": "0.5.9",
     "detail": null,
-    "url": "https://pypi.org/project/lmcache/0.5.9rc1/"
+    "url": "https://pypi.org/project/lmcache/0.5.9/"
    },
    {
     "code": "pypi:lmcache-cli",
@@ -943,18 +923,18 @@
     "present": 0,
     "ok": 0,
     "ref": null,
-    "detail": "uploaded 0.5.9rc2.dev0 instead (a pre-release: pip install of this package gets a dev build)",
+    "detail": "Wrong version on PyPI: 0.5.10.dev0. pip install gets a dev build.",
     "url": "https://pypi.org/project/lmcache-cli/#history"
    },
    {
     "code": "pypi:lmcache-rust-raw-block-io",
     "label": "PyPI rust-raw-block-io",
-    "expected": 0,
+    "expected": 1,
     "present": 1,
     "ok": 1,
-    "ref": "0.5.9rc1",
+    "ref": "0.5.9",
     "detail": null,
-    "url": "https://pypi.org/project/lmcache-rust-raw-block-io/0.5.9rc1/"
+    "url": "https://pypi.org/project/lmcache-rust-raw-block-io/0.5.9/"
    },
    {
     "code": "gh:main",
@@ -962,9 +942,9 @@
     "expected": 1,
     "present": 1,
     "ok": 1,
-    "ref": "32 assets",
+    "ref": "44 assets",
     "detail": null,
-    "url": "https://github.com/LMCache/LMCache/releases/tag/v0.5.9rc1"
+    "url": "https://github.com/LMCache/LMCache/releases/tag/v0.5.9"
    },
    {
     "code": "gh:rocm",
@@ -974,7 +954,7 @@
     "ok": 1,
     "ref": "1 assets",
     "detail": null,
-    "url": "https://github.com/LMCache/LMCache/releases/tag/v0.5.9rc1-rocm"
+    "url": "https://github.com/LMCache/LMCache/releases/tag/v0.5.9-rocm"
    },
    {
     "code": "gh:rocm-torch210",
@@ -984,7 +964,7 @@
     "ok": 1,
     "ref": "1 assets",
     "detail": null,
-    "url": "https://github.com/LMCache/LMCache/releases/tag/v0.5.9rc1-rocm-torch210"
+    "url": "https://github.com/LMCache/LMCache/releases/tag/v0.5.9-rocm-torch210"
    },
    {
     "code": "gh:xpu",
@@ -994,7 +974,7 @@
     "ok": 1,
     "ref": "1 assets",
     "detail": null,
-    "url": "https://github.com/LMCache/LMCache/releases/tag/v0.5.9rc1-xpu"
+    "url": "https://github.com/LMCache/LMCache/releases/tag/v0.5.9-xpu"
    },
    {
     "code": "gh:rbln",
@@ -1004,7 +984,7 @@
     "ok": 1,
     "ref": "1 assets",
     "detail": null,
-    "url": "https://github.com/LMCache/LMCache/releases/tag/v0.5.9rc1-rbln"
+    "url": "https://github.com/LMCache/LMCache/releases/tag/v0.5.9-rbln"
    },
    {
     "code": "gh:musa",
@@ -1019,7 +999,7 @@
    {
     "code": "gh:cu129",
     "label": "cu12.9 wheel (D2)",
-    "expected": 0,
+    "expected": 1,
     "present": 0,
     "ok": 0,
     "ref": null,
@@ -1032,39 +1012,39 @@
     "expected": 1,
     "present": 1,
     "ok": 1,
-    "ref": "v0.5.9rc1",
+    "ref": "v0.5.9",
     "detail": "multi-arch + amd64/arm64",
-    "url": "https://hub.docker.com/r/lmcache/vllm-openai/tags?name=v0.5.9rc1"
+    "url": "https://hub.docker.com/r/lmcache/vllm-openai/tags?name=v0.5.9"
    },
    {
     "code": "docker:vllm-openai:lightweight",
     "label": "Docker lightweight",
-    "expected": 0,
-    "present": 0,
-    "ok": 0,
-    "ref": null,
-    "detail": "no tag",
-    "url": "https://hub.docker.com/r/lmcache/vllm-openai/tags?name=v0.5.9rc1-lightweight"
+    "expected": 1,
+    "present": 1,
+    "ok": 1,
+    "ref": "v0.5.9-lightweight",
+    "detail": "multi-arch + amd64/arm64",
+    "url": "https://hub.docker.com/r/lmcache/vllm-openai/tags?name=v0.5.9-lightweight"
    },
    {
     "code": "docker:standalone",
     "label": "Docker standalone",
-    "expected": 0,
-    "present": 0,
-    "ok": 0,
-    "ref": null,
-    "detail": "no tag",
-    "url": "https://hub.docker.com/r/lmcache/standalone/tags?name=v0.5.9rc1"
+    "expected": 1,
+    "present": 1,
+    "ok": 1,
+    "ref": "v0.5.9",
+    "detail": "multi-arch + amd64/arm64",
+    "url": "https://hub.docker.com/r/lmcache/standalone/tags?name=v0.5.9"
    },
    {
     "code": "docker:lmcache-payload",
     "label": "Docker payload",
-    "expected": 0,
-    "present": 0,
-    "ok": 0,
-    "ref": null,
-    "detail": "no tag",
-    "url": "https://hub.docker.com/r/lmcache/lmcache-payload/tags?name=v0.5.9rc1"
+    "expected": 1,
+    "present": 1,
+    "ok": 1,
+    "ref": "v0.5.9",
+    "detail": "multi-arch + amd64/arm64",
+    "url": "https://hub.docker.com/r/lmcache/lmcache-payload/tags?name=v0.5.9"
    },
    {
     "code": "docker:sglang",
@@ -1072,9 +1052,9 @@
     "expected": 1,
     "present": 1,
     "ok": 1,
-    "ref": "v0.5.9rc1",
+    "ref": "v0.5.9",
     "detail": "multi-arch + amd64/arm64",
-    "url": "https://hub.docker.com/r/lmcache/sglang/tags?name=v0.5.9rc1"
+    "url": "https://hub.docker.com/r/lmcache/sglang/tags?name=v0.5.9"
    }
   ],
   "v0.5.8": [
@@ -1095,7 +1075,7 @@
     "present": 0,
     "ok": 0,
     "ref": null,
-    "detail": "uploaded 0.5.9.dev0 instead (a pre-release: pip install of this package gets a dev build)",
+    "detail": "Wrong version on PyPI: 0.5.9.dev0. pip install gets a dev build.",
     "url": "https://pypi.org/project/lmcache-cli/#history"
    },
    {
@@ -1228,168 +1208,16 @@
     "detail": "multi-arch + amd64/arm64",
     "url": "https://hub.docker.com/r/lmcache/sglang/tags?name=v0.5.8"
    }
-  ],
-  "v0.5.7.post1": [
-   {
-    "code": "pypi:lmcache",
-    "label": "PyPI lmcache",
-    "expected": 1,
-    "present": 1,
-    "ok": 1,
-    "ref": "0.5.7.post1",
-    "detail": null,
-    "url": "https://pypi.org/project/lmcache/0.5.7.post1/"
-   },
-   {
-    "code": "pypi:lmcache-cli",
-    "label": "PyPI lmcache-cli",
-    "expected": 1,
-    "present": 0,
-    "ok": 0,
-    "ref": null,
-    "detail": "uploaded 0.5.7.post2.dev0 instead (a pre-release: pip install of this package gets a dev build)",
-    "url": "https://pypi.org/project/lmcache-cli/#history"
-   },
-   {
-    "code": "pypi:lmcache-rust-raw-block-io",
-    "label": "PyPI rust-raw-block-io",
-    "expected": 1,
-    "present": 1,
-    "ok": 1,
-    "ref": "0.5.7.post1",
-    "detail": null,
-    "url": "https://pypi.org/project/lmcache-rust-raw-block-io/0.5.7.post1/"
-   },
-   {
-    "code": "gh:main",
-    "label": "GitHub release",
-    "expected": 1,
-    "present": 1,
-    "ok": 1,
-    "ref": "22 assets",
-    "detail": null,
-    "url": "https://github.com/LMCache/LMCache/releases/tag/v0.5.7.post1"
-   },
-   {
-    "code": "gh:rocm",
-    "label": "ROCm wheel",
-    "expected": 1,
-    "present": 1,
-    "ok": 1,
-    "ref": "1 assets",
-    "detail": null,
-    "url": "https://github.com/LMCache/LMCache/releases/tag/v0.5.7.post1-rocm"
-   },
-   {
-    "code": "gh:rocm-torch210",
-    "label": "ROCm torch2.10 wheel",
-    "expected": 1,
-    "present": 1,
-    "ok": 1,
-    "ref": "1 assets",
-    "detail": null,
-    "url": "https://github.com/LMCache/LMCache/releases/tag/v0.5.7.post1-rocm-torch210"
-   },
-   {
-    "code": "gh:xpu",
-    "label": "XPU wheel",
-    "expected": 1,
-    "present": 1,
-    "ok": 1,
-    "ref": "1 assets",
-    "detail": null,
-    "url": "https://github.com/LMCache/LMCache/releases/tag/v0.5.7.post1-xpu"
-   },
-   {
-    "code": "gh:rbln",
-    "label": "RBLN wheel",
-    "expected": 1,
-    "present": 1,
-    "ok": 1,
-    "ref": "1 assets",
-    "detail": null,
-    "url": "https://github.com/LMCache/LMCache/releases/tag/v0.5.7.post1-rbln"
-   },
-   {
-    "code": "gh:musa",
-    "label": "MUSA wheel",
-    "expected": 1,
-    "present": 1,
-    "ok": 1,
-    "ref": "1 assets",
-    "detail": null,
-    "url": "https://github.com/LMCache/LMCache/releases/tag/v0.5.7.post1-musa"
-   },
-   {
-    "code": "gh:cu129",
-    "label": "cu12.9 wheel (D2)",
-    "expected": 1,
-    "present": 0,
-    "ok": 0,
-    "ref": null,
-    "detail": null,
-    "url": "https://github.com/LMCache/LMCache/releases"
-   },
-   {
-    "code": "docker:vllm-openai",
-    "label": "Docker vllm-openai",
-    "expected": 1,
-    "present": 1,
-    "ok": 1,
-    "ref": "v0.5.7.post1",
-    "detail": "multi-arch + amd64/arm64",
-    "url": "https://hub.docker.com/r/lmcache/vllm-openai/tags?name=v0.5.7.post1"
-   },
-   {
-    "code": "docker:vllm-openai:lightweight",
-    "label": "Docker lightweight",
-    "expected": 1,
-    "present": 1,
-    "ok": 1,
-    "ref": "v0.5.7.post1-lightweight",
-    "detail": "multi-arch + amd64/arm64",
-    "url": "https://hub.docker.com/r/lmcache/vllm-openai/tags?name=v0.5.7.post1-lightweight"
-   },
-   {
-    "code": "docker:standalone",
-    "label": "Docker standalone",
-    "expected": 1,
-    "present": 1,
-    "ok": 1,
-    "ref": "v0.5.7.post1",
-    "detail": "multi-arch + amd64/arm64",
-    "url": "https://hub.docker.com/r/lmcache/standalone/tags?name=v0.5.7.post1"
-   },
-   {
-    "code": "docker:lmcache-payload",
-    "label": "Docker payload",
-    "expected": 1,
-    "present": 1,
-    "ok": 1,
-    "ref": "v0.5.7.post1",
-    "detail": "multi-arch + amd64/arm64",
-    "url": "https://hub.docker.com/r/lmcache/lmcache-payload/tags?name=v0.5.7.post1"
-   },
-   {
-    "code": "docker:sglang",
-    "label": "Docker sglang",
-    "expected": 1,
-    "present": 0,
-    "ok": 0,
-    "ref": null,
-    "detail": "no tag",
-    "url": "https://hub.docker.com/r/lmcache/sglang/tags?name=v0.5.7.post1"
-   }
   ]
  },
  "good": {
-  "tag": "v0.5.7.post1",
-  "at": "2026-11-12T04:39:57Z",
-  "url": "https://github.com/LMCache/LMCache/releases/tag/v0.5.7.post1",
+  "tag": "v0.5.8",
+  "at": "2026-11-22T15:39:57Z",
+  "url": "https://github.com/LMCache/LMCache/releases/tag/v0.5.8",
   "gaps": [
    "PyPI lmcache-cli",
-   "cu12.9 wheel (D2)",
-   "Docker sglang"
+   "MUSA wheel",
+   "cu12.9 wheel (D2)"
   ],
   "core": [
    "pypi:lmcache",
@@ -1421,34 +1249,34 @@
   },
   "k3-multiprocess-test": {
    "last": {
-    "number": 6974,
-    "state": "passed",
-    "created_at": "2026-11-26T09:37:38Z",
-    "url": "https://buildkite.com/lmcache/k3-multiprocess-test/builds/6974"
+    "number": 7382,
+    "state": "failed",
+    "created_at": "2026-12-06T06:05:00Z",
+    "url": "https://buildkite.com/lmcache/k3-multiprocess-test/builds/7382"
    },
    "green": {
-    "number": 6974,
-    "created_at": "2026-11-26T09:37:38Z",
-    "url": "https://buildkite.com/lmcache/k3-multiprocess-test/builds/6974"
+    "number": 7357,
+    "created_at": "2026-12-05T06:05:00Z",
+    "url": "https://buildkite.com/lmcache/k3-multiprocess-test/builds/7357"
    },
-   "red_since": null,
-   "red_builds": 0,
+   "red_since": "2026-12-06T06:05:00Z",
+   "red_builds": 1,
    "history_from": "2026-09-09T02:21:55Z"
   },
   "k3-blend-test": {
    "last": {
-    "number": 4655,
+    "number": 5030,
     "state": "failed",
-    "created_at": "2026-11-11T16:45:46Z",
-    "url": "https://buildkite.com/lmcache/k3-blend-test/builds/4655"
+    "created_at": "2026-11-28T04:05:57Z",
+    "url": "https://buildkite.com/lmcache/k3-blend-test/builds/5030"
    },
    "green": {
-    "number": 4628,
-    "created_at": "2026-11-11T05:38:49Z",
-    "url": "https://buildkite.com/lmcache/k3-blend-test/builds/4628"
+    "number": 5027,
+    "created_at": "2026-11-28T04:03:51Z",
+    "url": "https://buildkite.com/lmcache/k3-blend-test/builds/5027"
    },
-   "red_since": "2026-11-11T06:41:23Z",
-   "red_builds": 2,
+   "red_since": "2026-11-28T04:05:57Z",
+   "red_builds": 1,
    "history_from": "2026-11-11T03:06:05Z"
   },
   "k3-comprehensive-test": {
@@ -1465,15 +1293,15 @@
   },
   "k3-correctness-test": {
    "last": {
-    "number": 8219,
+    "number": 8595,
     "state": "passed",
-    "created_at": "2026-11-27T03:42:26Z",
-    "url": "https://buildkite.com/lmcache/k3-correctness-test/builds/8219"
+    "created_at": "2026-12-06T01:34:45Z",
+    "url": "https://buildkite.com/lmcache/k3-correctness-test/builds/8595"
    },
    "green": {
-    "number": 8219,
-    "created_at": "2026-11-27T03:42:26Z",
-    "url": "https://buildkite.com/lmcache/k3-correctness-test/builds/8219"
+    "number": 8595,
+    "created_at": "2026-12-06T01:34:45Z",
+    "url": "https://buildkite.com/lmcache/k3-correctness-test/builds/8595"
    },
    "red_since": null,
    "red_builds": 0,
@@ -1486,13 +1314,13 @@
    "key": "snapshot",
    "en": "PR / CI snapshot",
    "vi": "Snapshot PR / CI",
-   "at": "2026-11-27T04:29:46Z"
+   "at": "2026-12-06T13:24:33Z"
   },
   {
    "key": "registries",
    "en": "Registries (PyPI, Docker Hub, GitHub)",
    "vi": "Registry (PyPI, Docker Hub, GitHub)",
-   "at": "2026-11-27T04:29:05Z"
+   "at": "2026-12-06T13:22:45Z"
   },
   {
    "key": "trace_agent",
@@ -1510,7 +1338,7 @@
    "key": "report1130",
    "en": "CI Baseline: last synced day",
    "vi": "Baseline CI: ngày đồng bộ cuối",
-   "at": "2026-11-27"
+   "at": "2026-12-06"
   },
   {
    "key": "cpu_tests",
@@ -1524,54 +1352,55 @@
    {
     "key": "ops_db",
     "label": "ops.db (registries, publish runs)",
-    "at": "2026-11-27T04:29:05Z",
-    "age_h": 3.0,
+    "at": "2026-12-06T13:22:45Z",
+    "age_h": 0.2,
     "stale": false
    },
    {
     "key": "observe_snapshot",
     "label": "observe_snapshot.json (PRs, dev builds)",
-    "at": "2026-11-27T04:29:46Z",
-    "age_h": 3.0,
+    "at": "2026-12-06T13:24:33Z",
+    "age_h": 0.2,
     "stale": false
    },
    {
     "key": "ops_ci_24h",
     "label": "ops_ci_24h.json (CI last 24 h)",
-    "at": "2026-11-27T04:29:04Z",
-    "age_h": 3.0,
+    "at": "2026-12-06T13:22:35Z",
+    "age_h": 0.2,
     "stale": false
    },
    {
     "key": "trace_agent",
     "label": "Trace Agent",
     "at": "2026-11-09T10:23:10+07:00",
-    "age_h": 436.1,
+    "age_h": 658.2,
     "stale": true
    },
    {
     "key": "report1130",
-    "label": "report1130.json (window end)",
-    "at": "2026-11-28T00:00:00Z",
-    "age_h": -16.5,
+    "label": "report1130.json (last data)",
+    "at": "2026-12-06T11:25:04Z",
+    "age_h": 2.2,
     "stale": false
    },
    {
     "key": "release_prep",
-    "label": "release-0.5.9/RELEASE_PREP.md",
+    "label": "release-0.5.9/RELEASE_PREP.md (missing; newest prep doc: release-0.5.8)",
     "at": null,
     "age_h": null,
-    "stale": false
+    "stale": false,
+    "missing": true
    }
   ],
   "good": {
-   "tag": "v0.5.7.post1",
-   "at": "2026-11-12T04:39:57Z",
-   "url": "https://github.com/LMCache/LMCache/releases/tag/v0.5.7.post1",
+   "tag": "v0.5.8",
+   "at": "2026-11-22T15:39:57Z",
+   "url": "https://github.com/LMCache/LMCache/releases/tag/v0.5.8",
    "gaps": [
     "PyPI lmcache-cli",
-    "cu12.9 wheel (D2)",
-    "Docker sglang"
+    "MUSA wheel",
+    "cu12.9 wheel (D2)"
    ],
    "core": [
     "pypi:lmcache",
@@ -1581,43 +1410,123 @@
   },
   "ready": [
    {
-    "num": 5177,
-    "key": "pr:5177",
-    "title": "[Bugfix] Chunk native host registration for large pinned pools",
-    "author": "jooho-XCENA",
-    "age_d": 70.1,
+    "num": 6983,
+    "key": "pr:6983",
+    "title": "[Bugfix] Prevent stale KV reads in the Python fallback",
+    "author": "nautaa",
+    "age_d": 9.9,
     "review": "APPROVED",
     "mergeable": "MERGEABLE",
     "verb": "full",
     "assignees": [],
     "owner": {
-     "who": "jooho-XCENA",
+     "who": "nautaa",
      "how": "author"
     },
-    "cmd": "gh pr edit 5177 --repo LMCache/LMCache --add-label full"
+    "cmd": "gh pr edit 6983 --repo LMCache/LMCache --add-label full"
    },
    {
-    "num": 6475,
-    "key": "pr:6475",
-    "title": "[Bugfix][MP] Restore earlier recurrent checkpoints asynchronously",
-    "author": "Mlight7",
-    "age_d": 17.9,
+    "num": 6409,
+    "key": "pr:6409",
+    "title": "[Bugfix][Storage] Fix permanent hang when connector workers die during connection setup",
+    "author": "IsNot-10",
+    "age_d": 29.4,
     "review": "REVIEW_REQUIRED",
-    "mergeable": "UNKNOWN",
+    "mergeable": "MERGEABLE",
     "verb": "review",
     "assignees": [],
     "owner": {
-     "who": "Mlight7",
+     "who": "IsNot-10",
      "how": "author"
     },
-    "cmd": "gh pr edit 6475 --repo LMCache/LMCache --add-label full"
+    "cmd": "gh pr edit 6409 --repo LMCache/LMCache --add-label full"
+   },
+   {
+    "num": 6414,
+    "key": "pr:6414",
+    "title": "[Feature][Blend] Limit re-RoPE to leading key components",
+    "author": "beinan",
+    "age_d": 29.2,
+    "review": "REVIEW_REQUIRED",
+    "mergeable": "MERGEABLE",
+    "verb": "review",
+    "assignees": [],
+    "owner": {
+     "who": "beinan",
+     "how": "author"
+    },
+    "cmd": "gh pr edit 6414 --repo LMCache/LMCache --add-label full"
+   },
+   {
+    "num": 6420,
+    "key": "pr:6420",
+    "title": "[Bugfix] Require KV transfers for quality blend engagement",
+    "author": "beinan",
+    "age_d": 29.0,
+    "review": "REVIEW_REQUIRED",
+    "mergeable": "MERGEABLE",
+    "verb": "review",
+    "assignees": [],
+    "owner": {
+     "who": "beinan",
+     "how": "author"
+    },
+    "cmd": "gh pr edit 6420 --repo LMCache/LMCache --add-label full"
+   },
+   {
+    "num": 6434,
+    "key": "pr:6434",
+    "title": "[Bugfix][CB] Clear coordinator matches when sessions end",
+    "author": "beinan",
+    "age_d": 28.6,
+    "review": "REVIEW_REQUIRED",
+    "mergeable": "MERGEABLE",
+    "verb": "review",
+    "assignees": [],
+    "owner": {
+     "who": "beinan",
+     "how": "author"
+    },
+    "cmd": "gh pr edit 6434 --repo LMCache/LMCache --add-label full"
+   },
+   {
+    "num": 6474,
+    "key": "pr:6474",
+    "title": "[Perf][MP] Answer an engine-covered lookup without skipping a scheduler step",
+    "author": "daegyu94",
+    "age_d": 27.2,
+    "review": "REVIEW_REQUIRED",
+    "mergeable": "MERGEABLE",
+    "verb": "review",
+    "assignees": [],
+    "owner": {
+     "who": "daegyu94",
+     "how": "author"
+    },
+    "cmd": "gh pr edit 6474 --repo LMCache/LMCache --add-label full"
+   },
+   {
+    "num": 6479,
+    "key": "pr:6479",
+    "title": "[Feature][CLI] Add `lmcache kvcache delete` for key-addressed eviction",
+    "author": "Lumea-art",
+    "age_d": 27.1,
+    "review": "REVIEW_REQUIRED",
+    "mergeable": "MERGEABLE",
+    "verb": "review",
+    "assignees": [],
+    "owner": {
+     "who": "Lumea-art",
+     "how": "author"
+    },
+    "cmd": "gh pr edit 6479 --repo LMCache/LMCache --add-label full"
    },
    {
     "num": 6500,
     "key": "pr:6500",
     "title": "[Fix][vLLM] Send page IDs for kernel-paged KV groups from the connector",
     "author": "rebel-jinhwan",
-    "age_d": 17.0,
+    "age_d": 26.3,
     "review": "REVIEW_REQUIRED",
     "mergeable": "MERGEABLE",
     "verb": "review",
@@ -1629,27 +1538,11 @@
     "cmd": "gh pr edit 6500 --repo LMCache/LMCache --add-label full"
    },
    {
-    "num": 6567,
-    "key": "pr:6567",
-    "title": "[Perf][MP] Answer the prefetch status when the L2 load finishes, not at the next poll",
-    "author": "sssqqeer",
-    "age_d": 15.4,
-    "review": "REVIEW_REQUIRED",
-    "mergeable": "UNKNOWN",
-    "verb": "review",
-    "assignees": [],
-    "owner": {
-     "who": "sssqqeer",
-     "how": "author"
-    },
-    "cmd": "gh pr edit 6567 --repo LMCache/LMCache --add-label full"
-   },
-   {
-    "num": 6613,
-    "key": "pr:6613",
-    "title": "[Perf][P2P] Skip an unresponsive peer between probes instead of waiting on it",
+    "num": 6546,
+    "key": "pr:6546",
+    "title": "[Bugfix][MP] Record a lookup once, not on every re-poll of its result",
     "author": "daegyu94",
-    "age_d": 13.7,
+    "age_d": 25.2,
     "review": "REVIEW_REQUIRED",
     "mergeable": "MERGEABLE",
     "verb": "review",
@@ -1658,14 +1551,110 @@
      "who": "daegyu94",
      "how": "author"
     },
-    "cmd": "gh pr edit 6613 --repo LMCache/LMCache --add-label full"
+    "cmd": "gh pr edit 6546 --repo LMCache/LMCache --add-label full"
    },
    {
-    "num": 6683,
-    "key": "pr:6683",
-    "title": "[Docs] Remove dangling doc links to deleted or never-committed files",
+    "num": 6557,
+    "key": "pr:6557",
+    "title": "[Bugfix][MP] Size serde L2 temp buffers per object layout",
+    "author": "daegyu94",
+    "age_d": 25.0,
+    "review": "REVIEW_REQUIRED",
+    "mergeable": "MERGEABLE",
+    "verb": "review",
+    "assignees": [],
+    "owner": {
+     "who": "daegyu94",
+     "how": "author"
+    },
+    "cmd": "gh pr edit 6557 --repo LMCache/LMCache --add-label full"
+   },
+   {
+    "num": 6623,
+    "key": "pr:6623",
+    "title": "Bump go.opentelemetry.io/otel/sdk from 1.36.0 to 1.47.0 in /operator",
+    "author": "dependabot",
+    "age_d": 22.6,
+    "review": "REVIEW_REQUIRED",
+    "mergeable": "MERGEABLE",
+    "verb": "review",
+    "assignees": [],
+    "owner": {
+     "who": "dependabot",
+     "how": "author"
+    },
+    "cmd": "gh pr edit 6623 --repo LMCache/LMCache --add-label full"
+   },
+   {
+    "num": 6635,
+    "key": "pr:6635",
+    "title": "[Bench] Report long-document QA latency and surface truncated streams",
+    "author": "zhujiale520",
+    "age_d": 21.9,
+    "review": "REVIEW_REQUIRED",
+    "mergeable": "MERGEABLE",
+    "verb": "review",
+    "assignees": [],
+    "owner": {
+     "who": "zhujiale520",
+     "how": "author"
+    },
+    "cmd": "gh pr edit 6635 --repo LMCache/LMCache --add-label full"
+   },
+   {
+    "num": 6640,
+    "key": "pr:6640",
+    "title": "[Perf][FS] Batch lookup checks in one executor task",
+    "author": "zhujiale520",
+    "age_d": 21.4,
+    "review": "REVIEW_REQUIRED",
+    "mergeable": "MERGEABLE",
+    "verb": "review",
+    "assignees": [],
+    "owner": {
+     "who": "zhujiale520",
+     "how": "author"
+    },
+    "cmd": "gh pr edit 6640 --repo LMCache/LMCache --add-label full"
+   },
+   {
+    "num": 6641,
+    "key": "pr:6641",
+    "title": "[Perf][CB] Stop reorder comparisons at the first mismatch",
+    "author": "zhujiale520",
+    "age_d": 21.3,
+    "review": "REVIEW_REQUIRED",
+    "mergeable": "MERGEABLE",
+    "verb": "review",
+    "assignees": [],
+    "owner": {
+     "who": "zhujiale520",
+     "how": "author"
+    },
+    "cmd": "gh pr edit 6641 --repo LMCache/LMCache --add-label full"
+   },
+   {
+    "num": 6651,
+    "key": "pr:6651",
+    "title": "[Perf][Serde] Avoid input copies in AES-GCM transforms",
+    "author": "zhujiale520",
+    "age_d": 20.3,
+    "review": "REVIEW_REQUIRED",
+    "mergeable": "MERGEABLE",
+    "verb": "review",
+    "assignees": [],
+    "owner": {
+     "who": "zhujiale520",
+     "how": "author"
+    },
+    "cmd": "gh pr edit 6651 --repo LMCache/LMCache --add-label full"
+   },
+   {
+    "num": 6661,
+    "key": "pr:6661",
+    "title": "[Step 1] Add L2 adapter health-probe contract and L2HealthMonitor",
     "author": "xiahua19",
-    "age_d": 9.9,
+    "age_d": 20.1,
     "review": "REVIEW_REQUIRED",
     "mergeable": "MERGEABLE",
     "verb": "review",
@@ -1674,64 +1663,144 @@
      "who": "xiahua19",
      "how": "author"
     },
-    "cmd": "gh pr edit 6683 --repo LMCache/LMCache --add-label full"
+    "cmd": "gh pr edit 6661 --repo LMCache/LMCache --add-label full"
    },
    {
-    "num": 6764,
-    "key": "pr:6764",
-    "title": "[Bugfix][MP] Give default L1 shm pool names a per-instance suffix",
-    "author": "larksudo",
-    "age_d": 7.9,
+    "num": 6702,
+    "key": "pr:6702",
+    "title": "[Bugfix][vLLM][Ascend] Register Qwen4 QSA compressed pages and PLE slices.",
+    "author": "marcobarlo",
+    "age_d": 18.6,
     "review": "REVIEW_REQUIRED",
     "mergeable": "MERGEABLE",
     "verb": "review",
     "assignees": [],
     "owner": {
-     "who": "larksudo",
+     "who": "marcobarlo",
      "how": "author"
     },
-    "cmd": "gh pr edit 6764 --repo LMCache/LMCache --add-label full"
+    "cmd": "gh pr edit 6702 --repo LMCache/LMCache --add-label full"
    },
    {
-    "num": 6842,
-    "key": "pr:6842",
-    "title": "musa: default MP transfer mode to auto",
-    "author": "superleo",
-    "age_d": 4.5,
+    "num": 6705,
+    "key": "pr:6705",
+    "title": "[MP][Bugfix] Hybrid DCP: null window blocks, sub-chunk SW windows, non-DCP-sharded groups",
+    "author": "hyukjlee",
+    "age_d": 18.5,
     "review": "REVIEW_REQUIRED",
     "mergeable": "MERGEABLE",
     "verb": "review",
     "assignees": [],
     "owner": {
-     "who": "superleo",
+     "who": "hyukjlee",
      "how": "author"
     },
-    "cmd": "gh pr edit 6842 --repo LMCache/LMCache --add-label full"
+    "cmd": "gh pr edit 6705 --repo LMCache/LMCache --add-label full"
    },
    {
-    "num": 6853,
-    "key": "pr:6853",
-    "title": "[Bugfix][MP][P2P] Reconnect a peer restarted at the same transfer URL",
-    "author": "daegyu94",
-    "age_d": 3.9,
+    "num": 6796,
+    "key": "pr:6796",
+    "title": "[Bugfix][Benchmark] Wait for L2 stores before long_doc_qa's query round",
+    "author": "brianosaurus",
+    "age_d": 16.3,
+    "review": "REVIEW_REQUIRED",
+    "mergeable": "MERGEABLE",
+    "verb": "review",
+    "assignees": [],
+    "owner": {
+     "who": "brianosaurus",
+     "how": "author"
+    },
+    "cmd": "gh pr edit 6796 --repo LMCache/LMCache --add-label full"
+   },
+   {
+    "num": 6805,
+    "key": "pr:6805",
+    "title": "[Doc] Update Qwen hybrid unified block sizes for vLLM's 64-token default",
+    "author": "Chebaleomkar",
+    "age_d": 15.9,
+    "review": "REVIEW_REQUIRED",
+    "mergeable": "MERGEABLE",
+    "verb": "review",
+    "assignees": [],
+    "owner": {
+     "who": "Chebaleomkar",
+     "how": "author"
+    },
+    "cmd": "gh pr edit 6805 --repo LMCache/LMCache --add-label full"
+   },
+   {
+    "num": 6835,
+    "key": "pr:6835",
+    "title": "[Docs] examples/token_dropping: add an experimental KeyDiff (query-free) notebook",
+    "author": "bhupalamjathin-svg",
+    "age_d": 14.2,
     "review": "REVIEW_REQUIRED",
     "mergeable": "UNKNOWN",
-    "verb": "rebase",
+    "verb": "review",
     "assignees": [],
     "owner": {
-     "who": "daegyu94",
+     "who": "bhupalamjathin-svg",
      "how": "author"
     },
-    "cmd": "gh pr edit 6853 --repo LMCache/LMCache --add-label full"
+    "cmd": "gh pr edit 6835 --repo LMCache/LMCache --add-label full"
+   },
+   {
+    "num": 6839,
+    "key": "pr:6839",
+    "title": "[Bugfix][P2P] Authenticate peer RPCs with the server's --api-key-file",
+    "author": "2xdevv",
+    "age_d": 14.0,
+    "review": "REVIEW_REQUIRED",
+    "mergeable": "UNKNOWN",
+    "verb": "review",
+    "assignees": [],
+    "owner": {
+     "who": "2xdevv",
+     "how": "author"
+    },
+    "cmd": "gh pr edit 6839 --repo LMCache/LMCache --add-label full"
+   },
+   {
+    "num": 6843,
+    "key": "pr:6843",
+    "title": "[MP][Bugfix] Hybrid DCP: groups that vLLM does not shard under DCP",
+    "author": "hyukjlee",
+    "age_d": 13.4,
+    "review": "REVIEW_REQUIRED",
+    "mergeable": "UNKNOWN",
+    "verb": "review",
+    "assignees": [],
+    "owner": {
+     "who": "hyukjlee",
+     "how": "author"
+    },
+    "cmd": "gh pr edit 6843 --repo LMCache/LMCache --add-label full"
+   },
+   {
+    "num": 6860,
+    "key": "pr:6860",
+    "title": "[Fix][MP] Report full size on native L2 re-store",
+    "author": "2xdevv",
+    "age_d": 13.2,
+    "review": "REVIEW_REQUIRED",
+    "mergeable": "UNKNOWN",
+    "verb": "review",
+    "assignees": [],
+    "owner": {
+     "who": "2xdevv",
+     "how": "author"
+    },
+    "cmd": "gh pr edit 6860 --repo LMCache/LMCache --add-label full"
    },
    {
     "num": 6971,
     "key": "pr:6971",
     "title": "[Perf][MP] Reuse key encoding within native L2 connector batches",
     "author": "Mlight7",
-    "age_d": 0.8,
+    "age_d": 10.2,
     "review": "REVIEW_REQUIRED",
-    "mergeable": "UNKNOWN",
+    "mergeable": "MERGEABLE",
     "verb": "review",
     "assignees": [],
     "owner": {
@@ -1741,27 +1810,27 @@
     "cmd": "gh pr edit 6971 --repo LMCache/LMCache --add-label full"
    },
    {
-    "num": 6983,
-    "key": "pr:6983",
-    "title": "[Bugfix] Prevent stale KV reads in the Python fallback",
-    "author": "nautaa",
-    "age_d": 0.5,
+    "num": 7005,
+    "key": "pr:7005",
+    "title": "[CI] Add fast lane for token dropping building blocks",
+    "author": "yeyang-zhou",
+    "age_d": 8.7,
     "review": "REVIEW_REQUIRED",
-    "mergeable": "UNKNOWN",
+    "mergeable": "MERGEABLE",
     "verb": "review",
     "assignees": [],
     "owner": {
-     "who": "nautaa",
+     "who": "yeyang-zhou",
      "how": "author"
     },
-    "cmd": "gh pr edit 6983 --repo LMCache/LMCache --add-label full"
+    "cmd": "gh pr edit 7005 --repo LMCache/LMCache --add-label full"
    },
    {
-    "num": 6988,
-    "key": "pr:6988",
-    "title": "[CLI] Show cached prompt tokens in `lmcache query engine`",
+    "num": 7073,
+    "key": "pr:7073",
+    "title": "[MP][vLLM] Ask the device whether it can export a VMM KV cache",
     "author": "Lumea-art",
-    "age_d": 0.2,
+    "age_d": 5.3,
     "review": "REVIEW_REQUIRED",
     "mergeable": "MERGEABLE",
     "verb": "review",
@@ -1770,11 +1839,26 @@
      "who": "Lumea-art",
      "how": "author"
     },
-    "cmd": "gh pr edit 6988 --repo LMCache/LMCache --add-label full"
+    "cmd": "gh pr edit 7073 --repo LMCache/LMCache --add-label full"
    }
   ],
-  "shipped": false,
-  "watch": null,
+  "shipped": true,
+  "watch": {
+   "until": "2026-12-09T12:05:42Z",
+   "over": false,
+   "next_line": "0.5.10",
+   "next_prep": false,
+   "prep_src": "0.5.8"
+  },
+  "prep": {
+   "line": "0.5.9",
+   "path": "release-0.5.9/RELEASE_PREP.md",
+   "missing": true,
+   "carried_from": "0.5.8",
+   "newest": "0.5.8"
+  },
+  "publishing": null,
+  "release_owner": null,
   "policy": {
    "gating": [
     "docker:vllm-openai",
@@ -1789,58 +1873,503 @@
    "watch_days": 7
   },
   "stable": {
-   "tag": "v0.5.8",
-   "at": "2026-11-22T15:39:57Z",
-   "url": "https://github.com/LMCache/LMCache/releases/tag/v0.5.8"
+   "tag": "v0.5.9",
+   "at": "2026-12-02T12:05:42Z",
+   "url": "https://github.com/LMCache/LMCache/releases/tag/v0.5.9"
   },
   "latest": {
-   "tag": "v0.5.9rc1",
-   "at": "2026-11-26T05:21:13Z",
-   "kind": "rc",
-   "url": "https://github.com/LMCache/LMCache/releases/tag/v0.5.9rc1"
+   "tag": "v0.5.9",
+   "at": "2026-12-02T12:05:42Z",
+   "kind": "final",
+   "url": "https://github.com/LMCache/LMCache/releases/tag/v0.5.9"
   },
   "line": "0.5.9",
   "phase": {
-   "en": "v0.5.9rc1 is out → next: rc2 or v0.5.9",
-   "vi": "Đã ra v0.5.9rc1 → tiếp theo: rc2 hoặc v0.5.9"
+   "en": "Stable out → plan the next line",
+   "vi": "Đã ra stable → lên kế hoạch dòng tiếp theo"
   },
   "status": "red",
-  "decisions": [],
+  "gate": {
+   "verdict": "no_go",
+   "status": "red",
+   "reasons": [
+    {
+     "kind": "publish",
+     "n": 0,
+     "items": [],
+     "goto": "obs/release",
+     "ev": null,
+     "en": "gating publish errors",
+     "vi": "lỗi publish có tính chặn"
+    },
+    {
+     "kind": "artifact",
+     "n": 1,
+     "items": [
+      "PyPI lmcache-cli"
+     ],
+     "goto": "obs/release",
+     "ev": "https://pypi.org/project/lmcache-cli/#history",
+     "en": "gating artifacts missing or wrong",
+     "vi": "artifact có tính chặn bị thiếu hoặc sai"
+    },
+    {
+     "kind": "dev_red",
+     "n": 3,
+     "items": [
+      "k3-multiprocess-test",
+      "k3-blend-test",
+      "k3-comprehensive-test"
+     ],
+     "goto": "obs/today",
+     "ev": "https://buildkite.com/lmcache/k3-multiprocess-test/builds/7382",
+     "show": [
+      "k3-multiprocess-test",
+      "k3-blend-test (last build red, 8 d ago)",
+      "k3-comprehensive-test (last build red, 25 d ago)"
+     ],
+     "show_vi": [
+      "k3-multiprocess-test",
+      "k3-blend-test (build cuối đỏ, 8 ngày trước)",
+      "k3-comprehensive-test (build cuối đỏ, 25 ngày trước)"
+     ],
+     "aged": [
+      "k3-blend-test",
+      "k3-comprehensive-test"
+     ],
+     "en": "dev gate pipelines red",
+     "vi": "pipeline gate trên dev đang đỏ"
+    },
+    {
+     "kind": "block",
+     "n": 0,
+     "items": [],
+     "goto": "obs/today",
+     "ev": null,
+     "en": "release-blocking bugs without a merged fix",
+     "vi": "bug chặn release chưa có bản sửa"
+    },
+    {
+     "kind": "dev_unknown",
+     "n": 1,
+     "goto": "obs/today",
+     "ev": "https://buildkite.com/lmcache/k3-unit-tests/builds/15483",
+     "items": [
+      "k3-unit-tests (25 d)"
+     ],
+     "show": [
+      "k3-unit-tests (25 d)"
+     ],
+     "show_vi": [
+      "k3-unit-tests (25 ngày)"
+     ],
+     "en": "dev gate pipelines with no recent dev-branch build (cannot tell)",
+     "vi": "pipeline gate không có build gần đây trên nhánh dev (chưa rõ)"
+    },
+    {
+     "kind": "recheck",
+     "n": 0,
+     "items": [],
+     "goto": "obs/today",
+     "ev": null,
+     "en": "blockers backed only by stale evidence (re-check)",
+     "vi": "blocker chỉ dựa trên bằng chứng cũ (cần kiểm lại)"
+    },
+    {
+     "kind": "carry",
+     "n": 6,
+     "items": [
+      "C1",
+      "C2",
+      "C3",
+      "C4",
+      "C5",
+      "C6"
+     ],
+     "goto": "obs/coming",
+     "ev": null,
+     "carried_from": "0.5.8",
+     "en": "carry-over blockers open (carried from 0.5.8, not reviewed for this line)",
+     "vi": "blocker mang từ bản trước còn mở (mang từ 0.5.8, chưa rà lại cho dòng này)"
+    },
+    {
+     "kind": "decide",
+     "n": 4,
+     "items": [
+      "D1",
+      "D2",
+      "D3",
+      "D4"
+     ],
+     "hinted": [
+      "D1"
+     ],
+     "goto": "obs/coming",
+     "ev": null,
+     "carried_from": "0.5.8",
+     "en": "release decisions open (carried from 0.5.8, not reviewed for this line)",
+     "vi": "quyết định release còn mở (mang từ 0.5.8, chưa rà lại cho dòng này)"
+    }
+   ],
+   "dev": [
+    {
+     "slug": "k3-unit-tests",
+     "required": true,
+     "state": "unknown",
+     "number": 15483,
+     "url": "https://buildkite.com/lmcache/k3-unit-tests/builds/15483",
+     "as_of": "2026-11-11T06:41:23Z",
+     "age_d": 25.3,
+     "last_pass": "2026-11-11T06:41:23Z",
+     "last_state": "passed",
+     "aged": false,
+     "alt": {
+      "number": 17418,
+      "state": "passed",
+      "created_at": "2026-12-06T08:11:43Z",
+      "url": "https://buildkite.com/lmcache/k3-unit-tests/builds/17418",
+      "branch": "ci-weekly-full",
+      "commit": "0947a910df3ce4716f60d54efe4d4dff667e8788",
+      "via": "weekly full build #10",
+      "age_d": 0.2,
+      "counts": false
+     }
+    },
+    {
+     "slug": "k3-multiprocess-test",
+     "required": true,
+     "state": "red",
+     "number": 7382,
+     "url": "https://buildkite.com/lmcache/k3-multiprocess-test/builds/7382",
+     "as_of": "2026-12-06T06:05:00Z",
+     "age_d": 0.3,
+     "last_pass": "2026-12-05T06:05:00Z",
+     "last_state": "failed",
+     "aged": false,
+     "alt": {
+      "number": 7383,
+      "state": "failed",
+      "created_at": "2026-12-06T08:11:43Z",
+      "url": "https://buildkite.com/lmcache/k3-multiprocess-test/builds/7383",
+      "branch": "ci-weekly-full",
+      "commit": "0947a910df3ce4716f60d54efe4d4dff667e8788",
+      "via": "weekly full build #10",
+      "age_d": 0.2,
+      "counts": false
+     }
+    },
+    {
+     "slug": "k3-blend-test",
+     "required": false,
+     "state": "red",
+     "number": 5030,
+     "url": "https://buildkite.com/lmcache/k3-blend-test/builds/5030",
+     "as_of": "2026-11-28T04:05:57Z",
+     "age_d": 8.4,
+     "last_pass": "2026-11-28T04:03:51Z",
+     "last_state": "failed",
+     "aged": true,
+     "alt": {
+      "number": 5295,
+      "state": "passed",
+      "created_at": "2026-12-06T08:09:39Z",
+      "url": "https://buildkite.com/lmcache/k3-blend-test/builds/5295",
+      "branch": "ci-weekly-full",
+      "commit": "0947a910df3ce4716f60d54efe4d4dff667e8788",
+      "via": "weekly full build #10",
+      "age_d": 0.2,
+      "counts": false
+     }
+    },
+    {
+     "slug": "k3-comprehensive-test",
+     "required": false,
+     "state": "red",
+     "number": 3805,
+     "url": "https://buildkite.com/lmcache/k3-comprehensive-test/builds/3805",
+     "as_of": "2026-11-11T08:00:04Z",
+     "age_d": 25.2,
+     "last_pass": null,
+     "last_state": "failed",
+     "aged": true,
+     "alt": null
+    },
+    {
+     "slug": "k3-correctness-test",
+     "required": false,
+     "state": "green",
+     "number": 8595,
+     "url": "https://buildkite.com/lmcache/k3-correctness-test/builds/8595",
+     "as_of": "2026-12-06T01:34:45Z",
+     "age_d": 0.5,
+     "last_pass": "2026-12-06T01:34:45Z",
+     "last_state": "passed",
+     "aged": false,
+     "alt": null
+    }
+   ],
+   "next_rc": "v0.5.10rc1",
+   "latest": "v0.5.9",
+   "stale_days": 7,
+   "known": [
+    {
+     "kind": "publish",
+     "code": "Build MUSA / Build MUSA wheel",
+     "title": "v0.5.9 publish (push + release): Build MUSA / Build MUSA wheel",
+     "policy": "known_issue",
+     "evidence": "https://github.com/LMCache/LMCache/actions/runs/46877665948/job/143509817391"
+    },
+    {
+     "kind": "artifact",
+     "code": "MUSA wheel",
+     "title": "v0.5.9: MUSA wheel — missing",
+     "policy": "known_issue",
+     "evidence": "https://github.com/LMCache/LMCache/releases"
+    },
+    {
+     "kind": "artifact",
+     "code": "cu12.9 wheel (D2)",
+     "title": "v0.5.9: cu12.9 wheel (D2) — missing",
+     "policy": "decision",
+     "evidence": "https://github.com/LMCache/LMCache/releases"
+    }
+   ],
+   "counts": {
+    "hard": 4,
+    "soft": 10,
+    "known": 3,
+    "unknown": 1
+   },
+   "unknown": [
+    {
+     "slug": "k3-unit-tests",
+     "state": "unknown",
+     "age_d": 25.3,
+     "url": "https://buildkite.com/lmcache/k3-unit-tests/builds/15483",
+     "required": true,
+     "alt": {
+      "number": 17418,
+      "state": "passed",
+      "created_at": "2026-12-06T08:11:43Z",
+      "url": "https://buildkite.com/lmcache/k3-unit-tests/builds/17418",
+      "branch": "ci-weekly-full",
+      "commit": "0947a910df3ce4716f60d54efe4d4dff667e8788",
+      "via": "weekly full build #10",
+      "age_d": 0.2,
+      "counts": false
+     }
+    }
+   ],
+   "weekly": {
+    "number": 10,
+    "state": "failed",
+    "at": "2026-12-06T08:09:39Z",
+    "url": "https://github.com/LMCache/LMCache/actions/runs/47626422146",
+    "age_d": 0.2,
+    "stale": false,
+    "warn": true,
+    "en": "Weekly full build #10 failed on 2026-12-06. It is not a gate input: check it before the cut",
+    "vi": "Weekly full build #10 lỗi ngày 2026-12-06. Không phải đầu vào của gate: kiểm tra trước khi cắt"
+   },
+   "notes": [
+    {
+     "kind": "prep_missing",
+     "en": "release-0.5.9/RELEASE_PREP.md does not exist: 6 carry-over blockers and 4 decisions are carried from 0.5.8, not reviewed for 0.5.9",
+     "vi": "Chưa có release-0.5.9/RELEASE_PREP.md: 6 blocker mang sang và 4 quyết định được mang từ 0.5.8, chưa rà lại cho 0.5.9"
+    },
+    {
+     "kind": "bug_source_old",
+     "en": "Bug check (Trace Agent) is 27 d old: 0 release-blocking bugs is not confirmed",
+     "vi": "Nguồn kiểm bug (Trace Agent) đã cũ 27 ngày: 0 bug chặn release là chưa được xác nhận"
+    }
+   ],
+   "carried_from": "0.5.8",
+   "summary": [
+    {
+     "en": "NO-GO for v0.5.10rc1: 1 gating artifact missing or wrong; 3 dev gates red · 3 known issues not blocking",
+     "vi": "KHÔNG CẮT RC v0.5.10rc1: 1 artifact có tính chặn bị thiếu hoặc sai; 3 pipeline gate trên dev đang đỏ · 3 vấn đề đã biết không chặn",
+     "href": null
+    },
+    {
+     "en": "First: 1 gating artifact missing or wrong: PyPI lmcache-cli",
+     "vi": "Trước hết: 1 artifact có tính chặn bị thiếu hoặc sai: PyPI lmcache-cli",
+     "href": "https://pypi.org/project/lmcache-cli/#history"
+    },
+    {
+     "en": "Fix the cause (C2, carried from 0.5.8): Set SETUPTOOLS_SCM_PRETEND_VERSION_FOR_LMCACHE_CLI from the tag in build_cli_artifacts.yml (0.5.7 runbook B1). For this release choose: .post1, upload, or known issue",
+     "vi": "Sửa nguyên nhân (C2, mang từ 0.5.8): Set SETUPTOOLS_SCM_PRETEND_VERSION_FOR_LMCACHE_CLI from the tag in build_cli_artifacts.yml (0.5.7 runbook B1). Với bản này, chọn: .post1, upload, hoặc vấn đề đã biết",
+     "href": null
+    }
+   ],
+   "after": {
+    "verdict": "unknown",
+    "actions": [
+     {
+      "kind": "dev_build",
+      "slugs": [
+       "k3-unit-tests"
+      ],
+      "goto": null,
+      "alt": [
+       {
+        "slug": "k3-unit-tests",
+        "url": "https://buildkite.com/lmcache/k3-unit-tests/builds/17418",
+        "state": "passed",
+        "en": "k3-unit-tests #17418 passed on 2026-12-06, branch ci-weekly-full (weekly full build #10), dev commit 0947a910. Not a dev-branch build: shown as evidence, not counted",
+        "vi": "k3-unit-tests #17418 đạt ngày 2026-12-06, nhánh ci-weekly-full (weekly full build #10), commit dev 0947a910. Không phải build của nhánh dev: chỉ là bằng chứng, không được tính"
+       }
+      ],
+      "en": "Run k3-unit-tests on dev: no dev-branch build for 25 days",
+      "vi": "Chạy k3-unit-tests trên dev: không có build trên nhánh dev trong 25 ngày",
+      "owner": {
+       "who": "sammshen, ApostaC, deng451e, hickeyma +1",
+       "how": "pipeline_codeowners"
+      }
+     }
+    ],
+    "en": "Once fixed: CANNOT TELL. k3-unit-tests has no dev-branch build for 25 days",
+    "vi": "Sau khi sửa, kết luận sẽ là CHƯA RÕ: k3-unit-tests không có build trên nhánh dev trong 25 ngày"
+   },
+   "as_of": "2026-12-06T13:37:01Z"
+  },
+  "decisions": [
+   {
+    "id": "0.5.8:D1",
+    "line": "0.5.8",
+    "code": "D1",
+    "question": "Fix 0.5.7 with `v0.5.7.1`, or roll the fixes into 0.5.8?",
+    "options": "(a) `v0.5.7.1` from a `release-0.5.7` branch with only the image + CLI fixes. (b) Skip; ship everything in 0.5.8 and say so in notes",
+    "status": "open",
+    "choice": null,
+    "decided_at": null,
+    "source": "RELEASE_PREP.md",
+    "snapshot_id": 257,
+    "carried_from": "0.5.8",
+    "hint": {
+     "en": "v0.5.7.post1 was published 2026-11-12: the fix shipped as a .post release.",
+     "vi": "v0.5.7.post1 đã phát hành 2026-11-12: bản sửa đã ra dưới dạng .post."
+    }
+   },
+   {
+    "id": "0.5.8:D2",
+    "line": "0.5.8",
+    "code": "D2",
+    "question": "torch / vLLM stack for 0.5.8 (LM-1078)",
+    "options": "(a) torch 2.14 + vLLM 0.33.0, **drop cu12.9** (PyTorch has no cu129 torch 2.14). (b) stay torch 2.13 + vLLM 0.32.0 with cu12.9",
+    "status": "open",
+    "choice": null,
+    "decided_at": null,
+    "source": "RELEASE_PREP.md",
+    "snapshot_id": 257,
+    "carried_from": "0.5.8",
+    "hint": null
+   },
+   {
+    "id": "0.5.8:D3",
+    "line": "0.5.8",
+    "code": "D3",
+    "question": "InProcess removal (#6254)",
+    "options": "Ship as breaking change with migration note, or revert/defer",
+    "status": "open",
+    "choice": null,
+    "decided_at": null,
+    "source": "RELEASE_PREP.md",
+    "snapshot_id": 257,
+    "carried_from": "0.5.8",
+    "hint": null
+   },
+   {
+    "id": "0.5.8:D4",
+    "line": "0.5.8",
+    "code": "D4",
+    "question": "Release date T and Release Lead",
+    "options": "—",
+    "status": "open",
+    "choice": null,
+    "decided_at": null,
+    "source": "RELEASE_PREP.md",
+    "snapshot_id": 257,
+    "carried_from": "0.5.8",
+    "hint": null
+   }
+  ],
   "blockers": [
    {
-    "id": "0.5.9:publish:139828195143",
-    "code": "Build RC image (amd64)",
-    "kind": "publish",
-    "title": "v0.5.9rc1 publish (release): Build RC image (amd64)",
-    "detail": "ERROR: failed to build: failed to solve: process \"/bin/sh -c echo 'tzdata tzdata/Areas select America' | debconf-set-selections     && echo 'tzdata tzdata/Zones/America select Los_Angeles' | debconf-set-selections     && apt-get update -y     && apt-get install -y --no-install-recommends         cca",
+    "id": "0.5.9:artifact:pypi:lmcache-cli@v0.5.9",
+    "code": "PyPI lmcache-cli",
+    "kind": "artifact",
+    "title": "v0.5.9: PyPI lmcache-cli — Wrong version on PyPI: 0.5.10.dev0. pip install gets a dev build.",
     "status": "open",
-    "evidence": "https://github.com/LMCache/LMCache/actions/runs/45761034854/job/139828195143",
-    "source": "publish.yml",
+    "evidence": "https://pypi.org/project/lmcache-cli/#history",
+    "source": "registries",
+    "known_fix": {
+     "ref": "C2, carried from 0.5.8",
+     "ref_vi": "C2, mang từ 0.5.8",
+     "id": "0.5.8:C2",
+     "text": "Set SETUPTOOLS_SCM_PRETEND_VERSION_FOR_LMCACHE_CLI from the tag in build_cli_artifacts.yml (0.5.7 runbook B1)"
+    },
     "src": "ops_db",
-    "cmd": "gh run rerun 45761034854 --failed --repo LMCache/LMCache",
     "owner": {
      "who": "hickeyma, sammshen, ApostaC, deng451e +1",
      "how": "codeowners"
     },
-    "decide_cmd": "python -X utf8 ops-app/backend/decide.py record 0.5.9:publish:139828195143 --action post1|upload|known_issue|accept --reason \"...\" --by <name>",
+    "next": {
+     "en": "v0.5.9 is a final tag: decide between v0.5.9.post1 with the fix, an out-of-band upload of this artifact, or a known issue in the release notes, and record it.",
+     "vi": "v0.5.9 là tag final: chọn giữa v0.5.9.post1 có bản sửa, upload riêng artifact này, hoặc nêu là vấn đề đã biết trong release note, rồi ghi lại quyết định."
+    },
+    "decide_cmds": [
+     {
+      "action": "post1",
+      "en": "Fix release (.post1)",
+      "vi": "Bản sửa (.post1)",
+      "cmd": "python -X utf8 ops-app/backend/decide.py record 0.5.9:artifact:pypi:lmcache-cli@v0.5.9 --action post1 --reason \"v0.5.9: PyPI lmcache-cli - Wrong version on PyPI: 0.5.10.dev0. pip install gets a dev build.\""
+     },
+     {
+      "action": "upload",
+      "en": "Upload the file",
+      "vi": "Upload file",
+      "cmd": "python -X utf8 ops-app/backend/decide.py record 0.5.9:artifact:pypi:lmcache-cli@v0.5.9 --action upload --reason \"v0.5.9: PyPI lmcache-cli - Wrong version on PyPI: 0.5.10.dev0. pip install gets a dev build.\""
+     },
+     {
+      "action": "known_issue",
+      "en": "Known issue",
+      "vi": "Vấn đề đã biết",
+      "cmd": "python -X utf8 ops-app/backend/decide.py record 0.5.9:artifact:pypi:lmcache-cli@v0.5.9 --action known_issue --reason \"v0.5.9: PyPI lmcache-cli - Wrong version on PyPI: 0.5.10.dev0. pip install gets a dev build.\""
+     },
+     {
+      "action": "accept",
+      "en": "Accept the gap",
+      "vi": "Chấp nhận thiếu sót",
+      "cmd": "python -X utf8 ops-app/backend/decide.py record 0.5.9:artifact:pypi:lmcache-cli@v0.5.9 --action accept --reason \"v0.5.9: PyPI lmcache-cli - Wrong version on PyPI: 0.5.10.dev0. pip install gets a dev build.\""
+     }
+    ],
+    "decide_cmd": "python -X utf8 ops-app/backend/decide.py record 0.5.9:artifact:pypi:lmcache-cli@v0.5.9 --action known_issue --reason \"v0.5.9: PyPI lmcache-cli - Wrong version on PyPI: 0.5.10.dev0. pip install gets a dev build.\"",
+    "decide_where": {
+     "en": "Run on the release PC, in the folder LM-762-ci-resource (it writes ops-app/data/ops.db). Recorded under $OPS_RELEASE_OWNER, or your login name. The page shows it after the next refresh.",
+     "vi": "Chạy trên máy release, trong thư mục LM-762-ci-resource (lệnh ghi vào ops-app/data/ops.db). Ghi dưới tên $OPS_RELEASE_OWNER, hoặc tên đăng nhập của bạn. Trang hiện quyết định sau lần refresh kế tiếp."
+    },
+    "title_vi": "v0.5.9: PyPI lmcache-cli — Sai version PyPI: 0.5.10.dev0. pip install ra bản dev.",
     "stale": false,
     "gating": true
    },
    {
-    "id": "0.5.9:artifact:pypi:lmcache-cli",
-    "code": "PyPI lmcache-cli",
-    "kind": "artifact",
-    "title": "v0.5.9rc1: PyPI lmcache-cli — uploaded 0.5.9rc2.dev0 instead (a pre-release: pip install of this package gets a dev build)",
+    "id": "0.5.9:ci:k3-multiprocess-test",
+    "code": "k3-multiprocess-test",
+    "kind": "ci",
+    "title": "dev red on k3-multiprocess-test",
     "status": "open",
-    "evidence": "https://pypi.org/project/lmcache-cli/#history",
-    "source": "registries",
-    "src": "ops_db",
+    "evidence": "https://buildkite.com/lmcache/k3-multiprocess-test/builds/7382",
+    "source": "Buildkite",
+    "fact": "last dev build #7382 failed; last pass 2026-12-05",
+    "aged": false,
+    "age_d": 0.3,
+    "as_of": "2026-12-06T06:05:00Z",
+    "src": "observe_snapshot",
     "owner": {
-     "who": "hickeyma, sammshen, ApostaC, deng451e +1",
-     "how": "codeowners"
+     "who": "sammshen, ApostaC, deng451e, hickeyma +1",
+     "how": "pipeline_codeowners"
     },
-    "decide_cmd": "python -X utf8 ops-app/backend/decide.py record 0.5.9:artifact:pypi:lmcache-cli --action post1|upload|known_issue|accept --reason \"...\" --by <name>",
-    "title_vi": "v0.5.9rc1: PyPI lmcache-cli — đã upload 0.5.9rc2.dev0 thay vì bản đúng (bản pre-release: pip install gói này sẽ ra bản dev)",
+    "title_vi": "dev đỏ ở k3-multiprocess-test",
     "stale": false,
     "gating": true
    },
@@ -1850,10 +2379,22 @@
     "kind": "ci",
     "title": "dev red on k3-blend-test",
     "status": "open",
-    "evidence": "https://buildkite.com/lmcache/k3-blend-test/builds/4655",
+    "evidence": "https://buildkite.com/lmcache/k3-blend-test/builds/5030",
     "source": "Buildkite",
-    "fact": "last dev build #4655 failed; last pass 2026-11-11",
+    "fact": "last dev build #5030 failed, 8 d ago, no newer dev build; last pass 2026-11-28",
+    "aged": true,
+    "age_d": 8.4,
+    "as_of": "2026-11-28T04:05:57Z",
+    "rebuild_url": "https://buildkite.com/lmcache/k3-blend-test/builds/5030",
+    "next": {
+     "en": "No code change between green #5027 and red #5030 (same commit): rebuild on Buildkite first, then find the failing job if it is red again",
+     "vi": "Không có thay đổi code giữa build xanh #5027 và build đỏ #5030 (cùng commit): rebuild trên Buildkite trước, nếu vẫn đỏ thì tìm job lỗi"
+    },
     "src": "observe_snapshot",
+    "owner": {
+     "who": "sammshen, ApostaC, deng451e, hickeyma +1",
+     "how": "pipeline_codeowners"
+    },
     "title_vi": "dev đỏ ở k3-blend-test",
     "stale": false,
     "gating": true
@@ -1866,41 +2407,168 @@
     "status": "open",
     "evidence": "https://buildkite.com/lmcache/k3-comprehensive-test/builds/3805",
     "source": "Buildkite",
-    "fact": "last dev build #3805 failed; last pass —",
+    "fact": "last dev build #3805 failed, 25 d ago, no newer dev build; last pass —",
+    "aged": true,
+    "age_d": 25.2,
+    "as_of": "2026-11-11T08:00:04Z",
     "src": "observe_snapshot",
     "title_vi": "dev đỏ ở k3-comprehensive-test",
     "stale": false,
     "gating": true
    },
    {
-    "id": "0.5.9:publish:139774358089",
+    "id": "0.5.8:C1",
+    "code": "C1",
+    "kind": "carryover",
+    "title": "Release images not pinned (standalone = vLLM nightly, vllm-openai unpinned, lightweight `:latest`) — **caused the 0.5.7 image failure**",
+    "status": "open",
+    "fix_ref": "Task A / LM-1077: `docker/vllm-stable.env` + `--build-arg VLLM_VERSION` on all 6 builds + `--index-strategy unsafe-best-match`",
+    "evidence": null,
+    "opened_at": null,
+    "source": "RELEASE_PREP.md",
+    "carried_from": "0.5.8",
+    "src": "release_prep",
+    "stale": false,
+    "gating": true
+   },
+   {
+    "id": "0.5.8:C2",
+    "code": "C2",
+    "kind": "carryover",
+    "title": "`lmcache-cli` gets the next dev version on a stable tag",
+    "status": "open",
+    "fix_ref": "Set `SETUPTOOLS_SCM_PRETEND_VERSION_FOR_LMCACHE_CLI` from the tag in `build_cli_artifacts.yml` (0.5.7 runbook B1)",
+    "evidence": null,
+    "opened_at": null,
+    "source": "RELEASE_PREP.md",
+    "carried_from": "0.5.8",
+    "fact": "PyPI lmcache-cli for v0.5.9: Wrong version on PyPI: 0.5.10.dev0. pip install gets a dev build.",
+    "src": "release_prep",
+    "stale": false,
+    "gating": true
+   },
+   {
+    "id": "0.5.8:C3",
+    "code": "C3",
+    "kind": "carryover",
+    "title": "RC tags skip `publish-image`, so stable-only images are never tested",
+    "status": "open",
+    "fix_ref": "Run `publish-image` on RC with push gated (0.5.7 runbook B5)",
+    "evidence": null,
+    "opened_at": null,
+    "source": "RELEASE_PREP.md",
+    "carried_from": "0.5.8",
+    "src": "release_prep",
+    "stale": false,
+    "gating": true
+   },
+   {
+    "id": "0.5.8:C4",
+    "code": "C4",
+    "kind": "carryover",
+    "title": "Smoke tests do not load native code or check torch",
+    "status": "open",
+    "fix_ref": "`assert_release_image.py` (in Task A patch) or 0.5.7 runbook B4",
+    "evidence": null,
+    "opened_at": null,
+    "source": "RELEASE_PREP.md",
+    "carried_from": "0.5.8",
+    "src": "release_prep",
+    "stale": false,
+    "gating": true
+   },
+   {
+    "id": "0.5.8:C5",
+    "code": "C5",
+    "kind": "carryover",
+    "title": "Weekly `sync_torch_version.yml` follows vLLM GitHub `releases/latest` (can be an rc)",
+    "status": "open",
+    "fix_ref": "Task A patch makes it follow the pin",
+    "evidence": null,
+    "opened_at": null,
+    "source": "RELEASE_PREP.md",
+    "carried_from": "0.5.8",
+    "src": "release_prep",
+    "stale": false,
+    "gating": true
+   },
+   {
+    "id": "0.5.8:C6",
+    "code": "C6",
+    "kind": "carryover",
+    "title": "XPU wheel change #6281 was planned for 0.5.7 (runbook G8) but is not in it",
+    "status": "open",
+    "fix_ref": "Intel contact checks the 0.5.8 RC XPU wheel",
+    "evidence": null,
+    "opened_at": null,
+    "source": "RELEASE_PREP.md",
+    "carried_from": "0.5.8",
+    "src": "release_prep",
+    "stale": false,
+    "gating": true
+   },
+   {
+    "id": "0.5.9:publish:143509817391",
     "code": "Build MUSA / Build MUSA wheel",
     "kind": "publish",
-    "title": "v0.5.9rc1 publish (push + release): Build MUSA / Build MUSA wheel",
+    "title": "v0.5.9 publish (push + release): Build MUSA / Build MUSA wheel",
     "detail": "ModuleNotFoundError: No module named 'torch_musa'",
     "status": "open",
-    "evidence": "https://github.com/LMCache/LMCache/actions/runs/45761034854/job/139774358089",
+    "evidence": "https://github.com/LMCache/LMCache/actions/runs/46877665948/job/143509817391",
     "source": "publish.yml",
     "src": "ops_db",
-    "cmd": "gh run rerun 45761034854 --failed --repo LMCache/LMCache",
     "owner": {
      "who": "hickeyma, sammshen, ApostaC, deng451e +1",
      "how": "codeowners"
     },
-    "decide_cmd": "python -X utf8 ops-app/backend/decide.py record 0.5.9:publish:139774358089 --action post1|upload|known_issue|accept --reason \"...\" --by <name>",
+    "decide_cmds": [
+     {
+      "action": "post1",
+      "en": "Fix release (.post1)",
+      "vi": "Bản sửa (.post1)",
+      "cmd": "python -X utf8 ops-app/backend/decide.py record 0.5.9:publish:143509817391 --action post1 --reason \"v0.5.9 publish (release): Build MUSA / Build MUSA wheel\""
+     },
+     {
+      "action": "upload",
+      "en": "Upload the file",
+      "vi": "Upload file",
+      "cmd": "python -X utf8 ops-app/backend/decide.py record 0.5.9:publish:143509817391 --action upload --reason \"v0.5.9 publish (release): Build MUSA / Build MUSA wheel\""
+     },
+     {
+      "action": "known_issue",
+      "en": "Known issue",
+      "vi": "Vấn đề đã biết",
+      "cmd": "python -X utf8 ops-app/backend/decide.py record 0.5.9:publish:143509817391 --action known_issue --reason \"v0.5.9 publish (release): Build MUSA / Build MUSA wheel\""
+     },
+     {
+      "action": "accept",
+      "en": "Accept the gap",
+      "vi": "Chấp nhận thiếu sót",
+      "cmd": "python -X utf8 ops-app/backend/decide.py record 0.5.9:publish:143509817391 --action accept --reason \"v0.5.9 publish (release): Build MUSA / Build MUSA wheel\""
+     }
+    ],
+    "decide_cmd": "python -X utf8 ops-app/backend/decide.py record 0.5.9:publish:143509817391 --action known_issue --reason \"v0.5.9 publish (release): Build MUSA / Build MUSA wheel\"",
+    "decide_where": {
+     "en": "Run on the release PC, in the folder LM-762-ci-resource (it writes ops-app/data/ops.db). Recorded under $OPS_RELEASE_OWNER, or your login name. The page shows it after the next refresh.",
+     "vi": "Chạy trên máy release, trong thư mục LM-762-ci-resource (lệnh ghi vào ops-app/data/ops.db). Ghi dưới tên $OPS_RELEASE_OWNER, hoặc tên đăng nhập của bạn. Trang hiện quyết định sau lần refresh kế tiếp."
+    },
+    "next": {
+     "en": "v0.5.9 is a final tag: a rerun builds the same commit and fails again. Options: v0.5.9.post1 with the fix, an out-of-band upload of this artifact, or a known issue in the release notes.",
+     "vi": "v0.5.9 là tag final: chạy lại sẽ build cùng commit và lỗi lại. Lựa chọn: ra v0.5.9.post1 có bản sửa, upload riêng artifact này, hoặc ghi là vấn đề đã biết trong release note."
+    },
     "runs": [
-     "https://github.com/LMCache/LMCache/actions/runs/45761034854/job/139774358089",
-     "https://github.com/LMCache/LMCache/actions/runs/45761034316/job/139711161379"
+     "https://github.com/LMCache/LMCache/actions/runs/46877665948/job/143509817391",
+     "https://github.com/LMCache/LMCache/actions/runs/46877665211/job/143452576454"
     ],
     "stale": false,
     "gating": false,
     "policy": "known_issue"
    },
    {
-    "id": "0.5.9:artifact:gh:musa",
+    "id": "0.5.9:artifact:gh:musa@v0.5.9",
     "code": "MUSA wheel",
     "kind": "artifact",
-    "title": "v0.5.9rc1: MUSA wheel — missing",
+    "title": "v0.5.9: MUSA wheel — missing",
     "status": "open",
     "evidence": "https://github.com/LMCache/LMCache/releases",
     "source": "registries",
@@ -1909,14 +2577,242 @@
      "who": "hickeyma, sammshen, ApostaC, deng451e +1",
      "how": "codeowners"
     },
-    "decide_cmd": "python -X utf8 ops-app/backend/decide.py record 0.5.9:artifact:gh:musa --action post1|upload|known_issue|accept --reason \"...\" --by <name>",
-    "title_vi": "v0.5.9rc1: MUSA wheel — thiếu",
+    "next": {
+     "en": "v0.5.9 is a final tag: decide between v0.5.9.post1 with the fix, an out-of-band upload of this artifact, or a known issue in the release notes, and record it.",
+     "vi": "v0.5.9 là tag final: chọn giữa v0.5.9.post1 có bản sửa, upload riêng artifact này, hoặc nêu là vấn đề đã biết trong release note, rồi ghi lại quyết định."
+    },
+    "decide_cmds": [
+     {
+      "action": "post1",
+      "en": "Fix release (.post1)",
+      "vi": "Bản sửa (.post1)",
+      "cmd": "python -X utf8 ops-app/backend/decide.py record 0.5.9:artifact:gh:musa@v0.5.9 --action post1 --reason \"v0.5.9: MUSA wheel - missing\""
+     },
+     {
+      "action": "upload",
+      "en": "Upload the file",
+      "vi": "Upload file",
+      "cmd": "python -X utf8 ops-app/backend/decide.py record 0.5.9:artifact:gh:musa@v0.5.9 --action upload --reason \"v0.5.9: MUSA wheel - missing\""
+     },
+     {
+      "action": "known_issue",
+      "en": "Known issue",
+      "vi": "Vấn đề đã biết",
+      "cmd": "python -X utf8 ops-app/backend/decide.py record 0.5.9:artifact:gh:musa@v0.5.9 --action known_issue --reason \"v0.5.9: MUSA wheel - missing\""
+     },
+     {
+      "action": "accept",
+      "en": "Accept the gap",
+      "vi": "Chấp nhận thiếu sót",
+      "cmd": "python -X utf8 ops-app/backend/decide.py record 0.5.9:artifact:gh:musa@v0.5.9 --action accept --reason \"v0.5.9: MUSA wheel - missing\""
+     }
+    ],
+    "decide_cmd": "python -X utf8 ops-app/backend/decide.py record 0.5.9:artifact:gh:musa@v0.5.9 --action known_issue --reason \"v0.5.9: MUSA wheel - missing\"",
+    "decide_where": {
+     "en": "Run on the release PC, in the folder LM-762-ci-resource (it writes ops-app/data/ops.db). Recorded under $OPS_RELEASE_OWNER, or your login name. The page shows it after the next refresh.",
+     "vi": "Chạy trên máy release, trong thư mục LM-762-ci-resource (lệnh ghi vào ops-app/data/ops.db). Ghi dưới tên $OPS_RELEASE_OWNER, hoặc tên đăng nhập của bạn. Trang hiện quyết định sau lần refresh kế tiếp."
+    },
+    "title_vi": "v0.5.9: MUSA wheel — thiếu",
     "stale": false,
     "gating": false,
     "policy": "known_issue"
+   },
+   {
+    "id": "0.5.9:artifact:gh:cu129@v0.5.9",
+    "code": "cu12.9 wheel (D2)",
+    "kind": "artifact",
+    "title": "v0.5.9: cu12.9 wheel (D2) — missing",
+    "status": "open",
+    "evidence": "https://github.com/LMCache/LMCache/releases",
+    "source": "registries",
+    "src": "ops_db",
+    "owner": {
+     "who": "hickeyma, sammshen, ApostaC, deng451e +1",
+     "how": "codeowners"
+    },
+    "next": {
+     "en": "v0.5.9 is a final tag: decide between v0.5.9.post1 with the fix, an out-of-band upload of this artifact, or a known issue in the release notes, and record it.",
+     "vi": "v0.5.9 là tag final: chọn giữa v0.5.9.post1 có bản sửa, upload riêng artifact này, hoặc nêu là vấn đề đã biết trong release note, rồi ghi lại quyết định."
+    },
+    "decide_cmds": [
+     {
+      "action": "post1",
+      "en": "Fix release (.post1)",
+      "vi": "Bản sửa (.post1)",
+      "cmd": "python -X utf8 ops-app/backend/decide.py record 0.5.9:artifact:gh:cu129@v0.5.9 --action post1 --reason \"v0.5.9: cu12.9 wheel (D2) - missing\""
+     },
+     {
+      "action": "upload",
+      "en": "Upload the file",
+      "vi": "Upload file",
+      "cmd": "python -X utf8 ops-app/backend/decide.py record 0.5.9:artifact:gh:cu129@v0.5.9 --action upload --reason \"v0.5.9: cu12.9 wheel (D2) - missing\""
+     },
+     {
+      "action": "known_issue",
+      "en": "Known issue",
+      "vi": "Vấn đề đã biết",
+      "cmd": "python -X utf8 ops-app/backend/decide.py record 0.5.9:artifact:gh:cu129@v0.5.9 --action known_issue --reason \"v0.5.9: cu12.9 wheel (D2) - missing\""
+     },
+     {
+      "action": "accept",
+      "en": "Accept the gap",
+      "vi": "Chấp nhận thiếu sót",
+      "cmd": "python -X utf8 ops-app/backend/decide.py record 0.5.9:artifact:gh:cu129@v0.5.9 --action accept --reason \"v0.5.9: cu12.9 wheel (D2) - missing\""
+     }
+    ],
+    "decide_cmd": "python -X utf8 ops-app/backend/decide.py record 0.5.9:artifact:gh:cu129@v0.5.9 --action known_issue --reason \"v0.5.9: cu12.9 wheel (D2) - missing\"",
+    "decide_where": {
+     "en": "Run on the release PC, in the folder LM-762-ci-resource (it writes ops-app/data/ops.db). Recorded under $OPS_RELEASE_OWNER, or your login name. The page shows it after the next refresh.",
+     "vi": "Chạy trên máy release, trong thư mục LM-762-ci-resource (lệnh ghi vào ops-app/data/ops.db). Ghi dưới tên $OPS_RELEASE_OWNER, hoặc tên đăng nhập của bạn. Trang hiện quyết định sau lần refresh kế tiếp."
+    },
+    "title_vi": "v0.5.9: cu12.9 wheel (D2) — thiếu",
+    "stale": false,
+    "gating": false,
+    "policy": "decision",
+    "policy_ref": "D2"
    }
   ],
   "releases": [
+   {
+    "tag": "v0.5.9",
+    "line": "0.5.9",
+    "kind": "final",
+    "seq": 0,
+    "sort_key": 50091000,
+    "sha": null,
+    "tagged_at": "2026-12-02T12:05:00Z",
+    "published_at": "2026-12-02T12:05:42Z",
+    "prerelease": 0,
+    "url": "https://github.com/LMCache/LMCache/releases/tag/v0.5.9",
+    "snapshot_id": 369,
+    "n_prs": 0,
+    "verdict": "partial",
+    "missing": [
+     {
+      "code": "pypi:lmcache-cli",
+      "label": "PyPI lmcache-cli",
+      "detail": "Wrong version on PyPI: 0.5.10.dev0. pip install gets a dev build."
+     },
+     {
+      "code": "gh:musa",
+      "label": "MUSA wheel",
+      "detail": null
+     },
+     {
+      "code": "gh:cu129",
+      "label": "cu12.9 wheel (D2)",
+      "detail": null
+     }
+    ],
+    "n_expected": 15,
+    "n_ok": 12,
+    "publish_red": true,
+    "publish": [
+     {
+      "event": "release",
+      "conclusion": "failure",
+      "status": "completed",
+      "url": "https://github.com/LMCache/LMCache/actions/runs/46877665948"
+     },
+     {
+      "event": "push",
+      "conclusion": "failure",
+      "status": "completed",
+      "url": "https://github.com/LMCache/LMCache/actions/runs/46877665211"
+     }
+    ],
+    "bugs": []
+   },
+   {
+    "tag": "v0.5.9rc3",
+    "line": "0.5.9",
+    "kind": "rc",
+    "seq": 3,
+    "sort_key": 50090003,
+    "sha": null,
+    "tagged_at": "2026-12-01T05:17:00Z",
+    "published_at": "2026-12-01T05:17:35Z",
+    "prerelease": 0,
+    "url": "https://github.com/LMCache/LMCache/releases/tag/v0.5.9rc3",
+    "snapshot_id": 369,
+    "n_prs": 30,
+    "verdict": "partial",
+    "missing": [
+     {
+      "code": "pypi:lmcache-cli",
+      "label": "PyPI lmcache-cli",
+      "detail": "Wrong version on PyPI: 0.5.9rc4.dev0. pip install gets a dev build."
+     },
+     {
+      "code": "gh:musa",
+      "label": "MUSA wheel",
+      "detail": null
+     }
+    ],
+    "n_expected": 10,
+    "n_ok": 8,
+    "publish_red": true,
+    "publish": [
+     {
+      "event": "push",
+      "conclusion": "failure",
+      "status": "completed",
+      "url": "https://github.com/LMCache/LMCache/actions/runs/46581881649"
+     },
+     {
+      "event": "release",
+      "conclusion": "failure",
+      "status": "completed",
+      "url": "https://github.com/LMCache/LMCache/actions/runs/46581881005"
+     }
+    ],
+    "bugs": []
+   },
+   {
+    "tag": "v0.5.9rc2",
+    "line": "0.5.9",
+    "kind": "rc",
+    "seq": 2,
+    "sort_key": 50090002,
+    "sha": null,
+    "tagged_at": "2026-11-28T01:11:00Z",
+    "published_at": "2026-11-28T01:11:14Z",
+    "prerelease": 0,
+    "url": "https://github.com/LMCache/LMCache/releases/tag/v0.5.9rc2",
+    "snapshot_id": 369,
+    "n_prs": 30,
+    "verdict": "partial",
+    "missing": [
+     {
+      "code": "pypi:lmcache-cli",
+      "label": "PyPI lmcache-cli",
+      "detail": "Wrong version on PyPI: 0.5.9rc3.dev0. pip install gets a dev build."
+     },
+     {
+      "code": "gh:musa",
+      "label": "MUSA wheel",
+      "detail": null
+     }
+    ],
+    "n_expected": 10,
+    "n_ok": 8,
+    "publish_red": true,
+    "publish": [
+     {
+      "event": "release",
+      "conclusion": "failure",
+      "status": "completed",
+      "url": "https://github.com/LMCache/LMCache/actions/runs/46091818040"
+     },
+     {
+      "event": "push",
+      "conclusion": "failure",
+      "status": "completed",
+      "url": "https://github.com/LMCache/LMCache/actions/runs/46091817361"
+     }
+    ],
+    "bugs": []
+   },
    {
     "tag": "v0.5.9rc1",
     "line": "0.5.9",
@@ -1928,14 +2824,14 @@
     "published_at": "2026-11-26T05:21:13Z",
     "prerelease": 0,
     "url": "https://github.com/LMCache/LMCache/releases/tag/v0.5.9rc1",
-    "snapshot_id": 250,
+    "snapshot_id": 369,
     "n_prs": 69,
     "verdict": "partial",
     "missing": [
      {
       "code": "pypi:lmcache-cli",
       "label": "PyPI lmcache-cli",
-      "detail": "uploaded 0.5.9rc2.dev0 instead (a pre-release: pip install of this package gets a dev build)"
+      "detail": "Wrong version on PyPI: 0.5.9rc2.dev0. pip install gets a dev build."
      },
      {
       "code": "gh:musa",
@@ -1973,14 +2869,14 @@
     "published_at": "2026-11-22T15:39:57Z",
     "prerelease": 0,
     "url": "https://github.com/LMCache/LMCache/releases/tag/v0.5.8",
-    "snapshot_id": 250,
+    "snapshot_id": 369,
     "n_prs": 0,
     "verdict": "partial",
     "missing": [
      {
       "code": "pypi:lmcache-cli",
       "label": "PyPI lmcache-cli",
-      "detail": "uploaded 0.5.9.dev0 instead (a pre-release: pip install of this package gets a dev build)"
+      "detail": "Wrong version on PyPI: 0.5.9.dev0. pip install gets a dev build."
      },
      {
       "code": "gh:musa",
@@ -2023,14 +2919,14 @@
     "published_at": "2026-11-21T01:18:19Z",
     "prerelease": 0,
     "url": "https://github.com/LMCache/LMCache/releases/tag/v0.5.8rc3",
-    "snapshot_id": 250,
+    "snapshot_id": 369,
     "n_prs": 3,
     "verdict": "partial",
     "missing": [
      {
       "code": "pypi:lmcache-cli",
       "label": "PyPI lmcache-cli",
-      "detail": "uploaded 0.5.8rc4.dev0 instead (a pre-release: pip install of this package gets a dev build)"
+      "detail": "Wrong version on PyPI: 0.5.8rc4.dev0. pip install gets a dev build."
      },
      {
       "code": "gh:musa",
@@ -2068,14 +2964,14 @@
     "published_at": "2026-11-20T19:52:11Z",
     "prerelease": 1,
     "url": "https://github.com/LMCache/LMCache/releases/tag/v0.5.8rc2",
-    "snapshot_id": 250,
+    "snapshot_id": 369,
     "n_prs": 67,
     "verdict": "partial",
     "missing": [
      {
       "code": "pypi:lmcache-cli",
       "label": "PyPI lmcache-cli",
-      "detail": "uploaded 0.5.8rc3.dev0 instead (a pre-release: pip install of this package gets a dev build)"
+      "detail": "Wrong version on PyPI: 0.5.8rc3.dev0. pip install gets a dev build."
      },
      {
       "code": "gh:musa",
@@ -2118,14 +3014,14 @@
     "published_at": "2026-11-13T03:15:25Z",
     "prerelease": 1,
     "url": "https://github.com/LMCache/LMCache/releases/tag/v0.5.8rc1",
-    "snapshot_id": 250,
+    "snapshot_id": 369,
     "n_prs": 147,
     "verdict": "partial",
     "missing": [
      {
       "code": "pypi:lmcache-cli",
       "label": "PyPI lmcache-cli",
-      "detail": "uploaded 0.5.8rc2.dev0 instead (a pre-release: pip install of this package gets a dev build)"
+      "detail": "Wrong version on PyPI: 0.5.8rc2.dev0. pip install gets a dev build."
      },
      {
       "code": "gh:musa",
@@ -2168,14 +3064,14 @@
     "published_at": "2026-11-12T04:39:57Z",
     "prerelease": 0,
     "url": "https://github.com/LMCache/LMCache/releases/tag/v0.5.7.post1",
-    "snapshot_id": 250,
+    "snapshot_id": 369,
     "n_prs": 0,
     "verdict": "partial",
     "missing": [
      {
       "code": "pypi:lmcache-cli",
       "label": "PyPI lmcache-cli",
-      "detail": "uploaded 0.5.7.post2.dev0 instead (a pre-release: pip install of this package gets a dev build)"
+      "detail": "Wrong version on PyPI: 0.5.7.post2.dev0. pip install gets a dev build."
      },
      {
       "code": "gh:cu129",
@@ -2218,7 +3114,7 @@
     "published_at": "2026-11-05T23:41:01Z",
     "prerelease": 0,
     "url": "https://github.com/LMCache/LMCache/releases/tag/v0.5.7",
-    "snapshot_id": 250,
+    "snapshot_id": 369,
     "n_prs": 2,
     "verdict": "partial",
     "missing": [
@@ -2230,7 +3126,7 @@
      {
       "code": "pypi:lmcache-cli",
       "label": "PyPI lmcache-cli",
-      "detail": "uploaded 0.5.8.dev0 instead (a pre-release: pip install of this package gets a dev build)"
+      "detail": "Wrong version on PyPI: 0.5.8.dev0. pip install gets a dev build."
      },
      {
       "code": "docker:vllm-openai",
@@ -2283,14 +3179,14 @@
     "published_at": "2026-11-03T03:38:43Z",
     "prerelease": 1,
     "url": "https://github.com/LMCache/LMCache/releases/tag/v0.5.7rc4",
-    "snapshot_id": 250,
+    "snapshot_id": 369,
     "n_prs": 26,
     "verdict": "partial",
     "missing": [
      {
       "code": "pypi:lmcache-cli",
       "label": "PyPI lmcache-cli",
-      "detail": "uploaded 0.5.7rc5.dev0 instead (a pre-release: pip install of this package gets a dev build)"
+      "detail": "Wrong version on PyPI: 0.5.7rc5.dev0. pip install gets a dev build."
      }
     ],
     "n_expected": 10,
@@ -2330,14 +3226,14 @@
     "published_at": "2026-10-30T22:37:42Z",
     "prerelease": 1,
     "url": "https://github.com/LMCache/LMCache/releases/tag/v0.5.7rc3",
-    "snapshot_id": 250,
+    "snapshot_id": 369,
     "n_prs": 60,
     "verdict": "partial",
     "missing": [
      {
       "code": "pypi:lmcache-cli",
       "label": "PyPI lmcache-cli",
-      "detail": "uploaded 0.5.7rc4.dev0 instead (a pre-release: pip install of this package gets a dev build)"
+      "detail": "Wrong version on PyPI: 0.5.7rc4.dev0. pip install gets a dev build."
      }
     ],
     "n_expected": 10,
@@ -2365,424 +3261,16 @@
       "evidence": "https://github.com/LMCache/LMCache/pull/5458"
      }
     ]
-   },
-   {
-    "tag": "v0.5.7rc2",
-    "line": "0.5.7",
-    "kind": "rc",
-    "seq": 2,
-    "sort_key": 50070002,
-    "sha": null,
-    "tagged_at": "2026-10-26T21:12:00Z",
-    "published_at": "2026-10-26T21:12:00Z",
-    "prerelease": 1,
-    "url": "https://github.com/LMCache/LMCache/releases/tag/v0.5.7rc2",
-    "snapshot_id": 250,
-    "n_prs": 23,
-    "verdict": "partial",
-    "missing": [
-     {
-      "code": "pypi:lmcache-cli",
-      "label": "PyPI lmcache-cli",
-      "detail": "uploaded 0.5.7rc3.dev0 instead (a pre-release: pip install of this package gets a dev build)"
-     },
-     {
-      "code": "gh:rbln",
-      "label": "RBLN wheel",
-      "detail": null
-     },
-     {
-      "code": "docker:sglang",
-      "label": "Docker sglang",
-      "detail": "no tag"
-     }
-    ],
-    "n_expected": 10,
-    "n_ok": 7,
-    "publish_red": true,
-    "publish": [
-     {
-      "event": "release",
-      "conclusion": "failure",
-      "status": "completed",
-      "url": "https://github.com/LMCache/LMCache/actions/runs/40402320781"
-     },
-     {
-      "event": "push",
-      "conclusion": "success",
-      "status": "completed",
-      "url": "https://github.com/LMCache/LMCache/actions/runs/40402319817"
-     }
-    ],
-    "bugs": []
-   },
-   {
-    "tag": "v0.5.7rc1",
-    "line": "0.5.7",
-    "kind": "rc",
-    "seq": 1,
-    "sort_key": 50070001,
-    "sha": null,
-    "tagged_at": "2026-10-23T22:22:00Z",
-    "published_at": "2026-10-23T22:22:19Z",
-    "prerelease": 1,
-    "url": "https://github.com/LMCache/LMCache/releases/tag/v0.5.7rc1",
-    "snapshot_id": 250,
-    "n_prs": 152,
-    "verdict": "partial",
-    "missing": [
-     {
-      "code": "pypi:lmcache",
-      "label": "PyPI lmcache",
-      "detail": "not on PyPI"
-     },
-     {
-      "code": "pypi:lmcache-cli",
-      "label": "PyPI lmcache-cli",
-      "detail": "uploaded 0.5.7rc2.dev0 instead (a pre-release: pip install of this package gets a dev build)"
-     },
-     {
-      "code": "gh:rbln",
-      "label": "RBLN wheel",
-      "detail": null
-     },
-     {
-      "code": "docker:vllm-openai",
-      "label": "Docker vllm-openai",
-      "detail": "no tag"
-     },
-     {
-      "code": "docker:sglang",
-      "label": "Docker sglang",
-      "detail": "no tag"
-     }
-    ],
-    "n_expected": 10,
-    "n_ok": 5,
-    "publish_red": true,
-    "publish": [
-     {
-      "event": "push",
-      "conclusion": "failure",
-      "status": "completed",
-      "url": "https://github.com/LMCache/LMCache/actions/runs/40033170049"
-     },
-     {
-      "event": "release",
-      "conclusion": "failure",
-      "status": "completed",
-      "url": "https://github.com/LMCache/LMCache/actions/runs/40033169693"
-     }
-    ],
-    "bugs": []
-   },
-   {
-    "tag": "v0.5.6",
-    "line": "0.5.6",
-    "kind": "final",
-    "seq": 0,
-    "sort_key": 50061000,
-    "sha": null,
-    "tagged_at": "2026-10-12T20:28:11Z",
-    "published_at": "2026-10-14T22:21:42Z",
-    "prerelease": 0,
-    "url": "https://github.com/LMCache/LMCache/releases/tag/v0.5.6",
-    "snapshot_id": 256,
-    "n_prs": 0,
-    "verdict": "partial",
-    "missing": [
-     {
-      "code": "pypi:lmcache-cli",
-      "label": "PyPI lmcache-cli",
-      "detail": "uploaded 0.5.7.dev0 instead (a pre-release: pip install of this package gets a dev build)"
-     },
-     {
-      "code": "pypi:lmcache-rust-raw-block-io",
-      "label": "PyPI rust-raw-block-io",
-      "detail": "not on PyPI"
-     },
-     {
-      "code": "gh:xpu",
-      "label": "XPU wheel",
-      "detail": null
-     },
-     {
-      "code": "gh:rbln",
-      "label": "RBLN wheel",
-      "detail": null
-     }
-    ],
-    "n_expected": 15,
-    "n_ok": 11,
-    "publish_red": true,
-    "publish": [
-     {
-      "event": "release",
-      "conclusion": "failure",
-      "status": "completed",
-      "url": "https://github.com/LMCache/LMCache/actions/runs/38647105596"
-     },
-     {
-      "event": "push",
-      "conclusion": "failure",
-      "status": "completed",
-      "url": "https://github.com/LMCache/LMCache/actions/runs/38647103889"
-     }
-    ],
-    "bugs": []
    }
   ],
   "focus": [
-   "v0.5.9rc1",
-   "v0.5.8"
+   "v0.5.9"
   ],
   "matrix": {
-   "v0.5.9rc1": [
+   "v0.5.9": [
     {
-     "tag": "v0.5.9rc1",
+     "tag": "v0.5.9",
      "line": "0.5.9",
-     "kind": "rc",
-     "code": "pypi:lmcache",
-     "label": "PyPI lmcache",
-     "channel": "pypi",
-     "ord": 0,
-     "expected": 1,
-     "present": 1,
-     "ok": 1,
-     "ref": "0.5.9rc1",
-     "detail": null,
-     "url": "https://pypi.org/project/lmcache/0.5.9rc1/",
-     "checked_at": "2026-11-27T04:29:27Z"
-    },
-    {
-     "tag": "v0.5.9rc1",
-     "line": "0.5.9",
-     "kind": "rc",
-     "code": "pypi:lmcache-cli",
-     "label": "PyPI lmcache-cli",
-     "channel": "pypi",
-     "ord": 1,
-     "expected": 1,
-     "present": 0,
-     "ok": 0,
-     "ref": null,
-     "detail": "uploaded 0.5.9rc2.dev0 instead (a pre-release: pip install of this package gets a dev build)",
-     "url": "https://pypi.org/project/lmcache-cli/#history",
-     "checked_at": "2026-11-27T04:29:27Z"
-    },
-    {
-     "tag": "v0.5.9rc1",
-     "line": "0.5.9",
-     "kind": "rc",
-     "code": "pypi:lmcache-rust-raw-block-io",
-     "label": "PyPI rust-raw-block-io",
-     "channel": "pypi",
-     "ord": 2,
-     "expected": 0,
-     "present": 1,
-     "ok": 1,
-     "ref": "0.5.9rc1",
-     "detail": null,
-     "url": "https://pypi.org/project/lmcache-rust-raw-block-io/0.5.9rc1/",
-     "checked_at": "2026-11-27T04:29:27Z"
-    },
-    {
-     "tag": "v0.5.9rc1",
-     "line": "0.5.9",
-     "kind": "rc",
-     "code": "gh:main",
-     "label": "GitHub release",
-     "channel": "gh",
-     "ord": 3,
-     "expected": 1,
-     "present": 1,
-     "ok": 1,
-     "ref": "32 assets",
-     "detail": null,
-     "url": "https://github.com/LMCache/LMCache/releases/tag/v0.5.9rc1",
-     "checked_at": "2026-11-27T04:29:27Z"
-    },
-    {
-     "tag": "v0.5.9rc1",
-     "line": "0.5.9",
-     "kind": "rc",
-     "code": "gh:rocm",
-     "label": "ROCm wheel",
-     "channel": "gh",
-     "ord": 4,
-     "expected": 1,
-     "present": 1,
-     "ok": 1,
-     "ref": "1 assets",
-     "detail": null,
-     "url": "https://github.com/LMCache/LMCache/releases/tag/v0.5.9rc1-rocm",
-     "checked_at": "2026-11-27T04:29:27Z"
-    },
-    {
-     "tag": "v0.5.9rc1",
-     "line": "0.5.9",
-     "kind": "rc",
-     "code": "gh:rocm-torch210",
-     "label": "ROCm torch2.10 wheel",
-     "channel": "gh",
-     "ord": 5,
-     "expected": 1,
-     "present": 1,
-     "ok": 1,
-     "ref": "1 assets",
-     "detail": null,
-     "url": "https://github.com/LMCache/LMCache/releases/tag/v0.5.9rc1-rocm-torch210",
-     "checked_at": "2026-11-27T04:29:27Z"
-    },
-    {
-     "tag": "v0.5.9rc1",
-     "line": "0.5.9",
-     "kind": "rc",
-     "code": "gh:xpu",
-     "label": "XPU wheel",
-     "channel": "gh",
-     "ord": 6,
-     "expected": 1,
-     "present": 1,
-     "ok": 1,
-     "ref": "1 assets",
-     "detail": null,
-     "url": "https://github.com/LMCache/LMCache/releases/tag/v0.5.9rc1-xpu",
-     "checked_at": "2026-11-27T04:29:27Z"
-    },
-    {
-     "tag": "v0.5.9rc1",
-     "line": "0.5.9",
-     "kind": "rc",
-     "code": "gh:rbln",
-     "label": "RBLN wheel",
-     "channel": "gh",
-     "ord": 7,
-     "expected": 1,
-     "present": 1,
-     "ok": 1,
-     "ref": "1 assets",
-     "detail": null,
-     "url": "https://github.com/LMCache/LMCache/releases/tag/v0.5.9rc1-rbln",
-     "checked_at": "2026-11-27T04:29:27Z"
-    },
-    {
-     "tag": "v0.5.9rc1",
-     "line": "0.5.9",
-     "kind": "rc",
-     "code": "gh:musa",
-     "label": "MUSA wheel",
-     "channel": "gh",
-     "ord": 8,
-     "expected": 1,
-     "present": 0,
-     "ok": 0,
-     "ref": null,
-     "detail": null,
-     "url": "https://github.com/LMCache/LMCache/releases",
-     "checked_at": "2026-11-27T04:29:27Z"
-    },
-    {
-     "tag": "v0.5.9rc1",
-     "line": "0.5.9",
-     "kind": "rc",
-     "code": "gh:cu129",
-     "label": "cu12.9 wheel (D2)",
-     "channel": "gh",
-     "ord": 9,
-     "expected": 0,
-     "present": 0,
-     "ok": 0,
-     "ref": null,
-     "detail": null,
-     "url": "https://github.com/LMCache/LMCache/releases",
-     "checked_at": "2026-11-27T04:29:27Z"
-    },
-    {
-     "tag": "v0.5.9rc1",
-     "line": "0.5.9",
-     "kind": "rc",
-     "code": "docker:vllm-openai",
-     "label": "Docker vllm-openai",
-     "channel": "docker",
-     "ord": 10,
-     "expected": 1,
-     "present": 1,
-     "ok": 1,
-     "ref": "v0.5.9rc1",
-     "detail": "multi-arch + amd64/arm64",
-     "url": "https://hub.docker.com/r/lmcache/vllm-openai/tags?name=v0.5.9rc1",
-     "checked_at": "2026-11-27T04:29:27Z"
-    },
-    {
-     "tag": "v0.5.9rc1",
-     "line": "0.5.9",
-     "kind": "rc",
-     "code": "docker:vllm-openai:lightweight",
-     "label": "Docker lightweight",
-     "channel": "docker",
-     "ord": 11,
-     "expected": 0,
-     "present": 0,
-     "ok": 0,
-     "ref": null,
-     "detail": "no tag",
-     "url": "https://hub.docker.com/r/lmcache/vllm-openai/tags?name=v0.5.9rc1-lightweight",
-     "checked_at": "2026-11-27T04:29:27Z"
-    },
-    {
-     "tag": "v0.5.9rc1",
-     "line": "0.5.9",
-     "kind": "rc",
-     "code": "docker:standalone",
-     "label": "Docker standalone",
-     "channel": "docker",
-     "ord": 12,
-     "expected": 0,
-     "present": 0,
-     "ok": 0,
-     "ref": null,
-     "detail": "no tag",
-     "url": "https://hub.docker.com/r/lmcache/standalone/tags?name=v0.5.9rc1",
-     "checked_at": "2026-11-27T04:29:27Z"
-    },
-    {
-     "tag": "v0.5.9rc1",
-     "line": "0.5.9",
-     "kind": "rc",
-     "code": "docker:lmcache-payload",
-     "label": "Docker payload",
-     "channel": "docker",
-     "ord": 13,
-     "expected": 0,
-     "present": 0,
-     "ok": 0,
-     "ref": null,
-     "detail": "no tag",
-     "url": "https://hub.docker.com/r/lmcache/lmcache-payload/tags?name=v0.5.9rc1",
-     "checked_at": "2026-11-27T04:29:27Z"
-    },
-    {
-     "tag": "v0.5.9rc1",
-     "line": "0.5.9",
-     "kind": "rc",
-     "code": "docker:sglang",
-     "label": "Docker sglang",
-     "channel": "docker",
-     "ord": 14,
-     "expected": 1,
-     "present": 1,
-     "ok": 1,
-     "ref": "v0.5.9rc1",
-     "detail": "multi-arch + amd64/arm64",
-     "url": "https://hub.docker.com/r/lmcache/sglang/tags?name=v0.5.9rc1",
-     "checked_at": "2026-11-27T04:29:27Z"
-    }
-   ],
-   "v0.5.8": [
-    {
-     "tag": "v0.5.8",
-     "line": "0.5.8",
      "kind": "final",
      "code": "pypi:lmcache",
      "label": "PyPI lmcache",
@@ -2791,14 +3279,14 @@
      "expected": 1,
      "present": 1,
      "ok": 1,
-     "ref": "0.5.8",
+     "ref": "0.5.9",
      "detail": null,
-     "url": "https://pypi.org/project/lmcache/0.5.8/",
-     "checked_at": "2026-11-27T04:29:27Z"
+     "url": "https://pypi.org/project/lmcache/0.5.9/",
+     "checked_at": "2026-12-06T13:23:11Z"
     },
     {
-     "tag": "v0.5.8",
-     "line": "0.5.8",
+     "tag": "v0.5.9",
+     "line": "0.5.9",
      "kind": "final",
      "code": "pypi:lmcache-cli",
      "label": "PyPI lmcache-cli",
@@ -2808,13 +3296,13 @@
      "present": 0,
      "ok": 0,
      "ref": null,
-     "detail": "uploaded 0.5.9.dev0 instead (a pre-release: pip install of this package gets a dev build)",
+     "detail": "Wrong version on PyPI: 0.5.10.dev0. pip install gets a dev build.",
      "url": "https://pypi.org/project/lmcache-cli/#history",
-     "checked_at": "2026-11-27T04:29:27Z"
+     "checked_at": "2026-12-06T13:23:11Z"
     },
     {
-     "tag": "v0.5.8",
-     "line": "0.5.8",
+     "tag": "v0.5.9",
+     "line": "0.5.9",
      "kind": "final",
      "code": "pypi:lmcache-rust-raw-block-io",
      "label": "PyPI rust-raw-block-io",
@@ -2823,14 +3311,14 @@
      "expected": 1,
      "present": 1,
      "ok": 1,
-     "ref": "0.5.8",
+     "ref": "0.5.9",
      "detail": null,
-     "url": "https://pypi.org/project/lmcache-rust-raw-block-io/0.5.8/",
-     "checked_at": "2026-11-27T04:29:27Z"
+     "url": "https://pypi.org/project/lmcache-rust-raw-block-io/0.5.9/",
+     "checked_at": "2026-12-06T13:23:11Z"
     },
     {
-     "tag": "v0.5.8",
-     "line": "0.5.8",
+     "tag": "v0.5.9",
+     "line": "0.5.9",
      "kind": "final",
      "code": "gh:main",
      "label": "GitHub release",
@@ -2839,14 +3327,14 @@
      "expected": 1,
      "present": 1,
      "ok": 1,
-     "ref": "32 assets",
+     "ref": "44 assets",
      "detail": null,
-     "url": "https://github.com/LMCache/LMCache/releases/tag/v0.5.8",
-     "checked_at": "2026-11-27T04:29:27Z"
+     "url": "https://github.com/LMCache/LMCache/releases/tag/v0.5.9",
+     "checked_at": "2026-12-06T13:23:11Z"
     },
     {
-     "tag": "v0.5.8",
-     "line": "0.5.8",
+     "tag": "v0.5.9",
+     "line": "0.5.9",
      "kind": "final",
      "code": "gh:rocm",
      "label": "ROCm wheel",
@@ -2857,12 +3345,12 @@
      "ok": 1,
      "ref": "1 assets",
      "detail": null,
-     "url": "https://github.com/LMCache/LMCache/releases/tag/v0.5.8-rocm",
-     "checked_at": "2026-11-27T04:29:27Z"
+     "url": "https://github.com/LMCache/LMCache/releases/tag/v0.5.9-rocm",
+     "checked_at": "2026-12-06T13:23:11Z"
     },
     {
-     "tag": "v0.5.8",
-     "line": "0.5.8",
+     "tag": "v0.5.9",
+     "line": "0.5.9",
      "kind": "final",
      "code": "gh:rocm-torch210",
      "label": "ROCm torch2.10 wheel",
@@ -2873,12 +3361,12 @@
      "ok": 1,
      "ref": "1 assets",
      "detail": null,
-     "url": "https://github.com/LMCache/LMCache/releases/tag/v0.5.8-rocm-torch210",
-     "checked_at": "2026-11-27T04:29:27Z"
+     "url": "https://github.com/LMCache/LMCache/releases/tag/v0.5.9-rocm-torch210",
+     "checked_at": "2026-12-06T13:23:11Z"
     },
     {
-     "tag": "v0.5.8",
-     "line": "0.5.8",
+     "tag": "v0.5.9",
+     "line": "0.5.9",
      "kind": "final",
      "code": "gh:xpu",
      "label": "XPU wheel",
@@ -2889,12 +3377,12 @@
      "ok": 1,
      "ref": "1 assets",
      "detail": null,
-     "url": "https://github.com/LMCache/LMCache/releases/tag/v0.5.8-xpu",
-     "checked_at": "2026-11-27T04:29:27Z"
+     "url": "https://github.com/LMCache/LMCache/releases/tag/v0.5.9-xpu",
+     "checked_at": "2026-12-06T13:23:11Z"
     },
     {
-     "tag": "v0.5.8",
-     "line": "0.5.8",
+     "tag": "v0.5.9",
+     "line": "0.5.9",
      "kind": "final",
      "code": "gh:rbln",
      "label": "RBLN wheel",
@@ -2905,12 +3393,12 @@
      "ok": 1,
      "ref": "1 assets",
      "detail": null,
-     "url": "https://github.com/LMCache/LMCache/releases/tag/v0.5.8-rbln",
-     "checked_at": "2026-11-27T04:29:27Z"
+     "url": "https://github.com/LMCache/LMCache/releases/tag/v0.5.9-rbln",
+     "checked_at": "2026-12-06T13:23:11Z"
     },
     {
-     "tag": "v0.5.8",
-     "line": "0.5.8",
+     "tag": "v0.5.9",
+     "line": "0.5.9",
      "kind": "final",
      "code": "gh:musa",
      "label": "MUSA wheel",
@@ -2922,11 +3410,11 @@
      "ref": null,
      "detail": null,
      "url": "https://github.com/LMCache/LMCache/releases",
-     "checked_at": "2026-11-27T04:29:27Z"
+     "checked_at": "2026-12-06T13:23:11Z"
     },
     {
-     "tag": "v0.5.8",
-     "line": "0.5.8",
+     "tag": "v0.5.9",
+     "line": "0.5.9",
      "kind": "final",
      "code": "gh:cu129",
      "label": "cu12.9 wheel (D2)",
@@ -2938,11 +3426,11 @@
      "ref": null,
      "detail": null,
      "url": "https://github.com/LMCache/LMCache/releases",
-     "checked_at": "2026-11-27T04:29:27Z"
+     "checked_at": "2026-12-06T13:23:11Z"
     },
     {
-     "tag": "v0.5.8",
-     "line": "0.5.8",
+     "tag": "v0.5.9",
+     "line": "0.5.9",
      "kind": "final",
      "code": "docker:vllm-openai",
      "label": "Docker vllm-openai",
@@ -2951,14 +3439,14 @@
      "expected": 1,
      "present": 1,
      "ok": 1,
-     "ref": "v0.5.8",
+     "ref": "v0.5.9",
      "detail": "multi-arch + amd64/arm64",
-     "url": "https://hub.docker.com/r/lmcache/vllm-openai/tags?name=v0.5.8",
-     "checked_at": "2026-11-27T04:29:27Z"
+     "url": "https://hub.docker.com/r/lmcache/vllm-openai/tags?name=v0.5.9",
+     "checked_at": "2026-12-06T13:23:11Z"
     },
     {
-     "tag": "v0.5.8",
-     "line": "0.5.8",
+     "tag": "v0.5.9",
+     "line": "0.5.9",
      "kind": "final",
      "code": "docker:vllm-openai:lightweight",
      "label": "Docker lightweight",
@@ -2967,14 +3455,14 @@
      "expected": 1,
      "present": 1,
      "ok": 1,
-     "ref": "v0.5.8-lightweight",
+     "ref": "v0.5.9-lightweight",
      "detail": "multi-arch + amd64/arm64",
-     "url": "https://hub.docker.com/r/lmcache/vllm-openai/tags?name=v0.5.8-lightweight",
-     "checked_at": "2026-11-27T04:29:27Z"
+     "url": "https://hub.docker.com/r/lmcache/vllm-openai/tags?name=v0.5.9-lightweight",
+     "checked_at": "2026-12-06T13:23:11Z"
     },
     {
-     "tag": "v0.5.8",
-     "line": "0.5.8",
+     "tag": "v0.5.9",
+     "line": "0.5.9",
      "kind": "final",
      "code": "docker:standalone",
      "label": "Docker standalone",
@@ -2983,14 +3471,14 @@
      "expected": 1,
      "present": 1,
      "ok": 1,
-     "ref": "v0.5.8",
+     "ref": "v0.5.9",
      "detail": "multi-arch + amd64/arm64",
-     "url": "https://hub.docker.com/r/lmcache/standalone/tags?name=v0.5.8",
-     "checked_at": "2026-11-27T04:29:27Z"
+     "url": "https://hub.docker.com/r/lmcache/standalone/tags?name=v0.5.9",
+     "checked_at": "2026-12-06T13:23:11Z"
     },
     {
-     "tag": "v0.5.8",
-     "line": "0.5.8",
+     "tag": "v0.5.9",
+     "line": "0.5.9",
      "kind": "final",
      "code": "docker:lmcache-payload",
      "label": "Docker payload",
@@ -2999,14 +3487,14 @@
      "expected": 1,
      "present": 1,
      "ok": 1,
-     "ref": "v0.5.8",
+     "ref": "v0.5.9",
      "detail": "multi-arch + amd64/arm64",
-     "url": "https://hub.docker.com/r/lmcache/lmcache-payload/tags?name=v0.5.8",
-     "checked_at": "2026-11-27T04:29:27Z"
+     "url": "https://hub.docker.com/r/lmcache/lmcache-payload/tags?name=v0.5.9",
+     "checked_at": "2026-12-06T13:23:11Z"
     },
     {
-     "tag": "v0.5.8",
-     "line": "0.5.8",
+     "tag": "v0.5.9",
+     "line": "0.5.9",
      "kind": "final",
      "code": "docker:sglang",
      "label": "Docker sglang",
@@ -3015,10 +3503,10 @@
      "expected": 1,
      "present": 1,
      "ok": 1,
-     "ref": "v0.5.8",
+     "ref": "v0.5.9",
      "detail": "multi-arch + amd64/arm64",
-     "url": "https://hub.docker.com/r/lmcache/sglang/tags?name=v0.5.8",
-     "checked_at": "2026-11-27T04:29:27Z"
+     "url": "https://hub.docker.com/r/lmcache/sglang/tags?name=v0.5.9",
+     "checked_at": "2026-12-06T13:23:11Z"
     }
    ]
   },
@@ -3029,7 +3517,8 @@
      "number": 15483,
      "state": "passed",
      "created_at": "2026-11-11T06:41:23Z",
-     "url": "https://buildkite.com/lmcache/k3-unit-tests/builds/15483"
+     "url": "https://buildkite.com/lmcache/k3-unit-tests/builds/15483",
+     "commit_sha": "15ea78e172e3fb569d5e63b26a7855db04a505ef"
     },
     "last_pass": "2026-11-11T06:41:23Z",
     "recent": [
@@ -3043,17 +3532,34 @@
      "passed",
      "passed",
      "passed"
-    ]
+    ],
+    "state": "unknown",
+    "age_d": 25.3,
+    "required": true,
+    "aged": false,
+    "alt": {
+     "number": 17418,
+     "state": "passed",
+     "created_at": "2026-12-06T08:11:43Z",
+     "url": "https://buildkite.com/lmcache/k3-unit-tests/builds/17418",
+     "branch": "ci-weekly-full",
+     "commit": "0947a910df3ce4716f60d54efe4d4dff667e8788",
+     "via": "weekly full build #10",
+     "age_d": 0.2,
+     "counts": false
+    },
+    "flip": null
    },
    {
     "slug": "k3-multiprocess-test",
     "last": {
-     "number": 6974,
-     "state": "passed",
-     "created_at": "2026-11-26T09:37:38Z",
-     "url": "https://buildkite.com/lmcache/k3-multiprocess-test/builds/6974"
+     "number": 7382,
+     "state": "failed",
+     "created_at": "2026-12-06T06:05:00Z",
+     "url": "https://buildkite.com/lmcache/k3-multiprocess-test/builds/7382",
+     "commit_sha": "0947a910df3ce4716f60d54efe4d4dff667e8788"
     },
-    "last_pass": "2026-11-26T09:37:38Z",
+    "last_pass": "2026-12-05T06:05:00Z",
     "recent": [
      "passed",
      "passed",
@@ -3064,26 +3570,71 @@
      "passed",
      "passed",
      "passed",
-     "passed"
-    ]
+     "failed"
+    ],
+    "state": "red",
+    "age_d": 0.3,
+    "required": true,
+    "aged": false,
+    "alt": {
+     "number": 7383,
+     "state": "failed",
+     "created_at": "2026-12-06T08:11:43Z",
+     "url": "https://buildkite.com/lmcache/k3-multiprocess-test/builds/7383",
+     "branch": "ci-weekly-full",
+     "commit": "0947a910df3ce4716f60d54efe4d4dff667e8788",
+     "via": "weekly full build #10",
+     "age_d": 0.2,
+     "counts": false
+    },
+    "flip": {
+     "green": 7357,
+     "red": 7382,
+     "red_url": "https://buildkite.com/lmcache/k3-multiprocess-test/builds/7382",
+     "same_commit": false
+    }
    },
    {
     "slug": "k3-blend-test",
     "last": {
-     "number": 4655,
+     "number": 5030,
      "state": "failed",
-     "created_at": "2026-11-11T16:45:46Z",
-     "url": "https://buildkite.com/lmcache/k3-blend-test/builds/4655"
+     "created_at": "2026-11-28T04:05:57Z",
+     "url": "https://buildkite.com/lmcache/k3-blend-test/builds/5030",
+     "commit_sha": "8c998ba73af8c93f13f7472606a9f1e93e1bbdfd"
     },
-    "last_pass": "2026-11-11T05:38:49Z",
+    "last_pass": "2026-11-28T04:03:51Z",
     "recent": [
      "passed",
      "passed",
      "passed",
      "passed",
      "failed",
+     "failed",
+     "passed",
      "failed"
-    ]
+    ],
+    "state": "red",
+    "age_d": 8.4,
+    "required": false,
+    "aged": true,
+    "alt": {
+     "number": 5295,
+     "state": "passed",
+     "created_at": "2026-12-06T08:09:39Z",
+     "url": "https://buildkite.com/lmcache/k3-blend-test/builds/5295",
+     "branch": "ci-weekly-full",
+     "commit": "0947a910df3ce4716f60d54efe4d4dff667e8788",
+     "via": "weekly full build #10",
+     "age_d": 0.2,
+     "counts": false
+    },
+    "flip": {
+     "green": 5027,
+     "red": 5030,
+     "red_url": "https://buildkite.com/lmcache/k3-blend-test/builds/5030",
+     "same_commit": true
+    }
    },
    {
     "slug": "k3-comprehensive-test",
@@ -3091,7 +3642,8 @@
      "number": 3805,
      "state": "failed",
      "created_at": "2026-11-11T08:00:04Z",
-     "url": "https://buildkite.com/lmcache/k3-comprehensive-test/builds/3805"
+     "url": "https://buildkite.com/lmcache/k3-comprehensive-test/builds/3805",
+     "commit_sha": "15ea78e172e3fb569d5e63b26a7855db04a505ef"
     },
     "last_pass": null,
     "recent": [
@@ -3105,17 +3657,24 @@
      "failed",
      "failed",
      "failed"
-    ]
+    ],
+    "state": "red",
+    "age_d": 25.2,
+    "required": false,
+    "aged": true,
+    "alt": null,
+    "flip": null
    },
    {
     "slug": "k3-correctness-test",
     "last": {
-     "number": 8219,
+     "number": 8595,
      "state": "passed",
-     "created_at": "2026-11-27T03:42:26Z",
-     "url": "https://buildkite.com/lmcache/k3-correctness-test/builds/8219"
+     "created_at": "2026-12-06T01:34:45Z",
+     "url": "https://buildkite.com/lmcache/k3-correctness-test/builds/8595",
+     "commit_sha": "0947a910df3ce4716f60d54efe4d4dff667e8788"
     },
-    "last_pass": "2026-11-27T03:42:26Z",
+    "last_pass": "2026-12-06T01:34:45Z",
     "recent": [
      "passed",
      "passed",
@@ -3127,20 +3686,46 @@
      "passed",
      "passed",
      "passed"
-    ]
+    ],
+    "state": "green",
+    "age_d": 0.5,
+    "required": false,
+    "aged": false,
+    "alt": null,
+    "flip": null
    }
   ],
   "weekly": {
    "latest": {
-    "run_id": 45858638270,
-    "run_number": 8,
-    "verdict": "timed_out",
-    "created_at": "2026-11-26T16:25:31Z",
-    "url": "https://github.com/LMCache/LMCache/actions/runs/45858638270"
+    "run_id": 47626422146,
+    "run_number": 10,
+    "verdict": "failed",
+    "created_at": "2026-12-06T08:09:39Z",
+    "url": "https://github.com/LMCache/LMCache/actions/runs/47626422146"
    },
-   "last_run_at": "2026-11-26T16:25:31Z"
+   "last_run_at": "2026-12-06T08:09:39Z"
   },
   "sources": [
+   {
+    "source": "file:observe_snapshot.json",
+    "taken_at": "2026-12-06T13:24:33Z"
+   },
+   {
+    "source": "collect:gh+pypi+docker",
+    "taken_at": "2026-12-06T13:22:45Z"
+   },
+   {
+    "source": "gha:weekly",
+    "taken_at": "2026-12-06T13:22:35Z"
+   },
+   {
+    "source": "file:today.json",
+    "taken_at": "2026-12-05T03:41:53Z"
+   },
+   {
+    "source": "file:entities.json",
+    "taken_at": "2026-12-05T03:41:00Z"
+   },
    {
     "source": "file:report_cache/",
     "taken_at": "2026-11-27T06:45:11Z"
@@ -3148,26 +3733,6 @@
    {
     "source": "file:release-0.5.8/RELEASE_PREP.md",
     "taken_at": "2026-11-27T06:45:11Z"
-   },
-   {
-    "source": "file:today.json",
-    "taken_at": "2026-11-27T04:29:46Z"
-   },
-   {
-    "source": "file:observe_snapshot.json",
-    "taken_at": "2026-11-27T04:29:46Z"
-   },
-   {
-    "source": "collect:gh+pypi+docker",
-    "taken_at": "2026-11-27T04:29:05Z"
-   },
-   {
-    "source": "gha:weekly",
-    "taken_at": "2026-11-27T04:29:04Z"
-   },
-   {
-    "source": "file:entities.json",
-    "taken_at": "2026-11-27T04:29:00Z"
    },
    {
     "source": "collect:bk-weekly",
@@ -3202,10 +3767,10 @@
    {
     "line": "0.5.9",
     "first_rc_at": "2026-11-26T05:21:13Z",
-    "final_at": null,
-    "n_rc": 1,
+    "final_at": "2026-12-02T12:05:42Z",
+    "n_rc": 3,
     "n_post": 0,
-    "rc_to_final_days": null
+    "rc_to_final_days": 6.3
    },
    {
     "line": "0.5.8",
@@ -3241,66 +3806,6 @@
    }
   ],
   "nightly": [
-   {
-    "day": "2026-11-08",
-    "conclusion": "failure",
-    "url": "https://github.com/LMCache/LMCache/actions/runs/42459104389"
-   },
-   {
-    "day": "2026-11-09",
-    "conclusion": "failure",
-    "url": "https://github.com/LMCache/LMCache/actions/runs/42579831365"
-   },
-   {
-    "day": "2026-11-10",
-    "conclusion": "failure",
-    "url": "https://github.com/LMCache/LMCache/actions/runs/42775822493"
-   },
-   {
-    "day": "2026-11-11",
-    "conclusion": "failure",
-    "url": "https://github.com/LMCache/LMCache/actions/runs/42980054255"
-   },
-   {
-    "day": "2026-11-12",
-    "conclusion": "failure",
-    "url": "https://github.com/LMCache/LMCache/actions/runs/43175836902"
-   },
-   {
-    "day": "2026-11-13",
-    "conclusion": "failure",
-    "url": "https://github.com/LMCache/LMCache/actions/runs/43386300793"
-   },
-   {
-    "day": "2026-11-13",
-    "conclusion": "failure",
-    "url": "https://github.com/LMCache/LMCache/actions/runs/43420726991"
-   },
-   {
-    "day": "2026-11-14",
-    "conclusion": "failure",
-    "url": "https://github.com/LMCache/LMCache/actions/runs/43571459392"
-   },
-   {
-    "day": "2026-11-15",
-    "conclusion": "failure",
-    "url": "https://github.com/LMCache/LMCache/actions/runs/43690289433"
-   },
-   {
-    "day": "2026-11-16",
-    "conclusion": "failure",
-    "url": "https://github.com/LMCache/LMCache/actions/runs/43825849983"
-   },
-   {
-    "day": "2026-11-16",
-    "conclusion": "failure",
-    "url": "https://github.com/LMCache/LMCache/actions/runs/43870696907"
-   },
-   {
-    "day": "2026-11-17",
-    "conclusion": "cancelled",
-    "url": "https://github.com/LMCache/LMCache/actions/runs/43998207647"
-   },
    {
     "day": "2026-11-17",
     "conclusion": "failure",
@@ -3390,25 +3895,69 @@
     "day": "2026-11-26",
     "conclusion": "failure",
     "url": "https://github.com/LMCache/LMCache/actions/runs/45775906276"
+   },
+   {
+    "day": "2026-11-27",
+    "conclusion": "failure",
+    "url": "https://github.com/LMCache/LMCache/actions/runs/45958992222"
+   },
+   {
+    "day": "2026-11-28",
+    "conclusion": "failure",
+    "url": "https://github.com/LMCache/LMCache/actions/runs/46121569649"
+   },
+   {
+    "day": "2026-11-28",
+    "conclusion": "failure",
+    "url": "https://github.com/LMCache/LMCache/actions/runs/46152365568"
+   },
+   {
+    "day": "2026-11-29",
+    "conclusion": "success",
+    "url": "https://github.com/LMCache/LMCache/actions/runs/46212318786"
+   },
+   {
+    "day": "2026-11-29",
+    "conclusion": "failure",
+    "url": "https://github.com/LMCache/LMCache/actions/runs/46238367044"
+   },
+   {
+    "day": "2026-11-30",
+    "conclusion": "failure",
+    "url": "https://github.com/LMCache/LMCache/actions/runs/46374715901"
+   },
+   {
+    "day": "2026-12-01",
+    "conclusion": "failure",
+    "url": "https://github.com/LMCache/LMCache/actions/runs/46600180925"
+   },
+   {
+    "day": "2026-12-02",
+    "conclusion": "failure",
+    "url": "https://github.com/LMCache/LMCache/actions/runs/46834457193"
+   },
+   {
+    "day": "2026-12-03",
+    "conclusion": "failure",
+    "url": "https://github.com/LMCache/LMCache/actions/runs/47059711992"
+   },
+   {
+    "day": "2026-12-04",
+    "conclusion": "failure",
+    "url": "https://github.com/LMCache/LMCache/actions/runs/47289819995"
+   },
+   {
+    "day": "2026-12-05",
+    "conclusion": "failure",
+    "url": "https://github.com/LMCache/LMCache/actions/runs/47494431989"
+   },
+   {
+    "day": "2026-12-06",
+    "conclusion": "failure",
+    "url": "https://github.com/LMCache/LMCache/actions/runs/47623254338"
    }
   ],
   "publish_weekly": [
-   {
-    "week": "2026-W36",
-    "event": "release",
-    "runs": 4,
-    "ok": 2,
-    "failed": 2,
-    "cancelled": 0
-   },
-   {
-    "week": "2026-W36",
-    "event": "push",
-    "runs": 31,
-    "ok": 1,
-    "failed": 21,
-    "cancelled": 9
-   },
    {
     "week": "2026-W37",
     "event": "release",
@@ -3572,237 +4121,37 @@
    {
     "week": "2026-W47",
     "event": "release",
-    "runs": 1,
+    "runs": 2,
     "ok": 0,
-    "failed": 1,
+    "failed": 2,
     "cancelled": 0
    },
    {
     "week": "2026-W47",
     "event": "push",
-    "runs": 83,
+    "runs": 103,
     "ok": 0,
-    "failed": 14,
-    "cancelled": 68
+    "failed": 24,
+    "cancelled": 79
+   },
+   {
+    "week": "2026-W48",
+    "event": "release",
+    "runs": 2,
+    "ok": 0,
+    "failed": 2,
+    "cancelled": 0
+   },
+   {
+    "week": "2026-W48",
+    "event": "push",
+    "runs": 76,
+    "ok": 0,
+    "failed": 21,
+    "cancelled": 55
    }
   ],
   "gates": [
-   {
-    "day": "2026-10-28",
-    "pipeline": "k3-comprehensive-test",
-    "builds": 1,
-    "passed": 0,
-    "failed": 1,
-    "pass_pct": 0.0
-   },
-   {
-    "day": "2026-10-28",
-    "pipeline": "k3-multiprocess-test",
-    "builds": 17,
-    "passed": 3,
-    "failed": 0,
-    "pass_pct": 100.0
-   },
-   {
-    "day": "2026-10-28",
-    "pipeline": "k3-unit-tests",
-    "builds": 20,
-    "passed": 9,
-    "failed": 0,
-    "pass_pct": 100.0
-   },
-   {
-    "day": "2026-10-29",
-    "pipeline": "k3-comprehensive-test",
-    "builds": 1,
-    "passed": 0,
-    "failed": 1,
-    "pass_pct": 0.0
-   },
-   {
-    "day": "2026-10-29",
-    "pipeline": "k3-multiprocess-test",
-    "builds": 2,
-    "passed": 2,
-    "failed": 0,
-    "pass_pct": 100.0
-   },
-   {
-    "day": "2026-10-29",
-    "pipeline": "k3-unit-tests",
-    "builds": 18,
-    "passed": 10,
-    "failed": 0,
-    "pass_pct": 100.0
-   },
-   {
-    "day": "2026-10-30",
-    "pipeline": "k3-comprehensive-test",
-    "builds": 1,
-    "passed": 0,
-    "failed": 1,
-    "pass_pct": 0.0
-   },
-   {
-    "day": "2026-10-30",
-    "pipeline": "k3-multiprocess-test",
-    "builds": 2,
-    "passed": 2,
-    "failed": 0,
-    "pass_pct": 100.0
-   },
-   {
-    "day": "2026-10-30",
-    "pipeline": "k3-unit-tests",
-    "builds": 10,
-    "passed": 8,
-    "failed": 0,
-    "pass_pct": 100.0
-   },
-   {
-    "day": "2026-10-31",
-    "pipeline": "k3-comprehensive-test",
-    "builds": 1,
-    "passed": 0,
-    "failed": 1,
-    "pass_pct": 0.0
-   },
-   {
-    "day": "2026-10-31",
-    "pipeline": "k3-multiprocess-test",
-    "builds": 2,
-    "passed": 2,
-    "failed": 0,
-    "pass_pct": 100.0
-   },
-   {
-    "day": "2026-10-31",
-    "pipeline": "k3-unit-tests",
-    "builds": 7,
-    "passed": 7,
-    "failed": 0,
-    "pass_pct": 100.0
-   },
-   {
-    "day": "2026-11-01",
-    "pipeline": "k3-comprehensive-test",
-    "builds": 1,
-    "passed": 0,
-    "failed": 1,
-    "pass_pct": 0.0
-   },
-   {
-    "day": "2026-11-01",
-    "pipeline": "k3-multiprocess-test",
-    "builds": 2,
-    "passed": 2,
-    "failed": 0,
-    "pass_pct": 100.0
-   },
-   {
-    "day": "2026-11-01",
-    "pipeline": "k3-unit-tests",
-    "builds": 4,
-    "passed": 4,
-    "failed": 0,
-    "pass_pct": 100.0
-   },
-   {
-    "day": "2026-11-02",
-    "pipeline": "k3-comprehensive-test",
-    "builds": 1,
-    "passed": 0,
-    "failed": 1,
-    "pass_pct": 0.0
-   },
-   {
-    "day": "2026-11-02",
-    "pipeline": "k3-multiprocess-test",
-    "builds": 2,
-    "passed": 2,
-    "failed": 0,
-    "pass_pct": 100.0
-   },
-   {
-    "day": "2026-11-02",
-    "pipeline": "k3-unit-tests",
-    "builds": 10,
-    "passed": 8,
-    "failed": 1,
-    "pass_pct": 88.9
-   },
-   {
-    "day": "2026-11-03",
-    "pipeline": "k3-comprehensive-test",
-    "builds": 1,
-    "passed": 0,
-    "failed": 1,
-    "pass_pct": 0.0
-   },
-   {
-    "day": "2026-11-03",
-    "pipeline": "k3-multiprocess-test",
-    "builds": 2,
-    "passed": 2,
-    "failed": 0,
-    "pass_pct": 100.0
-   },
-   {
-    "day": "2026-11-03",
-    "pipeline": "k3-unit-tests",
-    "builds": 10,
-    "passed": 9,
-    "failed": 0,
-    "pass_pct": 100.0
-   },
-   {
-    "day": "2026-11-04",
-    "pipeline": "k3-comprehensive-test",
-    "builds": 1,
-    "passed": 0,
-    "failed": 1,
-    "pass_pct": 0.0
-   },
-   {
-    "day": "2026-11-04",
-    "pipeline": "k3-multiprocess-test",
-    "builds": 2,
-    "passed": 2,
-    "failed": 0,
-    "pass_pct": 100.0
-   },
-   {
-    "day": "2026-11-04",
-    "pipeline": "k3-unit-tests",
-    "builds": 21,
-    "passed": 12,
-    "failed": 0,
-    "pass_pct": 100.0
-   },
-   {
-    "day": "2026-11-05",
-    "pipeline": "k3-comprehensive-test",
-    "builds": 1,
-    "passed": 0,
-    "failed": 1,
-    "pass_pct": 0.0
-   },
-   {
-    "day": "2026-11-05",
-    "pipeline": "k3-multiprocess-test",
-    "builds": 2,
-    "passed": 2,
-    "failed": 0,
-    "pass_pct": 100.0
-   },
-   {
-    "day": "2026-11-05",
-    "pipeline": "k3-unit-tests",
-    "builds": 19,
-    "passed": 8,
-    "failed": 4,
-    "pass_pct": 66.7
-   },
    {
     "day": "2026-11-06",
     "pipeline": "k3-comprehensive-test",
@@ -4070,35 +4419,195 @@
    {
     "day": "2026-11-27",
     "pipeline": "k3-correctness-test",
-    "builds": 8,
-    "passed": 5,
+    "builds": 20,
+    "passed": 16,
     "failed": 0,
     "pass_pct": 100.0
+   },
+   {
+    "day": "2026-11-27",
+    "pipeline": "k3-multiprocess-test",
+    "builds": 2,
+    "passed": 2,
+    "failed": 0,
+    "pass_pct": 100.0
+   },
+   {
+    "day": "2026-11-28",
+    "pipeline": "k3-blend-test",
+    "builds": 3,
+    "passed": 1,
+    "failed": 1,
+    "pass_pct": 50.0
+   },
+   {
+    "day": "2026-11-28",
+    "pipeline": "k3-correctness-test",
+    "builds": 3,
+    "passed": 3,
+    "failed": 0,
+    "pass_pct": 100.0
+   },
+   {
+    "day": "2026-11-28",
+    "pipeline": "k3-multiprocess-test",
+    "builds": 2,
+    "passed": 2,
+    "failed": 0,
+    "pass_pct": 100.0
+   },
+   {
+    "day": "2026-11-29",
+    "pipeline": "k3-correctness-test",
+    "builds": 4,
+    "passed": 4,
+    "failed": 0,
+    "pass_pct": 100.0
+   },
+   {
+    "day": "2026-11-29",
+    "pipeline": "k3-multiprocess-test",
+    "builds": 2,
+    "passed": 2,
+    "failed": 0,
+    "pass_pct": 100.0
+   },
+   {
+    "day": "2026-11-30",
+    "pipeline": "k3-correctness-test",
+    "builds": 19,
+    "passed": 19,
+    "failed": 0,
+    "pass_pct": 100.0
+   },
+   {
+    "day": "2026-11-30",
+    "pipeline": "k3-multiprocess-test",
+    "builds": 2,
+    "passed": 1,
+    "failed": 0,
+    "pass_pct": 100.0
+   },
+   {
+    "day": "2026-12-01",
+    "pipeline": "k3-correctness-test",
+    "builds": 11,
+    "passed": 11,
+    "failed": 0,
+    "pass_pct": 100.0
+   },
+   {
+    "day": "2026-12-01",
+    "pipeline": "k3-multiprocess-test",
+    "builds": 2,
+    "passed": 2,
+    "failed": 0,
+    "pass_pct": 100.0
+   },
+   {
+    "day": "2026-12-02",
+    "pipeline": "k3-correctness-test",
+    "builds": 10,
+    "passed": 10,
+    "failed": 0,
+    "pass_pct": 100.0
+   },
+   {
+    "day": "2026-12-02",
+    "pipeline": "k3-multiprocess-test",
+    "builds": 2,
+    "passed": 1,
+    "failed": 0,
+    "pass_pct": 100.0
+   },
+   {
+    "day": "2026-12-03",
+    "pipeline": "k3-correctness-test",
+    "builds": 8,
+    "passed": 7,
+    "failed": 0,
+    "pass_pct": 100.0
+   },
+   {
+    "day": "2026-12-03",
+    "pipeline": "k3-multiprocess-test",
+    "builds": 2,
+    "passed": 2,
+    "failed": 0,
+    "pass_pct": 100.0
+   },
+   {
+    "day": "2026-12-04",
+    "pipeline": "k3-correctness-test",
+    "builds": 16,
+    "passed": 16,
+    "failed": 0,
+    "pass_pct": 100.0
+   },
+   {
+    "day": "2026-12-04",
+    "pipeline": "k3-multiprocess-test",
+    "builds": 2,
+    "passed": 1,
+    "failed": 0,
+    "pass_pct": 100.0
+   },
+   {
+    "day": "2026-12-05",
+    "pipeline": "k3-correctness-test",
+    "builds": 9,
+    "passed": 9,
+    "failed": 0,
+    "pass_pct": 100.0
+   },
+   {
+    "day": "2026-12-05",
+    "pipeline": "k3-multiprocess-test",
+    "builds": 2,
+    "passed": 2,
+    "failed": 0,
+    "pass_pct": 100.0
+   },
+   {
+    "day": "2026-12-06",
+    "pipeline": "k3-correctness-test",
+    "builds": 1,
+    "passed": 1,
+    "failed": 0,
+    "pass_pct": 100.0
+   },
+   {
+    "day": "2026-12-06",
+    "pipeline": "k3-multiprocess-test",
+    "builds": 2,
+    "passed": 0,
+    "failed": 1,
+    "pass_pct": 0.0
    }
   ],
   "failing_jobs": [
    {
     "name": "Build MUSA / Build MUSA wheel",
-    "failures": 19,
-    "last_at": "2026-11-26T16:22:16Z",
+    "failures": 40,
+    "last_at": "2026-12-06T01:34:45Z",
     "last_error": "ModuleNotFoundError: No module named 'torch_musa'"
    },
    {
-    "name": "Build XPU / Build XPU wheel (SYCL)",
-    "failures": 12,
-    "last_at": "2026-10-14T22:21:44Z",
-    "last_error": "AssertionError: lmcache.xpu_ops is missing ['TransferDirection', 'EngineKVFormat']"
-   },
-   {
     "name": "Publish packages to test.pypi.org",
-    "failures": 4,
-    "last_at": "2026-11-26T16:22:16Z",
+    "failures": 14,
+    "last_at": "2026-12-06T01:34:45Z",
     "last_error": null
    },
    {
+    "name": "Build XPU / Build XPU wheel (SYCL)",
+    "failures": 13,
+    "last_at": "2026-11-30T12:14:00Z",
+    "last_error": "AssertionError: lmcache.xpu_ops is missing ['TransferDirection', 'EngineKVFormat']"
+   },
+   {
     "name": "Build ROCm / Build ROCm wheel (gfx942, gfx950)",
-    "failures": 3,
-    "last_at": "2026-09-12T21:07:58Z",
+    "failures": 4,
+    "last_at": "2026-11-30T12:14:00Z",
     "last_error": "docker: Error response from daemon: Head \"https://registry-1.docker.io/v2/rocm/dev-ubuntu-22.04/manifests/7.2.3-complete\": Get \"https://auth.docker.io/token?account=lmcache&scope=repository%3Arocm%2Fdev-ubuntu-22.04%3Apull&service=registry.docker.io\": read tcp 10.1.0.111:60662->104.18.43.178:443: re"
    },
    {
@@ -4422,42 +4931,780 @@
    {
     "day": "2026-11-27",
     "key": "observe_history.prs.merged_unreleased",
-    "value": 82.0
+    "value": 92.0
    },
    {
     "day": "2026-11-27",
     "key": "observe_history.prs.open",
-    "value": 740.0
+    "value": 733.0
    },
    {
     "day": "2026-11-27",
     "key": "observe_history.queue.k3-multiprocess-test.w90",
-    "value": 37.0
+    "value": 37.8
    },
    {
     "day": "2026-11-27",
     "key": "observe_history.queue.k3-unit-tests.w90",
-    "value": 13.5
+    "value": 6.4
    },
    {
     "day": "2026-11-27",
     "key": "ops_hist.tot.GPU_cancelled",
-    "value": 348.6
+    "value": 90.4
    },
    {
     "day": "2026-11-27",
     "key": "ops_hist.tot.GPU_failed",
-    "value": 599.9
+    "value": 924.8
    },
    {
     "day": "2026-11-27",
     "key": "ops_hist.tot.GPU_total",
-    "value": 6610.6
+    "value": 4773.4
+   },
+   {
+    "day": "2026-11-28",
+    "key": "observe_history.prs.merged_unreleased",
+    "value": 96.0
+   },
+   {
+    "day": "2026-11-28",
+    "key": "observe_history.prs.open",
+    "value": 732.0
+   },
+   {
+    "day": "2026-11-28",
+    "key": "observe_history.queue.k3-multiprocess-test.w90",
+    "value": 33.0
+   },
+   {
+    "day": "2026-11-28",
+    "key": "observe_history.queue.k3-unit-tests.w90",
+    "value": 0.1
+   },
+   {
+    "day": "2026-11-28",
+    "key": "ops_hist.tot.GPU_cancelled",
+    "value": 125.5
+   },
+   {
+    "day": "2026-11-28",
+    "key": "ops_hist.tot.GPU_failed",
+    "value": 360.5
+   },
+   {
+    "day": "2026-11-28",
+    "key": "ops_hist.tot.GPU_total",
+    "value": 3432.5
+   },
+   {
+    "day": "2026-11-29",
+    "key": "observe_history.prs.merged_unreleased",
+    "value": 100.0
+   },
+   {
+    "day": "2026-11-29",
+    "key": "observe_history.prs.open",
+    "value": 736.0
+   },
+   {
+    "day": "2026-11-29",
+    "key": "observe_history.queue.k3-multiprocess-test.w90",
+    "value": 63.8
+   },
+   {
+    "day": "2026-11-29",
+    "key": "observe_history.queue.k3-unit-tests.w90",
+    "value": 49.9
+   },
+   {
+    "day": "2026-11-29",
+    "key": "ops_hist.tot.GPU_cancelled",
+    "value": 32.3
+   },
+   {
+    "day": "2026-11-29",
+    "key": "ops_hist.tot.GPU_failed",
+    "value": 757.7
+   },
+   {
+    "day": "2026-11-29",
+    "key": "ops_hist.tot.GPU_total",
+    "value": 3651.2
+   },
+   {
+    "day": "2026-11-30",
+    "key": "observe_history.prs.merged_unreleased",
+    "value": 100.0
+   },
+   {
+    "day": "2026-11-30",
+    "key": "observe_history.prs.open",
+    "value": 726.0
+   },
+   {
+    "day": "2026-11-30",
+    "key": "observe_history.queue.k3-multiprocess-test.w90",
+    "value": 0.1
+   },
+   {
+    "day": "2026-11-30",
+    "key": "observe_history.queue.k3-unit-tests.w90",
+    "value": 176.3
+   },
+   {
+    "day": "2026-11-30",
+    "key": "ops_hist.tot.GPU_cancelled",
+    "value": 32.1
+   },
+   {
+    "day": "2026-11-30",
+    "key": "ops_hist.tot.GPU_failed",
+    "value": 1354.5
+   },
+   {
+    "day": "2026-11-30",
+    "key": "ops_hist.tot.GPU_total",
+    "value": 4096.4
+   },
+   {
+    "day": "2026-12-01",
+    "key": "observe_history.prs.merged_unreleased",
+    "value": 100.0
+   },
+   {
+    "day": "2026-12-01",
+    "key": "observe_history.prs.open",
+    "value": 732.0
+   },
+   {
+    "day": "2026-12-01",
+    "key": "observe_history.queue.k3-multiprocess-test.w90",
+    "value": 0.1
+   },
+   {
+    "day": "2026-12-01",
+    "key": "observe_history.queue.k3-unit-tests.w90",
+    "value": 368.3
+   },
+   {
+    "day": "2026-12-01",
+    "key": "ops_hist.tot.GPU_cancelled",
+    "value": 67.1
+   },
+   {
+    "day": "2026-12-01",
+    "key": "ops_hist.tot.GPU_failed",
+    "value": 1087.2
+   },
+   {
+    "day": "2026-12-01",
+    "key": "ops_hist.tot.GPU_total",
+    "value": 5894.9
+   },
+   {
+    "day": "2026-12-02",
+    "key": "observe_history.prs.merged_unreleased",
+    "value": 100.0
+   },
+   {
+    "day": "2026-12-02",
+    "key": "observe_history.prs.open",
+    "value": 730.0
+   },
+   {
+    "day": "2026-12-02",
+    "key": "observe_history.queue.k3-multiprocess-test.w90",
+    "value": 496.2
+   },
+   {
+    "day": "2026-12-02",
+    "key": "observe_history.queue.k3-unit-tests.w90",
+    "value": 336.1
+   },
+   {
+    "day": "2026-12-02",
+    "key": "ops_hist.tot.GPU_cancelled",
+    "value": 74.8
+   },
+   {
+    "day": "2026-12-02",
+    "key": "ops_hist.tot.GPU_failed",
+    "value": 396.7
+   },
+   {
+    "day": "2026-12-02",
+    "key": "ops_hist.tot.GPU_total",
+    "value": 5841.2
+   },
+   {
+    "day": "2026-12-03",
+    "key": "observe_history.prs.merged_unreleased",
+    "value": 10.0
+   },
+   {
+    "day": "2026-12-03",
+    "key": "observe_history.prs.open",
+    "value": 725.0
+   },
+   {
+    "day": "2026-12-03",
+    "key": "observe_history.queue.k3-multiprocess-test.w90",
+    "value": 0.1
+   },
+   {
+    "day": "2026-12-03",
+    "key": "observe_history.queue.k3-unit-tests.w90",
+    "value": 48.4
+   },
+   {
+    "day": "2026-12-03",
+    "key": "ops_hist.tot.GPU_cancelled",
+    "value": 41.6
+   },
+   {
+    "day": "2026-12-03",
+    "key": "ops_hist.tot.GPU_failed",
+    "value": 21.0
+   },
+   {
+    "day": "2026-12-03",
+    "key": "ops_hist.tot.GPU_total",
+    "value": 2042.9
+   },
+   {
+    "day": "2026-12-04",
+    "key": "observe_history.prs.merged_unreleased",
+    "value": 25.0
+   },
+   {
+    "day": "2026-12-04",
+    "key": "observe_history.prs.open",
+    "value": 728.0
+   },
+   {
+    "day": "2026-12-04",
+    "key": "observe_history.queue.k3-multiprocess-test.w90",
+    "value": 0.1
+   },
+   {
+    "day": "2026-12-04",
+    "key": "observe_history.queue.k3-unit-tests.w90",
+    "value": 112.3
+   },
+   {
+    "day": "2026-12-04",
+    "key": "ops_hist.tot.GPU_cancelled",
+    "value": 168.9
+   },
+   {
+    "day": "2026-12-04",
+    "key": "ops_hist.tot.GPU_failed",
+    "value": 38.0
+   },
+   {
+    "day": "2026-12-04",
+    "key": "ops_hist.tot.GPU_total",
+    "value": 4372.9
+   },
+   {
+    "day": "2026-12-05",
+    "key": "observe_history.prs.merged_unreleased",
+    "value": 34.0
+   },
+   {
+    "day": "2026-12-05",
+    "key": "observe_history.prs.open",
+    "value": 728.0
+   },
+   {
+    "day": "2026-12-05",
+    "key": "observe_history.queue.k3-multiprocess-test.w90",
+    "value": 240.3
+   },
+   {
+    "day": "2026-12-05",
+    "key": "observe_history.queue.k3-unit-tests.w90",
+    "value": 144.3
+   },
+   {
+    "day": "2026-12-05",
+    "key": "ops_hist.tot.GPU_cancelled",
+    "value": 398.5
+   },
+   {
+    "day": "2026-12-05",
+    "key": "ops_hist.tot.GPU_failed",
+    "value": 59.5
+   },
+   {
+    "day": "2026-12-05",
+    "key": "ops_hist.tot.GPU_total",
+    "value": 6396.1
+   },
+   {
+    "day": "2026-12-06",
+    "key": "observe_history.prs.merged_unreleased",
+    "value": 37.0
+   },
+   {
+    "day": "2026-12-06",
+    "key": "observe_history.prs.open",
+    "value": 737.0
+   },
+   {
+    "day": "2026-12-06",
+    "key": "observe_history.queue.k3-multiprocess-test.w90",
+    "value": 159.7
+   },
+   {
+    "day": "2026-12-06",
+    "key": "observe_history.queue.k3-unit-tests.w90",
+    "value": 96.3
    }
   ]
  },
  "weekly": {
+  "owners": {
+   "amd-mp-test": {
+    "who": "sammshen, ApostaC, deng451e, hickeyma +1",
+    "how": "pipeline_codeowners"
+   },
+   "k3-blend-test": {
+    "who": "sammshen, ApostaC, deng451e, hickeyma +1",
+    "how": "pipeline_codeowners"
+   },
+   "k3-multiprocess-test": {
+    "who": "sammshen, ApostaC, deng451e, hickeyma +1",
+    "how": "pipeline_codeowners"
+   },
+   "k3-unit-tests": {
+    "who": "sammshen, ApostaC, deng451e, hickeyma +1",
+    "how": "pipeline_codeowners"
+   },
+   "rbln-mp-test": {
+    "who": "sammshen, ApostaC, deng451e, hickeyma +1",
+    "how": "pipeline_codeowners"
+   },
+   "unit-tests-xpu": null,
+   "xpu-mp-test": null
+  },
   "runs": [
+   {
+    "run_id": 47626422146,
+    "number": 10,
+    "attempt": 1,
+    "event": "schedule",
+    "verdict": "failed",
+    "url": "https://github.com/LMCache/LMCache/actions/runs/47626422146",
+    "created_at": "2026-12-06T08:09:39Z",
+    "first_job_at": "2026-12-06T08:09:42Z",
+    "last_job_at": "2026-12-06T12:04:06Z",
+    "head_sha": "0947a910df3ce4716f60d54efe4d4dff667e8788",
+    "head_branch": "dev",
+    "prepare": "success",
+    "lanes": {
+     "amd": {
+      "state": "passed",
+      "conclusion": "success",
+      "job_url": "https://github.com/LMCache/LMCache/actions/runs/47626422146/job/146009318729",
+      "job_id": 146009318729,
+      "started": "2026-12-06T08:11:33Z",
+      "completed": "2026-12-06T09:09:15Z",
+      "artifact": "weekly-full-build-amd-10",
+      "report": true,
+      "timed_out": false,
+      "commit": "0947a910df3ce4716f60d54efe4d4dff667e8788",
+      "branch": "ci-weekly-full",
+      "earlier_reports": 0,
+      "earlier_failed": 0,
+      "log_notes": [],
+      "pipelines": [
+       {
+        "slug": "amd-mp-test",
+        "name": "AMD ROCm unit + E2E + stress",
+        "number": 2221,
+        "url": "https://buildkite.com/lmcache/amd-mp-test/builds/2221",
+        "state": "passed",
+        "retried": [],
+        "problems": []
+       }
+      ]
+     },
+     "cuda": {
+      "state": "failed",
+      "conclusion": "failure",
+      "job_url": "https://github.com/LMCache/LMCache/actions/runs/47626422146/job/146009318707",
+      "job_id": 146009318707,
+      "started": "2026-12-06T08:11:32Z",
+      "completed": "2026-12-06T12:04:06Z",
+      "artifact": "weekly-full-build-10",
+      "report": true,
+      "timed_out": false,
+      "commit": "0947a910df3ce4716f60d54efe4d4dff667e8788",
+      "branch": "ci-weekly-full",
+      "earlier_reports": 0,
+      "earlier_failed": 0,
+      "log_notes": [],
+      "pipelines": [
+       {
+        "slug": "k3-unit-tests",
+        "name": "Unit tests (1 GPU)",
+        "number": 17418,
+        "url": "https://buildkite.com/lmcache/k3-unit-tests/builds/17418",
+        "state": "passed",
+        "retried": [],
+        "problems": []
+       },
+       {
+        "slug": "k3-multiprocess-test",
+        "name": "Multiprocess, full matrix + DSV4 full-size",
+        "number": 7383,
+        "url": "https://buildkite.com/lmcache/k3-multiprocess-test/builds/7383",
+        "state": "failed",
+        "retried": [],
+        "problems": [
+         {
+          "kind": "build",
+          "label": null,
+          "state": null,
+          "exit_status": null,
+          "url": null,
+          "job_id": null,
+          "detail": "build failed"
+         },
+         {
+          "kind": "failed",
+          "label": ":compression: sglang / dsv4_flash_tp / grpc",
+          "state": "failed",
+          "exit_status": 1,
+          "url": "https://buildkite.com/lmcache/k3-multiprocess-test/builds/7383#01a24a68-d261-45a8-8750-328825b130fa",
+          "job_id": "01a24a68-d261-45a8-8750-328825b130fa",
+          "detail": null
+         },
+         {
+          "kind": "failed",
+          "label": ":compression: vllm / kimi_linear_tp / grpc",
+          "state": "failed",
+          "exit_status": 1,
+          "url": "https://buildkite.com/lmcache/k3-multiprocess-test/builds/7383#01a24abf-34c4-40b7-97fc-4d19591f598f",
+          "job_id": "01a24abf-34c4-40b7-97fc-4d19591f598f",
+          "detail": null
+         },
+         {
+          "kind": "missing",
+          "label": "^:compression: sglang / dsv4_flash_tp / ",
+          "state": null,
+          "exit_status": null,
+          "url": null,
+          "job_id": null,
+          "detail": null
+         }
+        ]
+       },
+       {
+        "slug": "k3-blend-test",
+        "name": "CacheBlend plugin compatibility",
+        "number": 5295,
+        "url": "https://buildkite.com/lmcache/k3-blend-test/builds/5295",
+        "state": "passed",
+        "retried": [],
+        "problems": []
+       }
+      ]
+     },
+     "rbln": {
+      "state": "passed",
+      "conclusion": "success",
+      "job_url": "https://github.com/LMCache/LMCache/actions/runs/47626422146/job/146009318704",
+      "job_id": 146009318704,
+      "started": "2026-12-06T08:11:34Z",
+      "completed": "2026-12-06T08:14:55Z",
+      "artifact": "weekly-full-build-rbln-10",
+      "report": true,
+      "timed_out": false,
+      "commit": "0947a910df3ce4716f60d54efe4d4dff667e8788",
+      "branch": "ci-weekly-full",
+      "earlier_reports": 0,
+      "earlier_failed": 0,
+      "log_notes": [],
+      "pipelines": [
+       {
+        "slug": "rbln-mp-test",
+        "name": "RBLN MP hardware smoke",
+        "number": 1809,
+        "url": "https://buildkite.com/lmcache/rbln-mp-test/builds/1809",
+        "state": "passed",
+        "retried": [],
+        "problems": []
+       }
+      ]
+     },
+     "xpu": {
+      "state": "failed",
+      "conclusion": "failure",
+      "job_url": "https://github.com/LMCache/LMCache/actions/runs/47626422146/job/146009318719",
+      "job_id": 146009318719,
+      "started": "2026-12-06T08:11:33Z",
+      "completed": "2026-12-06T10:26:03Z",
+      "artifact": "weekly-full-build-xpu-10",
+      "report": true,
+      "timed_out": false,
+      "commit": "0947a910df3ce4716f60d54efe4d4dff667e8788",
+      "branch": "ci-weekly-full",
+      "earlier_reports": 0,
+      "earlier_failed": 0,
+      "log_notes": [],
+      "pipelines": [
+       {
+        "slug": "unit-tests-xpu",
+        "name": "XPU unit tests (1 XPU)",
+        "number": 3945,
+        "url": "https://buildkite.com/lmcache/unit-tests-xpu/builds/3945",
+        "state": "failed",
+        "retried": [],
+        "problems": [
+         {
+          "kind": "build",
+          "label": null,
+          "state": null,
+          "exit_status": null,
+          "url": null,
+          "job_id": null,
+          "detail": "build failed"
+         },
+         {
+          "kind": "failed",
+          "label": ":intel-xpu-unit-tests",
+          "state": "failed",
+          "exit_status": 1,
+          "url": "https://buildkite.com/lmcache/unit-tests-xpu/builds/3945#01a24a68-ec6c-42b2-a861-30c07938eb49",
+          "job_id": "01a24a68-ec6c-42b2-a861-30c07938eb49",
+          "detail": null
+         },
+         {
+          "kind": "missing",
+          "label": "^:intel-xpu-unit-tests$",
+          "state": null,
+          "exit_status": null,
+          "url": null,
+          "job_id": null,
+          "detail": null
+         }
+        ]
+       },
+       {
+        "slug": "xpu-mp-test",
+        "name": "XPU multiprocess matrix",
+        "number": 2714,
+        "url": "https://buildkite.com/lmcache/xpu-mp-test/builds/2714",
+        "state": "passed",
+        "retried": [],
+        "problems": []
+       }
+      ]
+     }
+    }
+   },
+   {
+    "run_id": 46241298725,
+    "number": 9,
+    "attempt": 1,
+    "event": "schedule",
+    "verdict": "failed",
+    "url": "https://github.com/LMCache/LMCache/actions/runs/46241298725",
+    "created_at": "2026-11-29T08:10:01Z",
+    "first_job_at": "2026-11-29T08:10:03Z",
+    "last_job_at": "2026-11-29T10:54:34Z",
+    "head_sha": "edbc58c81e3f8f4146bc416d3e7ae4649d26e552",
+    "head_branch": "dev",
+    "prepare": "success",
+    "lanes": {
+     "amd": {
+      "state": "passed",
+      "conclusion": "success",
+      "job_url": "https://github.com/LMCache/LMCache/actions/runs/46241298725/job/141278933278",
+      "job_id": 141278933278,
+      "started": "2026-11-29T08:20:03Z",
+      "completed": "2026-11-29T10:32:24Z",
+      "artifact": "weekly-full-build-amd-9",
+      "report": true,
+      "timed_out": false,
+      "commit": "edbc58c81e3f8f4146bc416d3e7ae4649d26e552",
+      "branch": "ci-weekly-full",
+      "earlier_reports": 0,
+      "earlier_failed": 0,
+      "log_notes": [],
+      "pipelines": [
+       {
+        "slug": "amd-mp-test",
+        "name": "AMD ROCm unit + E2E + stress",
+        "number": 1882,
+        "url": "https://buildkite.com/lmcache/amd-mp-test/builds/1882",
+        "state": "passed",
+        "retried": [],
+        "problems": []
+       }
+      ]
+     },
+     "cuda": {
+      "state": "failed",
+      "conclusion": "failure",
+      "job_url": "https://github.com/LMCache/LMCache/actions/runs/46241298725/job/141278933320",
+      "job_id": 141278933320,
+      "started": "2026-11-29T08:13:09Z",
+      "completed": "2026-11-29T10:54:34Z",
+      "artifact": "weekly-full-build-9",
+      "report": true,
+      "timed_out": false,
+      "commit": "edbc58c81e3f8f4146bc416d3e7ae4649d26e552",
+      "branch": "ci-weekly-full",
+      "earlier_reports": 0,
+      "earlier_failed": 0,
+      "log_notes": [],
+      "pipelines": [
+       {
+        "slug": "k3-unit-tests",
+        "name": "Unit tests (1 GPU)",
+        "number": 17075,
+        "url": "https://buildkite.com/lmcache/k3-unit-tests/builds/17075",
+        "state": "passed",
+        "retried": [],
+        "problems": []
+       },
+       {
+        "slug": "k3-multiprocess-test",
+        "name": "Multiprocess, full matrix + DSV4 full-size",
+        "number": 7064,
+        "url": "https://buildkite.com/lmcache/k3-multiprocess-test/builds/7064",
+        "state": "failed",
+        "retried": [],
+        "problems": [
+         {
+          "kind": "build",
+          "label": null,
+          "state": null,
+          "exit_status": null,
+          "url": null,
+          "job_id": null,
+          "detail": "build failed"
+         },
+         {
+          "kind": "failed",
+          "label": ":compression: vllm / kimi_linear_tp / grpc",
+          "state": "failed",
+          "exit_status": 1,
+          "url": "https://buildkite.com/lmcache/k3-multiprocess-test/builds/7064#01a226bb-a381-423c-8337-438b6e0e4bde",
+          "job_id": "01a226bb-a381-423c-8337-438b6e0e4bde",
+          "detail": null
+         }
+        ]
+       },
+       {
+        "slug": "k3-blend-test",
+        "name": "CacheBlend plugin compatibility",
+        "number": 5048,
+        "url": "https://buildkite.com/lmcache/k3-blend-test/builds/5048",
+        "state": "failed",
+        "retried": [],
+        "problems": [
+         {
+          "kind": "build",
+          "label": null,
+          "state": null,
+          "exit_status": null,
+          "url": null,
+          "job_id": null,
+          "detail": "build failed"
+         },
+         {
+          "kind": "failed",
+          "label": ":jigsaw: CacheBlend plugin compat (Llama-8B)",
+          "state": "failed",
+          "exit_status": 1,
+          "url": "https://buildkite.com/lmcache/k3-blend-test/builds/5048#01a226a9-a43b-41c8-93d2-050189adadb6",
+          "job_id": "01a226a9-a43b-41c8-93d2-050189adadb6",
+          "detail": null
+         },
+         {
+          "kind": "missing",
+          "label": "^:jigsaw: CacheBlend plugin compat",
+          "state": null,
+          "exit_status": null,
+          "url": null,
+          "job_id": null,
+          "detail": null
+         }
+        ]
+       }
+      ]
+     },
+     "rbln": {
+      "state": "passed",
+      "conclusion": "success",
+      "job_url": "https://github.com/LMCache/LMCache/actions/runs/46241298725/job/141278933312",
+      "job_id": 141278933312,
+      "started": "2026-11-29T08:23:01Z",
+      "completed": "2026-11-29T08:27:22Z",
+      "artifact": "weekly-full-build-rbln-9",
+      "report": true,
+      "timed_out": false,
+      "commit": "edbc58c81e3f8f4146bc416d3e7ae4649d26e552",
+      "branch": "ci-weekly-full",
+      "earlier_reports": 0,
+      "earlier_failed": 0,
+      "log_notes": [],
+      "pipelines": [
+       {
+        "slug": "rbln-mp-test",
+        "name": "RBLN MP hardware smoke",
+        "number": 1559,
+        "url": "https://buildkite.com/lmcache/rbln-mp-test/builds/1559",
+        "state": "passed",
+        "retried": [],
+        "problems": []
+       }
+      ]
+     },
+     "xpu": {
+      "state": "passed",
+      "conclusion": "success",
+      "job_url": "https://github.com/LMCache/LMCache/actions/runs/46241298725/job/141278933362",
+      "job_id": 141278933362,
+      "started": "2026-11-29T08:25:25Z",
+      "completed": "2026-11-29T09:00:57Z",
+      "artifact": "weekly-full-build-xpu-9",
+      "report": true,
+      "timed_out": false,
+      "commit": "edbc58c81e3f8f4146bc416d3e7ae4649d26e552",
+      "branch": "ci-weekly-full",
+      "earlier_reports": 0,
+      "earlier_failed": 0,
+      "log_notes": [],
+      "pipelines": [
+       {
+        "slug": "unit-tests-xpu",
+        "name": "XPU unit tests (1 XPU)",
+        "number": 3674,
+        "url": "https://buildkite.com/lmcache/unit-tests-xpu/builds/3674",
+        "state": "passed",
+        "retried": [],
+        "problems": []
+       },
+       {
+        "slug": "xpu-mp-test",
+        "name": "XPU multiprocess matrix",
+        "number": 2441,
+        "url": "https://buildkite.com/lmcache/xpu-mp-test/builds/2441",
+        "state": "passed",
+        "retried": [],
+        "problems": []
+       }
+      ]
+     }
+    }
+   },
    {
     "run_id": 45858638270,
     "number": 8,
@@ -5418,7 +6665,7 @@
    "rbln"
   ],
   "weeks": 12,
-  "collected_at": "2026-11-27T04:29:05Z",
+  "collected_at": "2026-12-06T13:22:45Z",
   "workflow_url": "https://github.com/LMCache/LMCache/actions/workflows/weekly_full_build.yml",
   "repo": "LMCache/LMCache",
   "schedule": {
@@ -5428,7 +6675,7 @@
   }
  },
  "impact": {
-  "collected_at": "2026-11-27T04:29:04Z",
+  "collected_at": "2026-12-06T13:22:35Z",
   "cutoffs": {
    "6730": {
     "merged_at": "2026-11-24T08:48:36Z",
@@ -5454,24 +6701,25 @@
   "baseline_days": 30,
   "heavy_reasons": {
    "v1": {
-    "force_ci": 10,
-    "full_label": 18,
-    "shared_ci_deps": 11
+    "force_ci": 14,
+    "full_label": 26,
+    "shared_ci_deps": 15,
+    "sglang": 1
    }
   },
   "decisions": {
    "v1": {
-    "bypassed": 15,
-    "heavy": 18,
-    "path_skip": 10,
-    "skip_expensive": 13
+    "bypassed": 33,
+    "heavy": 27,
+    "path_skip": 13,
+    "skip_expensive": 18
    }
   },
   "coverage": {
-   "gha_runs": 333,
-   "gha_runs_with_pr": 302,
+   "gha_runs": 1787,
+   "gha_runs_with_pr": 1484,
    "unmapped_gpu_wall_min": {
-    "v1": 0
+    "v1": 2095.9
    }
   },
   "burn_in_hours": {
@@ -5482,21 +6730,21 @@
   },
   "weekly": {
    "v1": {
-    "runs": 8,
-    "finished": 6,
+    "runs": 10,
+    "finished": 8,
     "passed": 2,
-    "failed": 4,
+    "failed": 6,
     "other": 2,
-    "pass_pct": 33.333333333333336,
-    "latest": "#8 timed_out 2026-11-26",
-    "last_number": 8,
-    "last_verdict": "timed_out",
-    "last_at": "2026-11-26T16:25:31Z",
-    "last_url": "https://github.com/LMCache/LMCache/actions/runs/45858638270",
+    "pass_pct": 25.0,
+    "latest": "#10 failed 2026-12-06",
+    "last_number": 10,
+    "last_verdict": "failed",
+    "last_at": "2026-12-06T08:09:39Z",
+    "last_url": "https://github.com/LMCache/LMCache/actions/runs/47626422146",
     "last_lanes": [
      {
       "device": "amd",
-      "state": "timed_out"
+      "state": "passed"
      },
      {
       "device": "cuda",
@@ -5508,7 +6756,7 @@
      },
      {
       "device": "xpu",
-      "state": "passed"
+      "state": "failed"
      }
     ],
     "running": 0
@@ -5546,6 +6794,14 @@
     ]
    },
    "v1": {
+    "0": [
+     14.65,
+     0.167
+    ],
+    "1": [
+     0.0,
+     0.0
+    ],
     "2": [
      32.94,
      0.528
@@ -5555,8 +6811,16 @@
      1.0
     ],
     "4": [
-     24.12,
-     0.187
+     101.48,
+     1.0
+    ],
+    "5": [
+     30.89,
+     1.0
+    ],
+    "6": [
+     14.99,
+     0.385
     ]
    }
   },
@@ -5586,7 +6850,13 @@
    "gha_ready_min",
    "gpu_h_day_pr",
    "gpu_per_heavy",
+   "gpu_queue_heavy_p50",
+   "gpu_queue_heavy_p90",
    "gpu_queue_p90",
+   "gpu_queue_smoke_p50",
+   "gpu_queue_smoke_p90",
+   "gpu_queue_unit_p50",
+   "gpu_queue_unit_p90",
    "l12_done_p90",
    "l1_exec_p50",
    "l1_exec_p90",
@@ -5602,6 +6872,83 @@
     "merged": "2026-11-24T11:19:05Z",
     "since": "2026-11-25T11:19:05Z"
    }
+  },
+  "excluded": {
+   "v1": {
+    "days": 7.01,
+    "gpu_h_day": 74.2,
+    "gpu_queue": [
+     95.8,
+     367.6,
+     2646
+    ],
+    "by_suite": {
+     "unit": [
+      48.4,
+      303.7,
+      211
+     ],
+     "smoke": [
+      36.2,
+      281.6,
+      958
+     ],
+     "heavy": [
+      128.4,
+      400.0,
+      1477
+     ]
+    },
+    "windows": [
+     {
+      "start": "2026-11-29T03:11:59Z",
+      "end": "2026-11-29T09:03:20Z",
+      "why": [
+       "long jobs of unknown GPU size (fork PRs)"
+      ]
+     },
+     {
+      "start": "2026-11-29T10:57:46Z",
+      "end": "2026-11-29T16:13:17Z",
+      "why": [
+       "long jobs of unknown GPU size (fork PRs)"
+      ]
+     },
+     {
+      "start": "2026-11-29T17:14:09Z",
+      "end": "2026-11-29T22:50:25Z",
+      "why": [
+       "long jobs of unknown GPU size (fork PRs)"
+      ]
+     },
+     {
+      "start": "2026-11-30T04:00:00Z",
+      "end": "2026-12-06T11:25:04Z",
+      "why": [
+       "node yotta-ral-pro-6000-237 silent"
+      ]
+     }
+    ]
+   }
+  },
+  "excluded_source": {
+   "made": "2026-12-06T13:35:02Z",
+   "data_end": "2026-12-06T11:25:04Z",
+   "rules": {
+    "silent": "a node starting <5% of the GPU jobs of the last 12 h while >=20 started",
+    "long_unknown": "a job of unknown GPU size running >= 60 min",
+    "scope": "all builds of k3-unit-tests, k3-multiprocess-smoke, k3-multiprocess-test, k3-blend-test (PR and dev); weekly = branch ci-weekly-full"
+   },
+   "age_h": 2.0,
+   "stale": false,
+   "run_at": "2026-12-06T13:22:35Z"
+  },
+  "gpu_queue_all": {
+   "v1": [
+    31.6,
+    287.9,
+    4333
+   ]
   },
   "scope": "k3-unit-tests + k3-multiprocess-test + k3-multiprocess-smoke (Buildkite); Code Quality + Test + CPU device (GitHub Actions, PR events)",
   "versions": [
@@ -5626,8 +6973,8 @@
      6854
     ],
     "since": "2026-11-25T11:19:05Z",
-    "until": "2026-11-27T04:29:04Z",
-    "days": 1.72,
+    "until": "2026-12-06T13:22:35Z",
+    "days": 4.08,
     "title": [
      "Tiered pre-review CI · split k3-multiprocess · weekly full build",
      "CI theo tầng trước review · tách k3-multiprocess · weekly full build"
@@ -5645,8 +6992,8 @@
     "after_only": false,
     "headline": 0,
     "label": [
-     "GPU-hours per day (unit + multiprocess, without the weekly full build)",
-     "GPU-giờ mỗi ngày (unit + multiprocess, không tính weekly full build)"
+     "GPU hours per day (unit + multiprocess, without the weekly full build)",
+     "Giờ GPU mỗi ngày (unit + multiprocess, không tính weekly full build)"
     ],
     "values": {
      "v0": {
@@ -5660,13 +7007,13 @@
       "note": null
      },
      "v1": {
-      "value": 120.6,
-      "n": 1194,
+      "value": 84.5,
+      "n": 1990,
       "status": "collecting",
       "d_base": null,
       "d_base_pct": null,
-      "d_prev": -11.9,
-      "d_prev_pct": -9.0,
+      "d_prev": -48.0,
+      "d_prev_pct": -36.2,
       "note": null
      }
     }
@@ -5681,8 +7028,8 @@
     "after_only": false,
     "headline": 0,
     "label": [
-     "PR GPU-hours per day",
-     "GPU-giờ của PR mỗi ngày"
+     "PR GPU hours per day",
+     "Giờ GPU của PR mỗi ngày"
     ],
     "values": {
      "v0": {
@@ -5696,13 +7043,13 @@
       "note": null
      },
      "v1": {
-      "value": 120.6,
-      "n": 1194,
+      "value": 84.5,
+      "n": 1990,
       "status": "collecting",
       "d_base": null,
       "d_base_pct": null,
-      "d_prev": -5.6,
-      "d_prev_pct": -4.4,
+      "d_prev": -41.7,
+      "d_prev_pct": -33.0,
       "note": null
      }
     }
@@ -5717,8 +7064,8 @@
     "after_only": false,
     "headline": 1,
     "label": [
-     "GPU-hours per PR push",
-     "GPU-giờ mỗi lần push PR"
+     "GPU hours per PR push",
+     "Giờ GPU mỗi lần push PR"
     ],
     "values": {
      "v0": {
@@ -5732,13 +7079,13 @@
       "note": null
      },
      "v1": {
-      "value": 1.27,
-      "n": 163,
+      "value": 1.25,
+      "n": 275,
       "status": "collecting",
       "d_base": null,
       "d_base_pct": null,
-      "d_prev": -0.23,
-      "d_prev_pct": -15.3,
+      "d_prev": -0.25,
+      "d_prev_pct": -16.7,
       "note": [
        "per PR commit with a GPU build: a per-PR number would grow with the window length",
        "theo commit PR có build GPU: số theo PR sẽ tăng theo độ dài cửa sổ"
@@ -5756,8 +7103,8 @@
     "after_only": false,
     "headline": 0,
     "label": [
-     "Draft-PR GPU-hours per day · k3-unit-tests",
-     "GPU-giờ trên PR draft mỗi ngày · k3-unit-tests"
+     "Draft-PR GPU hours per day · k3-unit-tests",
+     "Giờ GPU trên PR draft mỗi ngày · k3-unit-tests"
     ],
     "values": {
      "v0": {
@@ -5772,7 +7119,7 @@
      },
      "v1": {
       "value": 0.2,
-      "n": 156,
+      "n": 267,
       "status": "collecting",
       "d_base": null,
       "d_base_pct": null,
@@ -5795,8 +7142,8 @@
     "after_only": false,
     "headline": 0,
     "label": [
-     "Draft-PR GPU-hours per day · k3-multiprocess-*",
-     "GPU-giờ trên PR draft mỗi ngày · k3-multiprocess-*"
+     "Draft-PR GPU hours per day · k3-multiprocess-*",
+     "Giờ GPU trên PR draft mỗi ngày · k3-multiprocess-*"
     ],
     "values": {
      "v0": {
@@ -5811,7 +7158,7 @@
      },
      "v1": {
       "value": 0.0,
-      "n": 54,
+      "n": 89,
       "status": "collecting",
       "d_base": null,
       "d_base_pct": null,
@@ -5847,7 +7194,7 @@
      },
      "v1": {
       "value": 0.2,
-      "n": 1194,
+      "n": 1990,
       "status": "collecting",
       "d_base": null,
       "d_base_pct": null,
@@ -5868,7 +7215,7 @@
     "headline": 0,
     "label": [
      "GPU-min per day that ran after the PR went back to draft",
-     "GPU-phút mỗi ngày chạy sau khi PR về draft"
+     "Phút GPU mỗi ngày chạy sau khi PR về draft"
     ],
     "values": {
      "v0": {
@@ -5882,13 +7229,13 @@
       "note": null
      },
      "v1": {
-      "value": 9.3,
-      "n": 28,
+      "value": 7.9,
+      "n": 46,
       "status": "collecting",
       "d_base": null,
       "d_base_pct": null,
-      "d_prev": -34.7,
-      "d_prev_pct": -78.9,
+      "d_prev": -36.1,
+      "d_prev_pct": -82.0,
       "note": [
        "builds made before a convert-to-draft that kept running while the PR was a draft; pr_draft_cancel_buildkite.yml should stop them. N = convert-to-draft events",
        "build tạo trước khi PR về draft nhưng vẫn chạy trong lúc PR là draft; pr_draft_cancel_buildkite.yml lẽ ra phải dừng chúng. N = số lần về draft"
@@ -5921,13 +7268,13 @@
       "note": null
      },
      "v1": {
-      "value": 8.2,
-      "n": 1038,
+      "value": 7.6,
+      "n": 1687,
       "status": "collecting",
       "d_base": null,
       "d_base_pct": null,
-      "d_prev": -6.1,
-      "d_prev_pct": -42.7,
+      "d_prev": -6.7,
+      "d_prev_pct": -46.9,
       "note": [
        "runnable -> started on Buildkite, GPU jobs of PR builds",
        "runnable -> started trên Buildkite, job GPU của build PR"
@@ -5960,20 +7307,219 @@
       "note": null
      },
      "v1": {
-      "value": 31.2,
-      "n": 1038,
+      "value": 34.3,
+      "n": 1687,
       "status": "collecting",
       "d_base": null,
       "d_base_pct": null,
-      "d_prev": -26.8,
-      "d_prev_pct": -46.2,
+      "d_prev": -23.7,
+      "d_prev_pct": -40.9,
+      "note": null
+     }
+    }
+   },
+   {
+    "key": "gpu_queue_unit_p50",
+    "ord": 9,
+    "family": "gpu",
+    "unit": "min",
+    "better": "down",
+    "min_n": 50,
+    "after_only": false,
+    "headline": 0,
+    "label": [
+     "PR GPU job wait · k3-unit-tests · p50",
+     "Job GPU của PR chờ · k3-unit-tests · p50"
+    ],
+    "values": {
+     "v0": {
+      "value": 0.1,
+      "n": 2515,
+      "status": "baseline",
+      "d_base": null,
+      "d_base_pct": null,
+      "d_prev": null,
+      "d_prev_pct": null,
+      "note": null
+     },
+     "v1": {
+      "value": 0.1,
+      "n": 262,
+      "status": "collecting",
+      "d_base": null,
+      "d_base_pct": null,
+      "d_prev": 0.0,
+      "d_prev_pct": 0.0,
+      "note": null
+     }
+    }
+   },
+   {
+    "key": "gpu_queue_unit_p90",
+    "ord": 10,
+    "family": "gpu",
+    "unit": "min",
+    "better": "down",
+    "min_n": 150,
+    "after_only": false,
+    "headline": 0,
+    "label": [
+     "PR GPU job wait · k3-unit-tests · p90",
+     "Job GPU của PR chờ · k3-unit-tests · p90"
+    ],
+    "values": {
+     "v0": {
+      "value": 23.0,
+      "n": 2515,
+      "status": "baseline",
+      "d_base": null,
+      "d_base_pct": null,
+      "d_prev": null,
+      "d_prev_pct": null,
+      "note": null
+     },
+     "v1": {
+      "value": 5.4,
+      "n": 262,
+      "status": "collecting",
+      "d_base": null,
+      "d_base_pct": null,
+      "d_prev": -17.6,
+      "d_prev_pct": -76.5,
+      "note": null
+     }
+    }
+   },
+   {
+    "key": "gpu_queue_smoke_p50",
+    "ord": 11,
+    "family": "gpu",
+    "unit": "min",
+    "better": "down",
+    "min_n": 50,
+    "after_only": true,
+    "headline": 0,
+    "label": [
+     "PR GPU job wait · k3-multiprocess-smoke · p50",
+     "Job GPU của PR chờ · k3-multiprocess-smoke · p50"
+    ],
+    "values": {
+     "v1": {
+      "value": 2.8,
+      "n": 396,
+      "status": "collecting",
+      "d_base": null,
+      "d_base_pct": null,
+      "d_prev": null,
+      "d_prev_pct": null,
+      "note": [
+       "smoke did not exist before #6731: after only",
+       "trước #6731 chưa có smoke: chỉ có số sau"
+      ]
+     }
+    }
+   },
+   {
+    "key": "gpu_queue_smoke_p90",
+    "ord": 12,
+    "family": "gpu",
+    "unit": "min",
+    "better": "down",
+    "min_n": 150,
+    "after_only": true,
+    "headline": 0,
+    "label": [
+     "PR GPU job wait · k3-multiprocess-smoke · p90",
+     "Job GPU của PR chờ · k3-multiprocess-smoke · p90"
+    ],
+    "values": {
+     "v1": {
+      "value": 29.7,
+      "n": 396,
+      "status": "collecting",
+      "d_base": null,
+      "d_base_pct": null,
+      "d_prev": null,
+      "d_prev_pct": null,
+      "note": null
+     }
+    }
+   },
+   {
+    "key": "gpu_queue_heavy_p50",
+    "ord": 13,
+    "family": "gpu",
+    "unit": "min",
+    "better": "down",
+    "min_n": 50,
+    "after_only": false,
+    "headline": 0,
+    "label": [
+     "PR GPU job wait · k3-multiprocess-test (heavy) · p50",
+     "Job GPU của PR chờ · k3-multiprocess-test (heavy) · p50"
+    ],
+    "values": {
+     "v0": {
+      "value": 17.3,
+      "n": 12094,
+      "status": "baseline",
+      "d_base": null,
+      "d_base_pct": null,
+      "d_prev": null,
+      "d_prev_pct": null,
+      "note": null
+     },
+     "v1": {
+      "value": 13.1,
+      "n": 1029,
+      "status": "collecting",
+      "d_base": null,
+      "d_base_pct": null,
+      "d_prev": -4.2,
+      "d_prev_pct": -24.3,
+      "note": null
+     }
+    }
+   },
+   {
+    "key": "gpu_queue_heavy_p90",
+    "ord": 14,
+    "family": "gpu",
+    "unit": "min",
+    "better": "down",
+    "min_n": 150,
+    "after_only": false,
+    "headline": 0,
+    "label": [
+     "PR GPU job wait · k3-multiprocess-test (heavy) · p90",
+     "Job GPU của PR chờ · k3-multiprocess-test (heavy) · p90"
+    ],
+    "values": {
+     "v0": {
+      "value": 62.2,
+      "n": 12094,
+      "status": "baseline",
+      "d_base": null,
+      "d_base_pct": null,
+      "d_prev": null,
+      "d_prev_pct": null,
+      "note": null
+     },
+     "v1": {
+      "value": 37.9,
+      "n": 1029,
+      "status": "collecting",
+      "d_base": null,
+      "d_base_pct": null,
+      "d_prev": -24.3,
+      "d_prev_pct": -39.1,
       "note": null
      }
     }
    },
    {
     "key": "retry_waste_gpu",
-    "ord": 9,
+    "ord": 15,
     "family": "gpu",
     "unit": "GPU-h",
     "better": "down",
@@ -5981,8 +7527,8 @@
     "after_only": false,
     "headline": 2,
     "label": [
-     "GPU-hours per day on retries that failed again",
-     "GPU-giờ mỗi ngày cho các lần retry vẫn lỗi"
+     "GPU hours per day on retries that failed again",
+     "Giờ GPU mỗi ngày cho các lần retry vẫn lỗi"
     ],
     "values": {
      "v0": {
@@ -5996,23 +7542,23 @@
       "note": null
      },
      "v1": {
-      "value": 5.9,
-      "n": 1184,
+      "value": 5.47,
+      "n": 1990,
       "status": "collecting",
       "d_base": null,
       "d_base_pct": null,
-      "d_prev": 2.75,
-      "d_prev_pct": 87.3,
+      "d_prev": 2.32,
+      "d_prev_pct": 73.7,
       "note": [
        "an automatic retry of a broken test only burns GPU: fix or quarantine the workload",
-       "retry tự động của test hỏng chỉ đốt GPU: sửa hoặc cách ly workload"
+       "chạy lại tự động của test hỏng chỉ đốt GPU: sửa hoặc cách ly workload"
       ]
      }
     }
    },
    {
     "key": "repeat_rate",
-    "ord": 10,
+    "ord": 16,
     "family": "gpu",
     "unit": "%",
     "better": "down",
@@ -6035,20 +7581,20 @@
       "note": null
      },
      "v1": {
-      "value": 6.08,
-      "n": 1184,
+      "value": 7.04,
+      "n": 1990,
       "status": "collecting",
       "d_base": null,
       "d_base_pct": null,
-      "d_prev": 3.36,
-      "d_prev_pct": 123.5,
+      "d_prev": 4.32,
+      "d_prev_pct": 158.8,
       "note": null
      }
     }
    },
    {
     "key": "weekly_gpu",
-    "ord": 11,
+    "ord": 17,
     "family": "gpu",
     "unit": "GPU-h",
     "better": "info",
@@ -6056,8 +7602,8 @@
     "after_only": true,
     "headline": 0,
     "label": [
-     "Weekly full build GPU-hours in the window (Buildkite)",
-     "GPU-giờ của weekly full build trong cửa sổ (Buildkite)"
+     "Weekly full build GPU hours in the window (Buildkite)",
+     "Giờ GPU của weekly full build trong cửa sổ (Buildkite)"
     ],
     "values": {
      "v1": {
@@ -6077,7 +7623,7 @@
    },
    {
     "key": "draft_cancel_runs",
-    "ord": 12,
+    "ord": 18,
     "family": "gpu",
     "unit": "builds",
     "better": "info",
@@ -6090,23 +7636,23 @@
     ],
     "values": {
      "v1": {
-      "value": 4.0,
-      "n": 30,
+      "value": 29.0,
+      "n": 100,
       "status": "collecting",
       "d_base": null,
       "d_base_pct": null,
       "d_prev": null,
       "d_prev_pct": null,
       "note": [
-       "30 runs of pr_draft_cancel_buildkite.yml; GPU-min spent before the cancel: 51",
-       "30 lần chạy pr_draft_cancel_buildkite.yml; GPU-phút đã chạy trước khi huỷ: 51"
+       "100 runs of pr_draft_cancel_buildkite.yml; GPU-min spent before the cancel: 154",
+       "100 lần chạy pr_draft_cancel_buildkite.yml; phút GPU đã chạy trước khi huỷ: 154"
       ]
      }
     }
    },
    {
     "key": "heavy_day",
-    "ord": 13,
+    "ord": 19,
     "family": "mp",
     "unit": "builds",
     "better": "down",
@@ -6129,20 +7675,20 @@
       "note": null
      },
      "v1": {
-      "value": 11.1,
-      "n": 19,
+      "value": 6.6,
+      "n": 27,
       "status": "collecting",
       "d_base": null,
       "d_base_pct": null,
-      "d_prev": -1.2,
-      "d_prev_pct": -9.8,
+      "d_prev": -5.7,
+      "d_prev_pct": -46.3,
       "note": null
      }
     }
    },
    {
     "key": "smoke_day",
-    "ord": 14,
+    "ord": 20,
     "family": "mp",
     "unit": "builds",
     "better": "info",
@@ -6155,8 +7701,8 @@
     ],
     "values": {
      "v1": {
-      "value": 20.4,
-      "n": 35,
+      "value": 15.2,
+      "n": 62,
       "status": "collecting",
       "d_base": null,
       "d_base_pct": null,
@@ -6168,7 +7714,7 @@
    },
    {
     "key": "smoke_cov",
-    "ord": 15,
+    "ord": 21,
     "family": "mp",
     "unit": "%",
     "better": "up",
@@ -6181,8 +7727,8 @@
     ],
     "values": {
      "v1": {
-      "value": 14.6,
-      "n": 151,
+      "value": 16.7,
+      "n": 257,
       "status": "collecting",
       "d_base": null,
       "d_base_pct": null,
@@ -6197,7 +7743,7 @@
    },
    {
     "key": "mp_gpu_pr",
-    "ord": 16,
+    "ord": 22,
     "family": "mp",
     "unit": "GPU-h",
     "better": "down",
@@ -6205,8 +7751,8 @@
     "after_only": false,
     "headline": 0,
     "label": [
-     "Multiprocess PR GPU-hours per day (heavy + smoke)",
-     "GPU-giờ multiprocess của PR mỗi ngày (heavy + smoke)"
+     "Multiprocess PR GPU hours per day (heavy + smoke)",
+     "Giờ GPU multiprocess của PR mỗi ngày (heavy + smoke)"
     ],
     "values": {
      "v0": {
@@ -6220,20 +7766,20 @@
       "note": null
      },
      "v1": {
-      "value": 95.7,
-      "n": 54,
+      "value": 65.3,
+      "n": 89,
       "status": "collecting",
       "d_base": null,
       "d_base_pct": null,
-      "d_prev": -4.5,
-      "d_prev_pct": -4.5,
+      "d_prev": -34.9,
+      "d_prev_pct": -34.8,
       "note": null
      }
     }
    },
    {
     "key": "gpu_per_heavy",
-    "ord": 17,
+    "ord": 23,
     "family": "mp",
     "unit": "GPU-h",
     "better": "info",
@@ -6241,8 +7787,8 @@
     "after_only": false,
     "headline": 0,
     "label": [
-     "GPU-hours per heavy PR build",
-     "GPU-giờ mỗi build PR heavy"
+     "GPU hours per heavy PR build",
+     "Giờ GPU mỗi build PR heavy"
     ],
     "values": {
      "v0": {
@@ -6256,20 +7802,20 @@
       "note": null
      },
      "v1": {
-      "value": 7.38,
-      "n": 19,
+      "value": 8.29,
+      "n": 27,
       "status": "collecting",
       "d_base": null,
       "d_base_pct": null,
-      "d_prev": -0.75,
-      "d_prev_pct": -9.2,
+      "d_prev": 0.16,
+      "d_prev_pct": 2.0,
       "note": null
      }
     }
    },
    {
     "key": "gpu_per_smoke",
-    "ord": 18,
+    "ord": 24,
     "family": "mp",
     "unit": "GPU-h",
     "better": "info",
@@ -6277,13 +7823,13 @@
     "after_only": true,
     "headline": 0,
     "label": [
-     "GPU-hours per smoke PR build",
-     "GPU-giờ mỗi build PR smoke"
+     "GPU hours per smoke PR build",
+     "Giờ GPU mỗi build PR smoke"
     ],
     "values": {
      "v1": {
       "value": 0.69,
-      "n": 35,
+      "n": 62,
       "status": "collecting",
       "d_base": null,
       "d_base_pct": null,
@@ -6295,7 +7841,7 @@
    },
    {
     "key": "bypass_rate",
-    "ord": 19,
+    "ord": 25,
     "family": "mp",
     "unit": "%",
     "better": "up",
@@ -6308,23 +7854,23 @@
     ],
     "values": {
      "v1": {
-      "value": 45.5,
-      "n": 33,
+      "value": 55.0,
+      "n": 60,
       "status": "collecting",
       "d_base": null,
       "d_base_pct": null,
       "d_prev": null,
       "d_prev_pct": null,
       "note": [
-       "bypassed 15 · heavy ran 18 · path-filter skip 10 (Buildkite annotations)",
-       "bỏ qua 15 · heavy đã chạy 18 · path-filter skip 10 (annotation Buildkite)"
+       "bypassed 33 · heavy ran 27 · path-filter skip 13 (Buildkite annotations)",
+       "bỏ qua 33 · heavy đã chạy 27 · path-filter skip 13 (annotation Buildkite)"
       ]
      }
     }
    },
    {
     "key": "mp_signal_p50",
-    "ord": 20,
+    "ord": 26,
     "family": "mp",
     "unit": "min",
     "better": "down",
@@ -6347,8 +7893,8 @@
       "note": null
      },
      "v1": {
-      "value": 30.0,
-      "n": 30,
+      "value": 30.6,
+      "n": 59,
       "status": "insufficient",
       "d_base": null,
       "d_base_pct": null,
@@ -6363,7 +7909,7 @@
    },
    {
     "key": "mp_signal_p90",
-    "ord": 21,
+    "ord": 27,
     "family": "mp",
     "unit": "min",
     "better": "down",
@@ -6386,8 +7932,8 @@
       "note": null
      },
      "v1": {
-      "value": 63.3,
-      "n": 30,
+      "value": 98.7,
+      "n": 59,
       "status": "insufficient",
       "d_base": null,
       "d_base_pct": null,
@@ -6399,7 +7945,7 @@
    },
    {
     "key": "e2e_heavy_p50",
-    "ord": 22,
+    "ord": 28,
     "family": "mp",
     "unit": "min",
     "better": "down",
@@ -6422,8 +7968,8 @@
       "note": null
      },
      "v1": {
-      "value": 70.3,
-      "n": 13,
+      "value": 69.6,
+      "n": 24,
       "status": "insufficient",
       "d_base": null,
       "d_base_pct": null,
@@ -6435,7 +7981,7 @@
    },
    {
     "key": "e2e_heavy_p90",
-    "ord": 23,
+    "ord": 29,
     "family": "mp",
     "unit": "min",
     "better": "down",
@@ -6458,8 +8004,8 @@
       "note": null
      },
      "v1": {
-      "value": 94.4,
-      "n": 13,
+      "value": 133.7,
+      "n": 24,
       "status": "insufficient",
       "d_base": null,
       "d_base_pct": null,
@@ -6471,7 +8017,7 @@
    },
    {
     "key": "e2e_smoke_p50",
-    "ord": 24,
+    "ord": 30,
     "family": "mp",
     "unit": "min",
     "better": "down",
@@ -6485,7 +8031,7 @@
     "values": {
      "v1": {
       "value": 30.6,
-      "n": 31,
+      "n": 60,
       "status": "insufficient",
       "d_base": null,
       "d_base_pct": null,
@@ -6497,7 +8043,7 @@
    },
    {
     "key": "e2e_smoke_p90",
-    "ord": 25,
+    "ord": 31,
     "family": "mp",
     "unit": "min",
     "better": "down",
@@ -6510,8 +8056,8 @@
     ],
     "values": {
      "v1": {
-      "value": 71.1,
-      "n": 31,
+      "value": 103.5,
+      "n": 60,
       "status": "insufficient",
       "d_base": null,
       "d_base_pct": null,
@@ -6523,7 +8069,7 @@
    },
    {
     "key": "exec_heavy_p50",
-    "ord": 26,
+    "ord": 32,
     "family": "mp",
     "unit": "min",
     "better": "down",
@@ -6546,20 +8092,20 @@
       "note": null
      },
      "v1": {
-      "value": 7.0,
-      "n": 667,
+      "value": 6.9,
+      "n": 1095,
       "status": "collecting",
       "d_base": null,
       "d_base_pct": null,
-      "d_prev": -1.8,
-      "d_prev_pct": -20.5,
+      "d_prev": -1.9,
+      "d_prev_pct": -21.6,
       "note": null
      }
     }
    },
    {
     "key": "exec_heavy_p90",
-    "ord": 27,
+    "ord": 33,
     "family": "mp",
     "unit": "min",
     "better": "down",
@@ -6582,20 +8128,20 @@
       "note": null
      },
      "v1": {
-      "value": 16.5,
-      "n": 667,
+      "value": 16.4,
+      "n": 1095,
       "status": "collecting",
       "d_base": null,
       "d_base_pct": null,
-      "d_prev": 0.2,
-      "d_prev_pct": 1.2,
+      "d_prev": 0.1,
+      "d_prev_pct": 0.6,
       "note": null
      }
     }
    },
    {
     "key": "exec_smoke_p50",
-    "ord": 28,
+    "ord": 34,
     "family": "mp",
     "unit": "min",
     "better": "down",
@@ -6608,8 +8154,8 @@
     ],
     "values": {
      "v1": {
-      "value": 5.5,
-      "n": 337,
+      "value": 5.7,
+      "n": 575,
       "status": "collecting",
       "d_base": null,
       "d_base_pct": null,
@@ -6621,7 +8167,7 @@
    },
    {
     "key": "exec_smoke_p90",
-    "ord": 29,
+    "ord": 35,
     "family": "mp",
     "unit": "min",
     "better": "down",
@@ -6634,8 +8180,8 @@
     ],
     "values": {
      "v1": {
-      "value": 8.7,
-      "n": 337,
+      "value": 8.8,
+      "n": 575,
       "status": "collecting",
       "d_base": null,
       "d_base_pct": null,
@@ -6647,7 +8193,7 @@
    },
    {
     "key": "e2e_unit_p50",
-    "ord": 30,
+    "ord": 36,
     "family": "gpu",
     "unit": "min",
     "better": "down",
@@ -6670,13 +8216,13 @@
       "note": null
      },
      "v1": {
-      "value": 21.5,
-      "n": 112,
+      "value": 21.4,
+      "n": 206,
       "status": "collecting",
       "d_base": null,
       "d_base_pct": null,
-      "d_prev": -2.2,
-      "d_prev_pct": -9.3,
+      "d_prev": -2.3,
+      "d_prev_pct": -9.7,
       "note": [
        "ready builds only in both windows",
        "chỉ build ready ở cả hai cửa sổ"
@@ -6686,7 +8232,7 @@
    },
    {
     "key": "e2e_unit_p90",
-    "ord": 31,
+    "ord": 37,
     "family": "gpu",
     "unit": "min",
     "better": "down",
@@ -6709,8 +8255,8 @@
       "note": null
      },
      "v1": {
-      "value": 42.6,
-      "n": 112,
+      "value": 65.3,
+      "n": 206,
       "status": "insufficient",
       "d_base": null,
       "d_base_pct": null,
@@ -6722,7 +8268,7 @@
    },
    {
     "key": "gha_draft_min",
-    "ord": 32,
+    "ord": 38,
     "family": "gha",
     "unit": "job-min",
     "better": "down",
@@ -6735,8 +8281,8 @@
     ],
     "values": {
      "v0": {
-      "value": 6253.9,
-      "n": 1521,
+      "value": 6254.1,
+      "n": 1524,
       "status": "baseline",
       "d_base": null,
       "d_base_pct": null,
@@ -6745,20 +8291,20 @@
       "note": null
      },
      "v1": {
-      "value": 854.7,
-      "n": 97,
+      "value": 754.3,
+      "n": 187,
       "status": "collecting",
       "d_base": null,
       "d_base_pct": null,
-      "d_prev": -5399.2,
-      "d_prev_pct": -86.3,
+      "d_prev": -5499.8,
+      "d_prev_pct": -87.9,
       "note": null
      }
     }
    },
    {
     "key": "gha_ready_min",
-    "ord": 33,
+    "ord": 39,
     "family": "gha",
     "unit": "job-min",
     "better": "info",
@@ -6771,8 +8317,8 @@
     ],
     "values": {
      "v0": {
-      "value": 7696.2,
-      "n": 1074,
+      "value": 7712.6,
+      "n": 1075,
       "status": "baseline",
       "d_base": null,
       "d_base_pct": null,
@@ -6781,20 +8327,20 @@
       "note": null
      },
      "v1": {
-      "value": 9173.5,
-      "n": 134,
+      "value": 7347.5,
+      "n": 236,
       "status": "collecting",
       "d_base": null,
       "d_base_pct": null,
-      "d_prev": 1477.3,
-      "d_prev_pct": 19.2,
+      "d_prev": -365.1,
+      "d_prev_pct": -4.7,
       "note": null
      }
     }
    },
    {
     "key": "gha_ready_per_push",
-    "ord": 34,
+    "ord": 40,
     "family": "gha",
     "unit": "job-min",
     "better": "down",
@@ -6807,8 +8353,8 @@
     ],
     "values": {
      "v0": {
-      "value": 215.0,
-      "n": 1074,
+      "value": 215.2,
+      "n": 1075,
       "status": "baseline",
       "d_base": null,
       "d_base_pct": null,
@@ -6817,13 +8363,13 @@
       "note": null
      },
      "v1": {
-      "value": 117.4,
-      "n": 134,
+      "value": 127.0,
+      "n": 236,
       "status": "collecting",
       "d_base": null,
       "d_base_pct": null,
-      "d_prev": -97.6,
-      "d_prev_pct": -45.4,
+      "d_prev": -88.2,
+      "d_prev_pct": -41.0,
       "note": [
        "every attempt counts (re-runs cost runners too)",
        "tính mọi attempt (chạy lại cũng tốn runner)"
@@ -6833,7 +8379,7 @@
    },
    {
     "key": "gha_draft_per_push",
-    "ord": 35,
+    "ord": 41,
     "family": "gha",
     "unit": "job-min",
     "better": "down",
@@ -6846,8 +8392,8 @@
     ],
     "values": {
      "v0": {
-      "value": 123.4,
-      "n": 1521,
+      "value": 123.1,
+      "n": 1524,
       "status": "baseline",
       "d_base": null,
       "d_base_pct": null,
@@ -6856,13 +8402,13 @@
       "note": null
      },
      "v1": {
-      "value": 15.1,
-      "n": 97,
+      "value": 16.5,
+      "n": 187,
       "status": "collecting",
       "d_base": null,
       "d_base_pct": null,
-      "d_prev": -108.3,
-      "d_prev_pct": -87.8,
+      "d_prev": -106.6,
+      "d_prev_pct": -86.6,
       "note": [
        "#6730: drafts run Python 3.12 only, so a draft push should cost less than before",
        "#6730: draft chỉ chạy Python 3.12, nên mỗi lần push draft phải tốn ít hơn trước"
@@ -6872,7 +8418,7 @@
    },
    {
     "key": "l1_queue_p50",
-    "ord": 36,
+    "ord": 42,
     "family": "gha",
     "unit": "min",
     "better": "down",
@@ -6895,20 +8441,20 @@
       "note": null
      },
      "v1": {
-      "value": 5.1,
-      "n": 93,
-      "status": "insufficient",
+      "value": 3.3,
+      "n": 168,
+      "status": "collecting",
       "d_base": null,
       "d_base_pct": null,
-      "d_prev": null,
-      "d_prev_pct": null,
+      "d_prev": -10.3,
+      "d_prev_pct": -75.7,
       "note": null
      }
     }
    },
    {
     "key": "l1_queue_p90",
-    "ord": 37,
+    "ord": 43,
     "family": "gha",
     "unit": "min",
     "better": "down",
@@ -6931,8 +8477,8 @@
       "note": null
      },
      "v1": {
-      "value": 22.0,
-      "n": 93,
+      "value": 41.8,
+      "n": 168,
       "status": "insufficient",
       "d_base": null,
       "d_base_pct": null,
@@ -6944,7 +8490,7 @@
    },
    {
     "key": "l1_exec_p50",
-    "ord": 38,
+    "ord": 44,
     "family": "gha",
     "unit": "min",
     "better": "down",
@@ -6968,19 +8514,19 @@
      },
      "v1": {
       "value": 1.8,
-      "n": 93,
-      "status": "insufficient",
+      "n": 168,
+      "status": "collecting",
       "d_base": null,
       "d_base_pct": null,
-      "d_prev": null,
-      "d_prev_pct": null,
+      "d_prev": 0.0,
+      "d_prev_pct": 0.0,
       "note": null
      }
     }
    },
    {
     "key": "l1_exec_p90",
-    "ord": 39,
+    "ord": 45,
     "family": "gha",
     "unit": "min",
     "better": "down",
@@ -7003,8 +8549,8 @@
       "note": null
      },
      "v1": {
-      "value": 2.2,
-      "n": 93,
+      "value": 2.1,
+      "n": 168,
       "status": "insufficient",
       "d_base": null,
       "d_base_pct": null,
@@ -7016,7 +8562,7 @@
    },
    {
     "key": "l1_l2_gap_p50",
-    "ord": 40,
+    "ord": 46,
     "family": "gha",
     "unit": "min",
     "better": "info",
@@ -7029,9 +8575,9 @@
     ],
     "values": {
      "v1": {
-      "value": 3.8,
-      "n": 89,
-      "status": "insufficient",
+      "value": 2.1,
+      "n": 164,
+      "status": "collecting",
       "d_base": null,
       "d_base_pct": null,
       "d_prev": null,
@@ -7045,7 +8591,7 @@
    },
    {
     "key": "l1_l2_gap_p90",
-    "ord": 41,
+    "ord": 47,
     "family": "gha",
     "unit": "min",
     "better": "info",
@@ -7058,8 +8604,8 @@
     ],
     "values": {
      "v1": {
-      "value": 20.6,
-      "n": 89,
+      "value": 26.3,
+      "n": 164,
       "status": "insufficient",
       "d_base": null,
       "d_base_pct": null,
@@ -7071,7 +8617,7 @@
    },
    {
     "key": "l2_start_p50",
-    "ord": 42,
+    "ord": 48,
     "family": "gha",
     "unit": "min",
     "better": "info",
@@ -7094,13 +8640,13 @@
       "note": null
      },
      "v1": {
-      "value": 15.0,
-      "n": 91,
-      "status": "insufficient",
+      "value": 8.5,
+      "n": 166,
+      "status": "collecting",
       "d_base": null,
       "d_base_pct": null,
-      "d_prev": null,
-      "d_prev_pct": null,
+      "d_prev": 1.8,
+      "d_prev_pct": 26.9,
       "note": [
        "L2 now waits for L1 by design (#6730): most of the extra wait is the GitHub runner queue before L1 starts",
        "L2 giờ chờ L1 theo thiết kế (#6730): phần lớn thời gian chờ thêm là hàng đợi runner GitHub trước khi L1 bắt đầu"
@@ -7110,7 +8656,7 @@
    },
    {
     "key": "l2_start_p90",
-    "ord": 43,
+    "ord": 49,
     "family": "gha",
     "unit": "min",
     "better": "info",
@@ -7133,8 +8679,8 @@
       "note": null
      },
      "v1": {
-      "value": 37.8,
-      "n": 91,
+      "value": 70.3,
+      "n": 166,
       "status": "insufficient",
       "d_base": null,
       "d_base_pct": null,
@@ -7146,7 +8692,7 @@
    },
    {
     "key": "l12_done_p50",
-    "ord": 44,
+    "ord": 50,
     "family": "gha",
     "unit": "min",
     "better": "down",
@@ -7169,20 +8715,20 @@
       "note": null
      },
      "v1": {
-      "value": 51.2,
-      "n": 59,
-      "status": "insufficient",
+      "value": 41.6,
+      "n": 103,
+      "status": "collecting",
       "d_base": null,
       "d_base_pct": null,
-      "d_prev": null,
-      "d_prev_pct": null,
+      "d_prev": -31.0,
+      "d_prev_pct": -42.7,
       "note": null
      }
     }
    },
    {
     "key": "l12_done_p90",
-    "ord": 45,
+    "ord": 51,
     "family": "gha",
     "unit": "min",
     "better": "down",
@@ -7205,8 +8751,8 @@
       "note": null
      },
      "v1": {
-      "value": 87.6,
-      "n": 59,
+      "value": 143.6,
+      "n": 103,
       "status": "insufficient",
       "d_base": null,
       "d_base_pct": null,
@@ -7218,7 +8764,7 @@
    },
    {
     "key": "stop_rate",
-    "ord": 46,
+    "ord": 52,
     "family": "gha",
     "unit": "%",
     "better": "up",
@@ -7242,7 +8788,7 @@
      },
      "v1": {
       "value": 0.0,
-      "n": 2,
+      "n": 4,
       "status": "insufficient",
       "d_base": null,
       "d_base_pct": null,
@@ -7257,7 +8803,7 @@
    },
    {
     "key": "cpu_after_fail",
-    "ord": 47,
+    "ord": 53,
     "family": "gha",
     "unit": "job-min",
     "better": "down",
@@ -7280,20 +8826,20 @@
       "note": null
      },
      "v1": {
-      "value": 219.5,
-      "n": 15,
+      "value": 212.9,
+      "n": 28,
       "status": "collecting",
       "d_base": null,
       "d_base_pct": null,
-      "d_prev": -456.5,
-      "d_prev_pct": -67.5,
+      "d_prev": -463.1,
+      "d_prev_pct": -68.5,
       "note": null
      }
     }
    },
    {
     "key": "pass_unit",
-    "ord": 48,
+    "ord": 54,
     "family": "rel",
     "unit": "%",
     "better": "up",
@@ -7316,13 +8862,13 @@
       "note": null
      },
      "v1": {
-      "value": 83.9,
-      "n": 112,
-      "status": "insufficient",
+      "value": 85.9,
+      "n": 206,
+      "status": "collecting",
       "d_base": null,
       "d_base_pct": null,
-      "d_prev": null,
-      "d_prev_pct": null,
+      "d_prev": -0.3,
+      "d_prev_pct": -0.3,
       "note": [
        "ready builds only in both windows",
        "chỉ build ready ở cả hai cửa sổ"
@@ -7332,7 +8878,7 @@
    },
    {
     "key": "pass_heavy",
-    "ord": 49,
+    "ord": 55,
     "family": "rel",
     "unit": "%",
     "better": "info",
@@ -7355,8 +8901,8 @@
       "note": null
      },
      "v1": {
-      "value": 69.2,
-      "n": 13,
+      "value": 58.3,
+      "n": 24,
       "status": "insufficient",
       "d_base": null,
       "d_base_pct": null,
@@ -7371,7 +8917,7 @@
    },
    {
     "key": "pass_smoke",
-    "ord": 50,
+    "ord": 56,
     "family": "rel",
     "unit": "%",
     "better": "up",
@@ -7384,8 +8930,8 @@
     ],
     "values": {
      "v1": {
-      "value": 45.2,
-      "n": 31,
+      "value": 61.7,
+      "n": 60,
       "status": "insufficient",
       "d_base": null,
       "d_base_pct": null,
@@ -7397,7 +8943,7 @@
    },
    {
     "key": "retry_rate",
-    "ord": 51,
+    "ord": 57,
     "family": "rel",
     "unit": "%",
     "better": "down",
@@ -7406,7 +8952,7 @@
     "headline": 0,
     "label": [
      "PR GPU job attempts retried",
-     "Lượt job GPU của PR bị retry"
+     "Lượt job GPU của PR bị chạy lại"
     ],
     "values": {
      "v0": {
@@ -7420,20 +8966,20 @@
       "note": null
      },
      "v1": {
-      "value": 8.4,
-      "n": 1184,
+      "value": 8.2,
+      "n": 1990,
       "status": "collecting",
       "d_base": null,
       "d_base_pct": null,
-      "d_prev": 3.4,
-      "d_prev_pct": 68.0,
+      "d_prev": 3.2,
+      "d_prev_pct": 64.0,
       "note": null
      }
     }
    },
    {
     "key": "flake_rate",
-    "ord": 52,
+    "ord": 58,
     "family": "rel",
     "unit": "%",
     "better": "down",
@@ -7442,7 +8988,7 @@
     "headline": 0,
     "label": [
      "Flaky: failed, then passed on retry",
-     "Chập chờn: lỗi rồi pass khi retry"
+     "Chập chờn: lỗi rồi đạt khi chạy lại"
     ],
     "values": {
      "v0": {
@@ -7456,20 +9002,20 @@
       "note": null
      },
      "v1": {
-      "value": 1.27,
-      "n": 1184,
+      "value": 1.21,
+      "n": 1990,
       "status": "collecting",
       "d_base": null,
       "d_base_pct": null,
-      "d_prev": -0.58,
-      "d_prev_pct": -31.4,
+      "d_prev": -0.64,
+      "d_prev_pct": -34.6,
       "note": null
      }
     }
    },
    {
     "key": "dev_tested",
-    "ord": 53,
+    "ord": 59,
     "family": "rel",
     "unit": "builds",
     "better": "up",
@@ -7508,7 +9054,7 @@
    },
    {
     "key": "weekly_mp_fail",
-    "ord": 54,
+    "ord": 60,
     "family": "rel",
     "unit": "workloads",
     "better": "down",
@@ -7537,7 +9083,7 @@
    },
    {
     "key": "weekly_pass",
-    "ord": 55,
+    "ord": 61,
     "family": "rel",
     "unit": "%",
     "better": "up",
@@ -7550,16 +9096,16 @@
     ],
     "values": {
      "v1": {
-      "value": 33.3,
-      "n": 6,
+      "value": 25.0,
+      "n": 8,
       "status": "collecting",
       "d_base": null,
       "d_base_pct": null,
       "d_prev": null,
       "d_prev_pct": null,
       "note": [
-       "2 passed · 4 failed · 2 running / cancelled; latest finished: #8 timed_out 2026-11-26",
-       "2 đạt · 4 lỗi · 2 đang chạy / đã huỷ; gần nhất đã xong: #8 timed_out 2026-11-26"
+       "2 passed · 6 failed · 2 running / cancelled; latest finished: #10 failed 2026-12-06",
+       "2 đạt · 6 lỗi · 2 đang chạy / đã huỷ; gần nhất đã xong: #10 failed 2026-12-06"
       ]
      }
     }

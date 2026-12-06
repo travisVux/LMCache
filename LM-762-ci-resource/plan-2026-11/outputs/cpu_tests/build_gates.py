@@ -13,6 +13,7 @@ import re
 import os as _os, sys as _sys
 _sys.path.insert(0, _os.path.dirname(_os.path.abspath(__file__)))  # sibling modules also under python -I
 from gates import AREA_CLASS, CLASSES, DESC, JOBS, TIER_WORKLOADS, TIERS, WL_COST, WORKLOADS
+from gates import CFG_AT, CFG_REF, MP_LABELS, RC_GATES, RELEASE_GATE  # E1 / E2: gate definitions and label rules
 
 from pathlib import Path as _Path  # noqa: E402
 # the page sits in Plan/2026-11/, two levels above outputs/cpu_tests/
@@ -23,9 +24,21 @@ GATES_HTML = r"""
 <section class="card" data-view="gates" data-tab="tiers" id="mergeGate">
   <div class="head"><h2>1 · What must pass before a merge and a release</h2>
   <p class="g-hl" id="gReq">Merge needs the required checks of dev.</p>
-  <p class="note" id="gReqSrc">Source: branch protection of dev.</p>
-  <p class="sub" data-ux="lead">A draft PR runs DCO, Check code quality and the CPU tests on Python 3.12, and no GPU job. A ready PR must pass the required checks; the heavy multiprocess suite runs only with the full label. Every check on dev today, grouped by what it blocks:</p></div>
+  <p class="note" id="gReqSrc">Source: branch protection of dev.</p></div>
+  <!-- round 6 (regression review, Gates & tests): the job table is the first thing on the tab again; the two reference tables open on a click -->
+  <h3 class="h3" id="gJobsH">Merge gate (PR → dev): every check on a PR</h3>
+  <p class="sub">A draft PR runs DCO and the CPU tests on Python 3.12 only: Check code quality, CPU device and every GPU job are skipped. A ready PR must pass the required checks. Every check on dev, grouped by what it blocks:</p>
   <table class="gate rd-table rd-list" id="gJobs"><thead><tr><th>Job</th><th>Blocks</th><th>Tier</th><th>Runs on</th><th>What it runs</th><th class="r">Time</th></tr></thead><tbody></tbody></table>
+  <details class="rd-fold" id="gThreeFold" data-ux="gate-kinds"><summary>The three kinds of gate on this page: merge gate, dev gates of the release verdict, rc gates</summary>
+  <p class="sub" data-ux="lead">The word gate means three different things on this page. Each one is defined here: what runs, when, whether it blocks, and where it is enforced.</p>
+  <div style="overflow-x:auto"><table class="gate rd-table" id="gThree"><thead><tr><th>Kind of gate</th><th>What runs</th><th>When</th><th>Blocking or advisory</th><th>Where it is enforced</th></tr></thead><tbody></tbody></table></div>
+  <p class="note" id="gThreeSrc"></p>
+  </details>
+  <details class="rd-fold" id="gLabelsFold" data-ux="gate-labels"><summary id="gLabelsH">PR labels: what the two multiprocess pipelines do</summary>
+  <p class="sub">k3-multiprocess-test is a required check, but on an ordinary PR its heavy tier is bypassed and the check reports green in about 5 s. The heavy suite gates a merge only in the cases of this table.</p>
+  <div style="overflow-x:auto"><table class="gate rd-table" id="gLabels"><thead><tr><th>PR labels</th><th>k3-multiprocess-smoke</th><th>k3-multiprocess-test (heavy tier)</th></tr></thead><tbody></tbody></table></div>
+  <p class="note" id="gLabelsSrc"></p>
+  </details>
 </section>
 <!-- GATES:HTML:END -->
 """
@@ -45,8 +58,8 @@ WLM_HTML = r"""
 <!-- GATES:WLM:START -->
 <section class="card" data-view="gates" data-tab="tiers" id="workloads">
   <div class="head"><h2>7 · Multiprocess workloads: what each one checks</h2>
-  <p class="sub" data-ux="lead">One row per multiprocess workload: what it checks, what only it catches, its GPUs and its GPU hours.</p></div>
-  <div style="overflow-x:auto"><table class="wlm" id="wlm"><thead><tr><th>Workload</th><th class="r">GPUs</th><th class="r">GPU-h</th><th>What it checks</th><th>Only it catches</th></tr></thead><tbody></tbody></table></div>
+  <p class="sub" data-ux="lead">One row per multiprocess workload: where it runs, what it checks, what only it catches, its GPUs and its GPU hours.</p></div>
+  <div style="overflow-x:auto"><table class="wlm" id="wlm"><thead><tr><th>Workload</th><th>Runs in</th><th class="r">GPUs</th><th class="r">GPU-h</th><th>What it checks</th><th>Only it catches</th></tr></thead><tbody></tbody></table></div>
 </section>
 <!-- GATES:WLM:END -->
 """
@@ -54,7 +67,10 @@ WLM_HTML = r"""
 CSS = r"""
 /* GATES:CSS:START */
 .gate tr.grp td{background:none;font-weight:var(--fw-semibold);font-size:var(--fs-body-sm);color:var(--text-1);padding:16px 4px 6px;border-bottom:1px solid var(--border)}
-#gJobs td small{display:block;color:var(--text-3);font-size:var(--fs-label)}
+#gJobs td small,#gThree td small{display:block;color:var(--text-3);font-size:var(--fs-label)}
+#mergeGate .rd-fold>summary{width:auto}
+#gThree td,#gLabels td{vertical-align:top}#gThree td.wide>div+div,#gThree td.wide>a{display:block;margin-top:6px}#gThree td:first-child{min-width:150px}
+#gReqSrc.g-warn{color:var(--warning);font-weight:var(--fw-semibold)}
 @media (max-width:767px){#gJobs tr.grp{display:block}#gJobs tr.grp td{grid-column:1/-1}#gJobs td.r{text-align:left}}
 .tierchip{display:inline-flex;align-items:center;height:20px;box-sizing:border-box;font:var(--fw-medium) var(--fs-label)/1 var(--mono);padding:0 6px;border-radius:var(--r-xs);color:var(--text-2);border:1px solid var(--border-strong);background:transparent;white-space:nowrap}
 
@@ -115,7 +131,14 @@ JS = r"""
   function reqLine(){const p=$('#gReq'),s=$('#gReqSrc');if(!p)return;const v=V();let RC={};try{RC=(JSON.parse(document.getElementById('obsHist').textContent).report||{}).required_checks||{};}catch(e){}
     const ns=(RC.names||[]).map(x=>String(x).replace(/^buildkite\//,'')).sort((a,b)=>/^k3/.test(a)-/^k3/.test(b));if(!ns.length)return;
     p.replaceChildren();p.append(document.createTextNode(v?`Merge cần ${ns.length} check bắt buộc: `:`Merge needs ${ns.length} required checks: `),el('b',{},ns.join(', ')),document.createTextNode('.'));
-    if(s){s.replaceChildren(el('b',{},v?'Nguồn: ':'Source: '),document.createTextNode(v?`branch protection của dev · đọc ngày ${RC.as_of||'?'} · danh sách có thể đã cũ · `:`branch protection of dev · read ${RC.as_of||'?'} · the list may be out of date · `));
+    // E10: the list is a constant (report_model.REQUIRED_CHECKS, branch protection read by hand). build_report1130.py compares it at build
+    // time with the isRequired flags GitHub returned for the PR checks of the last 7 days (window.rdReqSeen) and this line says which it is.
+    const SN=window.rdReqSeen,day=SN&&String(SN.at||'').slice(0,10),nm=x=>String(x).replace(/^buildkite\//,'');
+    const chk=!SN||!SN.names||!SN.names.length?(v?'danh sách có thể đã cũ':'the list may be out of date')
+      :SN.same?(v?`khớp với cờ isRequired mà GitHub trả về cho check của PR, lần gần nhất ${day}`:`same list as the isRequired flags GitHub returned for PR checks, last seen ${day}`)
+      :(v?`KHÁC với cờ isRequired mà GitHub trả về ngày ${day}: ${SN.names.map(nm).join(', ')}. Cần đọc lại branch protection`:`DIFFERS from the isRequired flags GitHub returned on ${day}: ${SN.names.map(nm).join(', ')}. Read the branch protection again`);
+    if(s){s.replaceChildren(el('b',{},v?'Nguồn: ':'Source: '),document.createTextNode(v?`danh sách ghi trong report_model.py, lấy từ branch protection của dev ngày ${RC.as_of||'?'} · ${chk} · `:`list kept in report_model.py, taken from the branch protection of dev on ${RC.as_of||'?'} · ${chk} · `));
+      if(SN&&SN.names&&SN.names.length&&!SN.same)s.classList.add('g-warn');else s.classList.remove('g-warn');
       const a=el('a',{href:'#r1130/method'},v?'giới hạn dữ liệu →':'data limits →');a.addEventListener('click',e=>{e.preventDefault();window.vizNav&&vizNav.show('r1130','method');setTimeout(()=>{const x=document.getElementById('dataLimits');if(x)x.scrollIntoView({block:'start'});},120);});s.appendChild(a);}}
   // the P8 change-class matrix is a proposal: it sits in a closed fold under its title
   function foldPlan(){const m=$('#matrix'),sx=m&&m.closest('section');if(!sx)return;{const o=sx.querySelector('details.g-plan>summary');if(o){o.textContent=V()?'Đề xuất (P8), hiện chưa chạy':'Proposal (P8), not running today';return;}}const d=el('details',{class:'rd-fold g-plan'}),sm=el('summary',{},V()?'Đề xuất (P8), hiện chưa chạy':'Proposal (P8), not running today');d.appendChild(sm);
@@ -124,9 +147,49 @@ JS = r"""
     [['merge','Blocks merge','Chặn merge'],['release','Blocks release (not merge)','Chặn release (không chặn merge)'],['advisory','Advisory only','Chỉ tham khảo']].forEach(([g,en,vn])=>{
       const js=GD.jobs.filter(j=>j.gate[0]===g);if(!js.length)return;
       const h=el('tr',{class:'grp'});h.appendChild(el('td',{colspan:'6'},v?vn:en));tb.appendChild(h);
-      js.forEach(j=>{const tr=el('tr'),c1=el('td'),c2=el('td'),c3=el('td');c1.append(el('b',{},j.name),el('small',{},j.where));
-        j.gate.forEach((x,i)=>{if(i)c2.append(' ');c2.appendChild(el('span',{class:'rd-chip '+GL[x][2]},GL[x][v]));});if(j.tier)c3.appendChild(chip(j.tier));
+      js.forEach(j=>{const tr=el('tr'),c1=el('td'),c2=el('td'),c3=el('td');c1.append(el('b',{},j.name),el('small',{},(v&&j.where_vi)||j.where));
+        // E13: one badge per scope. A job that blocks the release but not a merge says "Advisory on a PR", not a bare "Advisory".
+        j.gate.forEach((x,i)=>{if(i)c2.append(' ');c2.appendChild(el('span',{class:'rd-chip '+GL[x][2]},x==='advisory'&&j.gate.includes('release')?(v?'Tham khảo trên PR':'Advisory on a PR'):GL[x][v]));});if(j.tier)c3.appendChild(chip(j.tier));
         tr.append(c1,c2,c3,el('td',{},j.runs[v]),el('td',{class:'wide'},j.what[v]),el('td',{class:'r'},j.time[v]));tb.appendChild(tr);});});}
+
+  // E1 (review round 5): the three meanings of "gate" in one table. Row 2 is generated from ops-app/backend/config.py (gates.py
+  // RELEASE_GATE), row 1 from the required-check list of the page, row 3 from gates.py RC_GATES (the rows of the Next rc tab).
+  function three(){const tb=$('#gThree tbody');if(!tb)return;const v=V(),R=GD.rel,tx=(e,n)=>v?n:e;tb.replaceChildren();
+    let RC={};try{RC=(JSON.parse(document.getElementById('obsHist').textContent).report||{}).required_checks||{};}catch(e){}
+    const req=(RC.names||[]).map(x=>String(x).replace(/^buildkite\//,'')).sort((a,b)=>/^k3/.test(a)-/^k3/.test(b));
+    const cell=(...k)=>{const td=el('td',{class:'wide'});k.filter(Boolean).forEach(x=>td.append(typeof x==='string'?el('div',{},x):x));return td;};
+    const row=(id,name,sub,...c)=>{const tr=el('tr',{id}),c1=el('td');c1.append(el('b',{},name),el('small',{},sub));tr.append(c1,...c);tb.appendChild(tr);};
+    const go=(h,t)=>{const a=el('a',{href:h,class:'xlink'},t);a.addEventListener('click',e=>{e.preventDefault();const p=h.slice(1).split('/');window.vizNav&&vizNav.show(p[0],p[1]);});return a;};
+    const names=xs=>el('div',{class:'obsraw'},xs.join(', '));
+    row('gMerge',tx('1 · Merge gate','1 · Gate merge'),'PR → dev',
+      cell(tx(`${req.length} required checks:`,`${req.length} check bắt buộc:`),names(req),tx('Each one has a row in the table “Merge gate” above.','Mỗi check có một dòng trong bảng “Gate merge” ở trên.')),
+      cell(tx('Every push to a PR. The two Buildkite checks build ready PRs only, and k3-multiprocess-test starts only with the label mp or full.','Mỗi lần push lên PR. Hai check Buildkite chỉ build PR ready, và k3-multiprocess-test chỉ khởi động khi có nhãn mp hoặc full.')),
+      cell(tx('Blocking: GitHub does not allow the merge until all of them are green.','Chặn: GitHub không cho merge cho tới khi tất cả đều xanh.'),tx('Green is not always a real run: see the label table below.','Xanh không phải lúc nào cũng là đã chạy thật: xem bảng nhãn bên dưới.')),
+      cell(tx('GitHub, branch protection of dev (required status checks).','GitHub, branch protection của dev (required status checks).')));
+    if(R){const N=R.stale_days,both=R.pipelines.filter(p=>R.required.includes(p));
+      row('gRelease',tx('2 · Dev gates of the release verdict','2 · Gate dev của kết luận release'),tx('what Triage and Next rc show','thứ mà Phân loại và rc tiếp theo hiển thị'),
+        cell(tx(`${R.pipelines.length} dev gate pipelines:`,`${R.pipelines.length} pipeline gate dev:`),names(R.pipelines),
+          both.length?tx(`${both.join(', ')} are also required merge checks; the others are not.`,`${both.join(', ')} cũng là check bắt buộc khi merge; các pipeline còn lại thì không.`):'',
+          tx('The same verdict also counts publish errors and missing artifacts of the gating set, and release-blocking bugs without a fix. Gating set:','Kết luận này cũng tính lỗi publish và artifact bị thiếu thuộc nhóm có tính chặn, và bug chặn release chưa có bản sửa. Nhóm có tính chặn:'),names(R.gating_artifacts)),
+        cell(tx('Builds of these pipelines on the dev branch. At every data refresh the page reads the newest finished build of each one.','Các build của những pipeline này trên nhánh dev. Mỗi lần làm mới dữ liệu, trang đọc build chạy xong mới nhất của từng pipeline.')),
+        cell(tx('Newest finished build failed: a blocker, the verdict is NO-GO. It stays a blocker at any age, until a newer build passes.','Build chạy xong mới nhất bị lỗi: là blocker, kết luận là KHÔNG CẮT RC. Nó vẫn là blocker dù cũ bao lâu, cho tới khi có build mới hơn đạt.'),
+          tx(`Newest finished build passed and is at most ${N} days old: green.`,`Build chạy xong mới nhất đạt và không cũ quá ${N} ngày: xanh.`),
+          tx(`Passed but older than ${N} days, or no finished build: CANNOT TELL. Age only downgrades a green build; the verdict is then never GO.`,`Đạt nhưng cũ hơn ${N} ngày, hoặc chưa có build nào chạy xong: CHƯA RÕ. Tuổi chỉ hạ cấp một build xanh; khi đó kết luận không bao giờ là CẮT RC ĐƯỢC.`),
+          tx('Not blocking, listed apart as known issues: platform wheels, optional images, an artifact that waits on an open decision, a blocker with a recorded known_issue or accept decision.','Không chặn, liệt kê riêng là vấn đề đã biết: wheel theo nền tảng, image tuỳ chọn, artifact đang chờ một quyết định còn mở, blocker đã có quyết định known_issue hoặc accept được ghi lại.')),
+        cell(tx('On this page only: release_gate.py computes one verdict from measured data (NO-GO, CANNOT TELL, GO with open items, GO).','Chỉ trên trang này: release_gate.py tính một kết luận từ dữ liệu đo được (KHÔNG CẮT RC, CHƯA RÕ, CẮT RC ĐƯỢC · CÒN VIỆC, CẮT RC ĐƯỢC).'),
+          tx('The publish workflow does not read it: a person decides the cut. A decision on a blocker is recorded with decide.py (ops-app/backend).','Workflow publish không đọc nó: người quyết định việc cắt rc. Quyết định về một blocker được ghi bằng decide.py (ops-app/backend).'),go('#obs/today',tx('Triage →','Phân loại →'))));}
+    else row('gRelease',tx('2 · Dev gates of the release verdict','2 · Gate dev của kết luận release'),'',cell(tx('The pipeline list is not in this build: ops-app/backend/config.py was not found next to the page builders.','Bản build này không có danh sách pipeline: không tìm thấy ops-app/backend/config.py cạnh các script dựng trang.')),cell(''),cell(''),cell(''));
+    row('gRc',tx('3 · rc gates G1–G8','3 · Gate rc G1–G8'),tx('Runbook Phase 3','Runbook Giai đoạn 3'),
+      cell(...(GD.rc_gates||[]).map(g=>{const d=el('div');d.append(el('b',{},g[0]+' '),document.createTextNode(g[1+v]));return d;})),
+      cell(tx('On each rc, before the stable release.','Trên mỗi rc, trước bản stable.')),
+      cell(tx('A person decides at GO / NO-GO (Runbook Phase 4). The page cannot read these gates: a gate without a record shows “not recorded”.','Người quyết định ở bước GO / NO-GO (Runbook Giai đoạn 4). Trang không đọc được các gate này: gate chưa ghi sẽ hiện “chưa ghi”.')),
+      cell(tx('By hand: the release manager writes the evidence link in the tracker issue.','Bằng tay: release manager ghi link bằng chứng vào issue theo dõi.'),go('#obs/coming',tx('Next rc →','rc tiếp theo →'))));
+    const s=$('#gThreeSrc');if(s)s.textContent=tx(`Source: 1 = list in report_model.py · 2 = ${R?R.src:'ops-app/backend/config.py'} and release_gate.py, read when the page is built · 3 = Runbook Phase 3 as listed on Next rc. Also: the release workflow (publish.yml) needs Test and the code quality job green; those are the rows marked “Blocks release” below.`,
+      `Nguồn: 1 = danh sách trong report_model.py · 2 = ${R?R.src:'ops-app/backend/config.py'} và release_gate.py, đọc lúc dựng trang · 3 = Runbook Giai đoạn 3 như liệt kê ở rc tiếp theo. Ngoài ra: workflow release (publish.yml) cần Test và job code quality xanh; đó là các dòng ghi “Chặn release” bên dưới.`);
+    // E2: PR labels -> smoke / heavy (gates.py MP_LABELS, from BK_WEB_SETUP.md + upload-pipeline.sh on dev)
+    const lb=$('#gLabels tbody');if(lb){lb.replaceChildren();(GD.mp_labels||[]).forEach(r=>{const tr=el('tr'),c=el('td');c.appendChild(el('b',{},r[v]));tr.append(c,el('td',{},r[2+v]),el('td',{class:'wide'},r[4+v]));lb.appendChild(tr);});}
+    const ls=$('#gLabelsSrc'),C=GD.cfg||{};if(ls)ls.textContent=tx(`Source: .buildkite/k3_tests/multiprocess/BK_WEB_SETUP.md and common_scripts/upload-pipeline.sh on dev, compared ${C.at} (commit ${C.ref}). MP_FULL_ON_PR=true on the heavy pipeline makes the heavy tier run on every labelled PR. The heavy tier also runs on scheduled builds. Who may add a label is a GitHub setting this page does not read.`,
+      `Nguồn: .buildkite/k3_tests/multiprocess/BK_WEB_SETUP.md và common_scripts/upload-pipeline.sh trên dev, đối chiếu ngày ${C.at} (commit ${C.ref}). Đặt MP_FULL_ON_PR=true cho pipeline nặng thì tầng nặng chạy trên mọi PR có nhãn. Tầng nặng cũng chạy ở các build theo lịch. Ai được gắn nhãn là thiết lập của GitHub mà trang này không đọc.`);}
 
   // WP-C (content plan 4.9): the planned tiers sit in a closed fold "Proposal (P8), not running today" under the tiers that run today
   function gloss(){const tb=$('#tierGloss');if(!tb)return;const v=V();tb.replaceChildren();const tbl=tb.closest('table');let pd=document.getElementById('tierGlossPlanF');
@@ -154,7 +217,9 @@ JS = r"""
     const b3=box(v?'3 · Unit test bảo vệ':'3 · Unit tests guarding it');b3.appendChild(el('div',{},`${fmt(a.passed)} ${v?'test trong':'tests in'} ${a.files} ${v?'file':'files'}`));
     if(a.notrun)b3.appendChild(el('div',{class:'sd'},`+${a.notrun} ${v?'file chỉ chạy trên GPU pod':'files only on the GPU pod'}`));
     const nv=(a.sm||{})['vLLM import']||0;if(nv)b3.appendChild(el('div',{class:'warn'},v?`⚠ ${nv}/${a.files} file import vLLM → chỉ chạy ở GHA Test, không gate merge nào bao phủ`:`⚠ ${nv}/${a.files} files import vLLM → run only on GHA Test, no merge gate covers them`));
-    const l3=el('a',{href:'#cpu/explore'},v?'Mở trong Khám phá →':'Open in the explorer →');l3.addEventListener('click',e=>{e.preventDefault();const q=document.getElementById('exQ');if(q)q.value='';const s=document.getElementById('exA');if(s){s.value=a.id;s.dispatchEvent(new Event('input'));}window.vizNav&&vizNav.show('cpu','explore');});b3.appendChild(l3);
+    // E3: the counts of this box come from the frozen unit-test inventory (cpuData.snap, build_page.py): say its date next to them
+    {const S=CD.snap;if(S&&S.note)b3.appendChild(el('div',{class:S.warn?'warn':'sd','data-snap':'1'},S.note[v]));}
+    const l3=el('a',{href:'#cpu/explore'},v?'Mở trong Tra cứu unit test →':'Open in the unit test explorer →');l3.addEventListener('click',e=>{e.preventDefault();const q=document.getElementById('exQ');if(q)q.value='';const s=document.getElementById('exA');if(s){s.value=a.id;s.dispatchEvent(new Event('input'));}window.vizNav&&vizNav.show('cpu','explore');});b3.appendChild(l3);
     const b4=box(v?'4 · Workload E2E':'4 · E2E workloads');if(I.wl.length){const ul=el('ul');I.wl.forEach(w=>ul.appendChild(el('li',{},w)));b4.appendChild(ul);}else b4.appendChild(el('div',{class:'sd'},v?'không có (chưa cần GPU E2E)':'none (no GPU E2E needed)'));
     const l4=el('a',{href:'#gates/tiers'},v?'Bảng workload ↓':'Workload table ↓');l4.addEventListener('click',e=>{e.preventDefault();const x=document.getElementById('workloads');if(x)x.scrollIntoView({block:'start'});});b4.appendChild(l4);}
 
@@ -166,7 +231,15 @@ JS = r"""
 
   function wlm(){const tb=$('#wlm tbody');if(!tb)return;const v=V();tb.replaceChildren();const G={cpu:'series-3',gpu:'series-1',cond:'series-2'};
     GD.workloads.forEach(w=>{const tr=el('tr'),h=el('td');h.append(el('i',{class:'sw',style:`display:inline-block;margin-right:6px;background:var(--${G[w.group]})`}),document.createTextNode(w.home));
-      tr.append(el('td',{class:'n'},w.name),el('td',{class:'r'},w.gpus),el('td',{class:'r'},w.gpumin?fmt(Math.round(w.gpumin/60)):'0'),el('td',{},w.checks[v]),el('td',{class:'only'},w.only[v]||'—'));tb.appendChild(tr);});}
+      // E5: "Runs in" comes from the dev manifest (gates.py MANIFEST, split_manifest.yaml); a row added from the manifest keeps its English text
+      const RUN={smoke:['MP smoke','MP smoke','k3-multiprocess-smoke: ready PRs with the label mp or full','k3-multiprocess-smoke: PR ready có nhãn mp hoặc full'],
+        heavy:['Heavy','Tầng nặng','k3-multiprocess-test heavy tier: scheduled builds, or a PR in the cases of the label table','Tầng nặng của k3-multiprocess-test: build theo lịch, hoặc PR thuộc các trường hợp trong bảng nhãn'],
+        weekly:['Weekly only','Chỉ weekly','Weekly full build only: it left per-PR CI in #6143','Chỉ chạy trong Weekly full build: đã rời CI theo PR từ #6143'],
+        '':['Not in the manifest','Không có trong manifest','No entry in split_manifest.yaml on dev','Không có mục nào trong split_manifest.yaml trên dev']}[w.runs||''];
+      tr.append(el('td',{class:'n'},w.name),el('td',{title:RUN[2+v]},RUN[v]),el('td',{class:'r'},w.gpus),el('td',{class:'r'},w.gpumin?fmt(Math.round(w.gpumin/60)):'0'),el('td',w.auto?{class:'obsraw'}:{},w.checks[v]),el('td',{class:'only'},w.only[v]||'—'));tb.appendChild(tr);});
+    {const W=GD.wl_cost||{};let n=document.getElementById('wlRunsT');if(!n){n=el('p',{class:'note',id:'wlRunsT'});const t=$('#wlm');if(t)t.after(n);}
+      n.textContent=v?`“Chạy ở” lấy từ split_manifest.yaml của dev (${W.manifest_src||'?'}): MP smoke = k3-multiprocess-smoke trên PR ready có nhãn mp hoặc full · Tầng nặng = k3-multiprocess-test, chạy ở build theo lịch hoặc theo bảng nhãn ở đầu trang · Chỉ weekly = chỉ trong Weekly full build. Workload chưa có trong nghiên cứu độ phủ thì cột “Chỉ nó bắt được” để trống.`
+        :`“Runs in” is read from split_manifest.yaml on dev (${W.manifest_src||'?'}): MP smoke = k3-multiprocess-smoke on ready PRs with the label mp or full · Heavy = k3-multiprocess-test, on scheduled builds or as the label table at the top says · Weekly only = in the Weekly full build only. A workload that was not in the coverage study has no entry under “Only it catches”.`;}}
 
   function desc(){const v=V();document.querySelectorAll('section[data-view]').forEach(sec=>{const h=sec.querySelector('h2'),hd=sec.querySelector('.head');if(!h||!hd)return;
     const m=h.textContent.match(/^(\d+)/),it=m&&GD.desc[sec.dataset.view]&&GD.desc[sec.dataset.view][m[1]];let b=hd.querySelector('.sdesc');
@@ -183,19 +256,19 @@ JS = r"""
 
   // round 2 G4: window + reconciliation chip next to the workload GPU-min values (gates.py WL_COST, read from P1 at build time)
   function wlWin(){const W=GD.wl_cost;if(!W)return;const v=V(),win=`${W.since} → ${W.last}`;
-    const th=document.querySelector('#wlm thead th:nth-child(3)');if(th)th.textContent=(v?'Giờ GPU · ':'GPU-h · ')+win;
+    const th=document.querySelector('#wlm thead th:nth-child(4)');if(th)th.textContent=(v?'Giờ GPU · ':'GPU-h · ')+win;
     const put=(anchor,id,txt)=>{const a=$(anchor);if(!a)return;let n=document.getElementById(id);if(!n){n=el('p',{class:'note',id});a.after(n);}n.textContent=txt;};
     const oth=W.other.length?(v?` · chưa có trong bảng: ${W.other.join(', ')}`:` · not in the chart: ${W.other.join(', ')}`):'';
     const rec=v?`Khung ${win} (P1, UTC) · ${W.n_shown} workload = ${fmt(W.shown)} phút GPU · cả ${W.n_all} workload = ${fmt(W.all)} · tổng PR của MP ${fmt(W.pr_total)} phút GPU = ${fmt(W.pr_total_h)} giờ GPU (bảng chi phí CI)${oth}`
                :`Window ${win} (P1, UTC) · ${W.n_shown} workloads = ${fmt(W.shown)} GPU-min · all ${W.n_all} workloads = ${fmt(W.all)} · MP PR total ${fmt(W.pr_total)} GPU-min = ${fmt(W.pr_total_h)} GPU-h (CI cost home)${oth}`;
-    put('#wlm','wlWinT',v?`Nguồn: bản xuất chi phí CI đầu tiên · ${win} (UTC), trước khi tách bộ multiprocess · ${W.n_shown} workload = ${fmt(Math.round(W.shown/60))} giờ GPU. Đây không phải khung của Mức dùng: không cộng hai số với nhau.`
+    put('#wlm','wlWinT',v?`Nguồn: bản xuất chi phí CI đầu tiên · ${win} (UTC), trước khi tách bộ multiprocess · ${W.n_shown} workload = ${fmt(Math.round(W.shown/60))} giờ GPU. Đây không phải khung của tab Tiêu thụ: không cộng hai số với nhau.`
       :`Source: the first CI cost export · ${win} (UTC), before the multiprocess split · ${W.n_shown} workloads = ${fmt(Math.round(W.shown/60))} GPU-h. This is not the Usage window: do not add the two.`);put('#bars + details','wlWinB',rec);
     if(W.p8&&W.p8.gpu_min)put('#compare','wlWinC',v?`"Hôm nay" = bản chụp P8 (${W.p8.date}, ${W.p8.prs} PR, ${win}): ${fmt(W.p8.gpu_min)} phút GPU. Bản xuất P1 hiện tại: ${fmt(W.pr_total)} phút GPU cùng khung.`
       :`"Today" = P8 snapshot (${W.p8.date}, ${W.p8.prs} PRs, ${win}): ${fmt(W.p8.gpu_min)} GPU-min. Current P1 export: ${fmt(W.pr_total)} GPU-min for the same window.`);}
 
-  const renderAll=()=>{reqLine();jobs();gloss();impact();fmLinks();wlm();wlWin();desc();foldPlan();};
+  const renderAll=()=>{reqLine();three();jobs();gloss();impact();fmLinks();wlm();wlWin();desc();foldPlan();};
   addEventListener('langchange',renderAll);renderAll();
-  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',reqLine);
+  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',()=>{reqLine();three();});
 })();
 </script>
 <!-- GATES:JS:END -->
@@ -373,6 +446,7 @@ def move_sections(page, block):
 def main():
     page = open(PAGE, encoding="utf-8").read()
     data = dict(jobs=JOBS, tiers=TIERS, classes=CLASSES, tier_workloads=TIER_WORKLOADS, area_class=AREA_CLASS,
+                rel=RELEASE_GATE, rc_gates=RC_GATES, mp_labels=MP_LABELS, cfg=dict(at=CFG_AT, ref=CFG_REF),
                 workloads=WORKLOADS, wl_cost=WL_COST, desc={v: {str(k): x for k, x in d.items()} for v, d in DESC.items()})
     dj = json.dumps(data, ensure_ascii=False, separators=(",", ":")).replace("</", "<\\/")
     data_block = f'<!-- GATES:DATA:START -->\n<script id="gatesData" type="application/json">{dj}</script>\n<!-- GATES:DATA:END -->'

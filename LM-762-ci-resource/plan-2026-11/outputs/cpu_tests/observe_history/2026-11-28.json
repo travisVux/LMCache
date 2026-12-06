@@ -1,0 +1,48 @@
+{
+ "at": "2026-11-28T04:30:57Z",
+ "day": "2026-11-28",
+ "prs": {
+  "open": 732,
+  "draft": 240,
+  "approved": 22,
+  "changes": 12,
+  "merged_unreleased": 96,
+  "since": "v0.5.8",
+  "approved_gate_fail": 1
+ },
+ "dev": {
+  "k3-multiprocess-test": {
+   "passed": 8,
+   "n": 8,
+   "last": "passed"
+  }
+ },
+ "queue": {
+  "k3-unit-tests": {
+   "w50": 0.1,
+   "w90": 0.1,
+   "d50": 20.7,
+   "passed": 20,
+   "n": 20
+  },
+  "k3-multiprocess-test": {
+   "w50": 5.3,
+   "w90": 33.0,
+   "d50": 5.4,
+   "passed": 19,
+   "n": 20
+  }
+ },
+ "load": {
+  "bk_running": 8,
+  "bk_waiting": 0,
+  "gha_queued": 2,
+  "gha_running": 13
+ },
+ "nightly": "failure",
+ "release": {
+  "latest": "v0.5.9rc2",
+  "stable": "v0.5.8",
+  "publish": "in_progress"
+ }
+}

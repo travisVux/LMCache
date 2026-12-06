@@ -4,14 +4,15 @@
 #   powershell -NoProfile -ExecutionPolicy Bypass -File refresh.ps1            # full: collect + build + check + publish
 #   powershell -NoProfile -ExecutionPolicy Bypass -File refresh.ps1 -Offline   # no network: rebuild from local files (NR_NO_GH / TRD_NO_GH)
 #
-# Order: collectors -> ops.db -> build_page -> verify_page (PASS) -> build_today -> export_static -> check_app (all OK)
+# Order: collectors -> ops.db -> build_page -> verify_page (PASS) -> check_data (PASS) -> build_today -> export_static -> check_app (all OK)
 #        -> publish.py (privacy scan 0, new release folder, atomic CURRENT switch, keep 5).
 # Any failed step stops the run; the live release is not touched (the last good build stays live).
 # Log: ops-app/logs/refresh-<time>.log (last 30 kept).
 # Each step is killed after -StepTimeoutMin minutes (default 40) so a hung collector still ends with a FAILED line.
 # Outcome is also written to logs/last-refresh.json (status ok | warn | failed | busy). If OPS_ALERT_URL is set in
 # ops-app.env (an ntfy topic or any webhook that accepts a plain-text POST), a failed, busy or GitHub-only run posts one
-# short line there (no paths, no tokens).
+# short line there (no paths, no tokens). Every run that is not ok also adds one line to logs/ALERTS.log; without
+# OPS_ALERT_URL that file and a local pop-up are the only notice.
 param([switch]$Offline, [switch]$SkipUiCheck, [int]$StepTimeoutMin = 40)
 . "$PSScriptRoot\common.ps1"
 
@@ -21,12 +22,23 @@ $lockPath = Join-Path $Logs 'refresh.lock'
 function Send-Status($status, $text) {
     $o = [ordered]@{ status = $status; at = (Get-Date).ToUniversalTime().ToString('yyyy-MM-ddTHH:mm:ssZ'); text = $text; log = (Split-Path $log -Leaf) }
     ($o | ConvertTo-Json -Compress) | Out-File -FilePath (Join-Path $Logs 'last-refresh.json') -Encoding utf8
+    $alerts = Join-Path $Logs 'ALERTS.log'
+    if ($status -ne 'ok') {
+        # round 5 F1: every run that is not ok leaves one durable line here, whether or not an alert channel exists
+        # (newest last; /healthz shows the last line and says when no channel is configured)
+        $ch = if ($env:OPS_ALERT_URL) { 'sent to OPS_ALERT_URL' } else { 'NOT SENT: OPS_ALERT_URL is not set in ops-app.env' }
+        try { Add-Content -Path $alerts -Value "$($o.at) $status [$ch] $text (log: $($o.log))" -Encoding UTF8 } catch {}
+    }
     if ($env:OPS_ALERT_URL -and $status -ne 'ok') {
         try { Invoke-RestMethod -Method Post -Uri $env:OPS_ALERT_URL -Body "release-desk refresh $($status): $text" -TimeoutSec 20 | Out-Null }
-        catch { Add-Content -Path $log -Value "alert post failed: $($_.Exception.GetType().Name)" -Encoding UTF8 }
-    } elseif ($status -in @('failed', 'busy')) {
-        # no alert channel configured: a local pop-up for the logged-in user (nothing leaves this machine)
-        try { & msg.exe $env:USERNAME /TIME:21600 "Release Desk refresh $($status): $text (log: $(Split-Path $log -Leaf))" 2>$null } catch {}
+        catch {
+            Add-Content -Path $log -Value "alert post failed: $($_.Exception.GetType().Name)" -Encoding UTF8
+            try { Add-Content -Path $alerts -Value "$($o.at) $status [ALERT POST FAILED: $($_.Exception.GetType().Name)] the line above did not reach OPS_ALERT_URL" -Encoding UTF8 } catch {}
+        }
+    } elseif ($status -in @('failed', 'busy', 'warn')) {
+        # no alert channel configured: a local pop-up for the logged-in user (nothing leaves this machine).
+        # 'warn' is included since round 5 F1: a run that left the web copy on the old build used to be silent.
+        try { & msg.exe $env:USERNAME /TIME:21600 "Release Desk refresh $($status): $text (log: $(Split-Path $log -Leaf)). No alert channel: set OPS_ALERT_URL in ops-app.env." 2>$null } catch {}
     }
 }
 try { $lock = [IO.File]::Open($lockPath, 'OpenOrCreate', 'ReadWrite', 'None') }
@@ -96,11 +108,33 @@ function Wait-Steps($steps) {
     return $fail   # unrolled: the caller wraps it in @()
 }
 
+# round 5 F13: a run that died outside its own error handling leaves refresh-<stamp>-<step>.part.log files and a main
+# log that reads as "still running". This run holds refresh.lock, so no other run owns them: append each one to the
+# log of its own run (when that log still exists), then remove it. A file that is still held open is kept and logged.
+function Clear-OrphanParts {
+    foreach ($f in @(Get-ChildItem $Logs -Filter 'refresh-*.part.log' -ErrorAction SilentlyContinue)) {
+        if ($f.Name -like "refresh-$stamp-*") { continue }
+        try {
+            if ($f.Name -match '^(refresh-\d{8}-\d{6})-(.+)\.part\.log$') {
+                $step = $Matches[2]
+                $parent = Join-Path $Logs "$($Matches[1]).log"
+                if (Test-Path $parent) {
+                    Add-Content -Path $parent -Value "----- output of $step (orphan part log: this run ended without a result line; merged by run $stamp) -----" -Encoding UTF8
+                    Get-Content -Path $f.FullName -Encoding UTF8 | Add-Content -Path $parent -Encoding UTF8
+                }
+            }
+            Remove-Item $f.FullName -Force
+            $null = Write-Log "orphan part log of an earlier run merged and removed: $($f.Name)"
+        } catch { $null = Write-Log "orphan part log kept ($($f.Name)): $($_.Exception.Message)" }
+    }
+}
+
 $ok = $false
 $optFail = @()
 $runId = $null
 try {
     Write-Log "refresh start (offline=$Offline) python=$Py"
+    try { Clear-OrphanParts } catch { Write-Log "orphan part log clean-up skipped: $($_.Exception.Message)" }
     # one sync run = one id shared by the page data (manifest run_id), ops.db (sync_run) and the D1 copy (rd_sync)
     try { $runId = (& $Py -X utf8 (Join-Path $Backend 'sync_run.py') start --note $(if ($Offline) { 'offline' } else { 'scheduled' }) 2>$null | Select-Object -Last 1) }
     catch { $runId = $null }
@@ -155,11 +189,19 @@ try {
             $null = Write-Log 'overlap_collect not started: observe_collect failed'
         }
         $fail += @(Wait-Steps $par)
+        # round 5 D6: collect_ci_impact runs next to etl_window (both are long), so it read the degraded windows from
+        # the PREVIOUS run's P1_full\capacity.json. Now that this run's ETL has written the file, compute the tab again
+        # from the collector's own cache (--offline: no network call, same window end). Skipped when either step failed,
+        # or when the collector kept its last result, so a half-filled cache never replaces a good result.
+        if ($bk -and -not (@($fail) -match "step '(collect_ci_impact|etl_window)'") -and
+            -not (Select-String -Path $log -SimpleMatch 'ci impact: FAILED' -Quiet)) {
+            $fail += @(Wait-Steps @(Start-Step 'ci_impact_recompute' $Backend 'collect_ci_impact.py' @('--offline')))
+        }
         $tc = [int]((Get-Date) - $obs.T0).TotalSeconds
         Write-Log "collectors done in ${tc}s (parallel)"
         # Optional sources (review 3.4): their tabs keep the last good data and say so; a failure here does not block
         # the rest of the page. Every other collector is critical: a failure stops the run (nothing goes live).
-        $optional = @('collect_weekly', 'collect_ci_impact', 'etl_window')
+        $optional = @('collect_weekly', 'collect_ci_impact', 'etl_window', 'ci_impact_recompute')
         $optFail = @($fail | Where-Object { $f = $_; $optional | Where-Object { $f -like "step '$_'*" } })
         $fail = @($fail | Where-Object { $optFail -notcontains $_ })
         foreach ($f in $optFail) { Write-Log "optional source FAILED, last good data kept: $f" }
@@ -170,6 +212,8 @@ try {
     Invoke-Step 'build_today'   $CpuTests 'build_today.py'  -Isolated
     # review 10.5: verify the page after its last builder (Today), so every block it checks is the published one
     Invoke-Step 'verify_page'   $CpuTests 'verify_page.py'  -Isolated
+    # 2026-12-04: the CI cost numbers the page shows = an independent recomputation from the raw P1 tables; a mismatch stops the run
+    Invoke-Step 'check_data'    $CpuTests 'check_data.py'   -Isolated
     Invoke-Step 'export_static' $Backend  'export_static.py'
     # every tab on one snapshot (same collector run, same baseline, same entities, no future times): FAIL -> nothing goes live
     Invoke-Step 'check_sync' (Join-Path $App 'tests') 'check_sync.py'
@@ -235,6 +279,14 @@ try {
         if ($ok -and $rel -and (Test-Path $mf)) { try { $fa += @('--data-build', (Get-Content $mf -Raw | ConvertFrom-Json).build) } catch {} }
         try { & $Py -X utf8 (Join-Path $Backend 'sync_run.py') @fa 2>$null | Out-Null } catch {}
         Write-Log "sync run $runId finished: $st"
+    }
+    # round 5 F13: part logs of THIS run that were never merged (an error between Start-Step and Wait-Steps)
+    foreach ($f in @(Get-ChildItem $Logs -Filter "refresh-$stamp-*.part.log" -ErrorAction SilentlyContinue)) {
+        try {
+            Add-Content -Path $log -Value "----- output of $($f.Name) (not merged by its step) -----" -Encoding UTF8
+            Get-Content -Path $f.FullName -Encoding UTF8 | Add-Content -Path $log -Encoding UTF8
+            Remove-Item $f.FullName -Force
+        } catch {}
     }
     $lock.Close()
     # review R6: keep 30 days of logs (and never fewer than the last 30 runs)

@@ -17,7 +17,7 @@ CSS = r"""
 .pi-kb-cmd{font:11px ui-monospace,Consolas,monospace;background:var(--surface-2);border-radius:6px;padding:4px 6px;overflow-wrap:anywhere}
 .pi-kb-diff{font:11px/1.45 ui-monospace,Consolas,monospace;background:var(--surface-2);border-radius:8px;padding:8px;max-height:340px;overflow:auto;white-space:pre-wrap;overflow-wrap:anywhere;margin:6px 0}
 .pi-kb-diff .add{color:var(--series-3)}.pi-kb-diff .del{color:var(--critical,#c0392b)}.pi-kb-diff .hd{color:var(--text-muted)}
-.pi-kb-prop{border:1px solid var(--border-strong);border-radius:var(--r-box);padding:8px 10px;margin:8px 0}
+.pi-kb-prop{border:1px solid var(--border-strong);border-radius:var(--r-box);padding:8px 10px;margin:8px 0;overflow-wrap:anywhere}
 .pi-kb-ch{font-size:12px;margin:2px 0;overflow-wrap:anywhere}
 .pi-kb-links{display:flex;flex-wrap:wrap;gap:4px}
 /* PIKB:CSS:END */
@@ -67,6 +67,7 @@ JS = r"""
         d.proposals.map(p=>`<div class="pi-kb-prop"><b>${T('Update proposal','Đề xuất cập nhật')} #${esc(p.id)}</b> <span class="rd-prov derived" title="${T('made by kb.py rules from changed facts','kb.py tạo theo quy tắc từ fact đã đổi')}">${T('derived','suy ra')}</span> <span class="pi-why">${esc(p.trigger)} · ${T('from','từ')} v${esc(p.base)} · ${esc((p.at||'').replace('T',' ').slice(0,16))}</span>`+
           `<div>${(p.changes||[]).slice(0,8).map(c=>`<div class="pi-kb-ch obsraw">• ${esc(c.fact)}: ${esc(short(c.before))} → ${esc(short(c.after))}</div>`).join('')}</div>`+
           `<pre class="pi-kb-diff obsraw">${diffHtml(p.diff||'')}</pre><div class="pi-kb-act"><span class="pi-kb-cmd">python -X utf8 kb.py accept ${esc(p.id)}</span><button type="button" class="pi-btn" data-kbcopy="python -X utf8 kb.py accept ${esc(p.id)}">${T('Copy accept','Copy accept')}</button><button type="button" class="pi-btn" data-kbcopy="python -X utf8 kb.py reject ${esc(p.id)}">${T('Copy reject','Copy reject')}</button></div></div>`).join('')+
+        (d.shown?`<p class="pi-why" data-kb-shown>${T(`The text below is built from the facts of ${esc(String(d.shown.at||'').replace('T',' ').slice(0,16))} (update proposal #${esc(d.shown.proposal)}, not accepted yet), not the stored v${esc(d.v)}, whose facts have changed. To edit it, accept the proposal first: python -X utf8 kb.py accept ${esc(d.shown.proposal)}`,`Nội dung dưới đây được dựng từ fact lúc ${esc(String(d.shown.at||'').replace('T',' ').slice(0,16))} (đề xuất cập nhật #${esc(d.shown.proposal)}, chưa được chấp nhận), không phải bản v${esc(d.v)} đã lưu, vì fact của bản đó đã đổi. Muốn sửa, hãy chấp nhận đề xuất trước: python -X utf8 kb.py accept ${esc(d.shown.proposal)}`)}</p>`:'')+
         `<textarea class="pi-kb-ta obsraw" id="piKbTa" spellcheck="false" aria-label="${esc(sel)}">${esc(d.body)}</textarea>`+
         `<div class="pi-kb-act"><button type="button" class="pi-btn" data-kbdl="${esc(file)}">${T('Download .md','Tải .md')}</button><button type="button" class="pi-btn" data-kbcopy="${esc(save)}">${T('Copy save command','Copy lệnh lưu')}</button><button type="button" class="pi-btn" data-kbreset>${T('Reset','Khôi phục')}</button>`+
         `<span class="pi-why">${T('The page is read-only: save the file, then run the command in ops-app/backend. It becomes a new version (author: human).','Trang chỉ đọc: lưu file rồi chạy lệnh trong ops-app/backend. Nó thành phiên bản mới (tác giả: human).')}</span></div>`+

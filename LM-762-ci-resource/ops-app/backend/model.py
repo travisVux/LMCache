@@ -72,9 +72,10 @@ def verdict(con, tag):
     runs = publish_runs(con, tag)
     checked = [x for x in m if x["present"] is not None]
     missing = [x for x in checked if not x["ok"]]
+    unchecked = [x for x in m if x["present"] is None and x["code"] in GATING_ARTIFACTS]   # round 5 B-12: a registry that did not answer
     if any(r["status"] in ("in_progress", "queued", "waiting") for r in runs):
         v = "in_progress"
-    elif not checked:
+    elif not checked or unchecked:
         v = "no_data"
     elif not missing:
         v = "shipped"
@@ -84,7 +85,7 @@ def verdict(con, tag):
         v = "partial"
     reason = ", ".join(x["label"] for x in missing)
     return dict(verdict=v, missing=[dict(code=x["code"], label=x["label"], detail=x["detail"]) for x in missing],
-                n_expected=len(m), n_ok=len(checked) - len(missing), reason=reason,
+                n_expected=len(m), n_ok=len(checked) - len(missing), reason=reason, unchecked=[x["label"] for x in unchecked],
                 publish_red=any(r["conclusion"] == "failure" for r in runs), runs=runs)
 
 
@@ -111,9 +112,42 @@ def releases(con, limit=12):
 
 
 def _dev_builds(con, slug):
-    return rows(con, """SELECT number, state, created_at, url FROM bk_build
+    return rows(con, """SELECT number, state, created_at, url, commit_sha FROM bk_build
                         WHERE pipeline=? AND branch='dev' AND state IN ('passed','failed')
                         ORDER BY created_at DESC LIMIT 10""", slug)
+
+
+def _alt_build(con, slug):
+    """Round 5 B-02: the newest finished build of a gate pipeline that ran on a dev commit under ANOTHER branch name (the weekly
+    full build pushes dev's commit to ci-weekly-full). Evidence only: release_gate.dev_gate_rows never counts it. A dev commit =
+    the commit of any dev-branch build in bk_build, or the head commit of a weekly run on dev. Fork branches (user:branch) are out."""
+    try:
+        b = one(con, """SELECT number, state, created_at, url, branch, commit_sha FROM bk_build
+                        WHERE pipeline=? AND branch!='dev' AND branch NOT LIKE '%:%' AND state IN ('passed','failed')
+                          AND commit_sha IN (SELECT commit_sha FROM bk_build WHERE branch='dev' AND commit_sha IS NOT NULL
+                                             UNION SELECT head_sha FROM weekly_gha_run WHERE head_branch='dev')
+                        ORDER BY created_at DESC LIMIT 1""", slug)
+    except Exception:  # noqa: BLE001 - weekly tables not created yet (old database): no evidence to show
+        return None
+    try:   # a weekly build the Buildkite collector did not keep: the weekly tables still have its number, state and link
+        wp = one(con, """SELECT p.number, p.state, r.created_at, p.url, COALESCE(l.branch, 'ci-weekly-full') branch, r.head_sha commit_sha
+                         FROM weekly_gha_pipeline p JOIN weekly_gha_run r ON r.run_id=p.run_id
+                         LEFT JOIN weekly_gha_lane l ON l.run_id=p.run_id AND l.device=p.device
+                         WHERE p.slug=? AND r.head_branch='dev' AND p.state IN ('passed','failed')
+                         ORDER BY r.created_at DESC LIMIT 1""", slug)
+    except Exception:  # noqa: BLE001
+        wp = None
+    if wp and (not b or (wp["created_at"] or "") > (b["created_at"] or "")):
+        b = wp
+    if not b:
+        return None
+    try:
+        w = one(con, """SELECT r.run_number FROM weekly_gha_pipeline p JOIN weekly_gha_run r ON r.run_id=p.run_id
+                        WHERE p.slug=? AND p.number=? LIMIT 1""", slug, b["number"])
+    except Exception:  # noqa: BLE001
+        w = None
+    return dict(number=b["number"], state=b["state"], created_at=b["created_at"], url=b["url"], branch=b["branch"],
+                commit=b["commit_sha"], via=f"weekly full build #{w['run_number']}" if w else None)
 
 
 def dev_gate_state(con, now=None):
@@ -121,7 +155,8 @@ def dev_gate_state(con, now=None):
     unknown / no_data). The one place that decides what a dev build is worth."""
     now = now or datetime.now(timezone.utc)
     return release_gate.dev_gate_rows({s: _dev_builds(con, s) for s in DEV_GATE_PIPELINES}, DEV_GATE_PIPELINES,
-                                      REQUIRED_DEV_PIPELINES, now, GATE_STALE_DAYS)
+                                      REQUIRED_DEV_PIPELINES, now, GATE_STALE_DAYS,
+                                      alt={s: _alt_build(con, s) for s in DEV_GATE_PIPELINES})
 
 
 def dev_gates(con, now=None):
@@ -131,8 +166,12 @@ def dev_gates(con, now=None):
         bs = _dev_builds(con, st["slug"])
         if not bs:
             continue
+        # round 5 T7: the last green build and the first red build after it; the same commit = no code change in between
+        i = next((k for k, b in enumerate(bs) if b["state"] == "passed"), None)
+        flip = dict(green=bs[i]["number"], red=bs[i - 1]["number"], red_url=bs[i - 1]["url"],
+                    same_commit=bool(bs[i].get("commit_sha")) and bs[i].get("commit_sha") == bs[i - 1].get("commit_sha")) if i else None
         out.append(dict(slug=st["slug"], last=bs[0], last_pass=st["last_pass"], recent=[b["state"] for b in reversed(bs)],
-                        state=st["state"], age_d=st["age_d"], required=st["required"]))
+                        state=st["state"], age_d=st["age_d"], required=st["required"], aged=st.get("aged", False), alt=st.get("alt"), flip=flip))
     return out
 
 
@@ -157,37 +196,91 @@ def decision_hints(con, line, latest):
     return hints
 
 
+def _ver(line):
+    return tuple(int(x) for x in re.findall(r"\d+", line or "")[:3])
+
+
+def has_prep(line):
+    return bool(line) and (RELEASE_DIR(line) / "RELEASE_PREP.md").is_file()
+
+
+def newest_prep_line(upto=None):
+    """The newest release line (<= upto) whose release-<line>/RELEASE_PREP.md exists on disk, or None (round 5 B-07)."""
+    found = []
+    try:
+        for p in RELEASE_DIR("0").parent.glob("release-*/RELEASE_PREP.md"):
+            ln = p.parent.name[len("release-"):]
+            if re.fullmatch(r"\d+\.\d+\.\d+", ln) and (not upto or _ver(ln) <= _ver(upto)):
+                found.append(ln)
+    except OSError:
+        return None
+    return max(found, key=_ver) if found else None
+
+
+def carried_line(con, line):
+    """Round 5 T6 / B-06: when release-<line>/RELEASE_PREP.md does not exist, the open carry-over blockers and decisions of the
+    newest older line stay on the page as "carried from <line>" (they were dropped silently when the line moved). None when
+    the line has its own prep doc: that doc is where the items are reviewed."""
+    if not line or has_prep(line):
+        return None
+    ls = [r["line"] for r in rows(con, """SELECT line FROM blocker WHERE kind='carryover' AND status='open'
+                                          UNION SELECT line FROM decision WHERE status='open'""")]
+    ls = [x for x in ls if _ver(x) < _ver(line)]
+    return max(ls, key=_ver) if ls else None
+
+
 def blockers(con, line, latest, now=None):
     out = rows(con, """SELECT id, code, kind, title, status, fix_ref, evidence, opened_at, source FROM blocker
                        WHERE line=? AND status='open' AND title NOT LIKE '%found in%' ORDER BY kind, code""", line)
+    cf = carried_line(con, line)
+    if cf:
+        for b in rows(con, """SELECT id, code, kind, title, status, fix_ref, evidence, opened_at, source FROM blocker
+                              WHERE line=? AND status='open' AND kind='carryover' ORDER BY code""", cf):
+            out.append(dict(b, carried_from=cf))
     if latest:
         v = verdict(con, latest)
         for x in v["missing"]:
-            out.append(dict(id=f"{line}:artifact:{x['code']}", code=x["label"], kind="artifact",
+            # round 5 B-11: the id names the TAG, so a known_issue / accept recorded for an rc does not also clear the final tag
+            # round 5 T12: while the publish run of the tag is still running a missing artifact is "pending", not a blocker yet
+            out.append(dict(id=f"{line}:artifact:{x['code']}@{latest}", code=x["label"], kind="artifact",
                             title=f"{latest}: {x['label']} — {x['detail'] or 'missing'}", status="open",
                             evidence=next((m["url"] for m in matrix(con, latest) if m["code"] == x["code"]), None),
-                            source="registries"))
+                            source="registries", **(dict(pending=True) if v["verdict"] == "in_progress" else {})))
         for r in v["runs"]:
             for j in r["failed_jobs"]:
                 out.append(dict(id=f"{line}:publish:{j['job_id']}", code=j["name"], kind="publish",
                                 title=f"{latest} publish ({r['event']}): {j['name']}", detail=j["error_line"],
                                 status="open", evidence=j["url"], source="publish.yml"))
         cli = next((m for m in matrix(con, latest) if m["code"] == "pypi:lmcache-cli"), None)
+        c2 = next((b for b in out if b["code"] == "C2" and b["kind"] == "carryover"), None)
         for b in out:
             if b["code"] == "C2" and cli and not cli["ok"]:
                 b["fact"] = f"PyPI lmcache-cli for {latest}: {cli['detail']}"
+            # round 5 T6: the open carry-over item C2 is the cause of this gap and names its fix: show it on the artifact row
+            if b["kind"] == "artifact" and ":artifact:pypi:lmcache-cli" in b["id"] and c2 and c2.get("fix_ref"):
+                b["known_fix"] = dict(ref="C2" + (f", carried from {c2['carried_from']}" if c2.get("carried_from") else ""),
+                                      ref_vi="C2" + (f", mang từ {c2['carried_from']}" if c2.get("carried_from") else ""), id=c2["id"], text=re.sub(r"\s+", " ", c2["fix_ref"].replace("`", "")).strip())
     gates = dev_gates(con, now)
     for g in gates:
-        if g["state"] == "red":      # fresh red only: an old red build has no verdict (release_gate: unknown)
+        if g["state"] == "red":      # red = the newest finished dev build failed, however old (round 5 T3 / B-05: age never clears a red)
             key = f"{line}:ci:{g['slug']}"
             if not any(b["id"] == key for b in out):
                 out.append(dict(id=key, code=g["slug"], kind="ci", title=f"dev red on {g['slug']}", status="open",
                                 evidence=g["last"]["url"], source="Buildkite"))
+            old = f", {max(1, round(g['age_d']))} d ago, no newer dev build" if g.get("aged") and g.get("age_d") is not None else ""
+            f = g.get("flip")
             for b in out:
                 if b["id"] == key:
-                    b["fact"] = f"last dev build #{g['last']['number']} failed; last pass {(g['last_pass'] or '—')[:10]}"
+                    b["fact"] = f"last dev build #{g['last']['number']} failed{old}; last pass {(g['last_pass'] or '—')[:10]}"
+                    b["aged"], b["age_d"], b["as_of"] = bool(g.get("aged")), g.get("age_d"), g["last"].get("created_at")
+                    if f and f["same_commit"] and not b.get("next"):   # round 5 T7: an action on the row, not three clicks deep
+                        b["rebuild_url"] = f["red_url"]
+                        b["next"] = dict(en=f"No code change between green #{f['green']} and red #{f['red']} (same commit): rebuild on Buildkite first, "
+                                            "then find the failing job if it is red again",
+                                         vi=f"Không có thay đổi code giữa build xanh #{f['green']} và build đỏ #{f['red']} (cùng commit): rebuild trên Buildkite trước, "
+                                            "nếu vẫn đỏ thì tìm job lỗi")
     # ci blockers from older snapshots that are green again are no longer blockers
-    not_red = {g["slug"] for g in gates if g["state"] != "red"}   # green again, or too old to say: not a blocker (the gate lists it)
+    not_red = {g["slug"] for g in gates if g["state"] != "red"}   # green again, or a green too old to prove it: the gate lists it as unknown
     out = [b for b in out if not (b["kind"] == "ci" and b["code"] in not_red)]
     order = {"publish": 0, "artifact": 1, "ci": 2, "pr": 3, "carryover": 4}
     return sorted(out, key=lambda b: order.get(b["kind"], 9))
@@ -204,8 +297,13 @@ def overview(con, now=None):
                      vi=f"Đã ra {latest['tag']} → tiếp theo: rc{latest['seq'] + 1} hoặc v{line}")
     else:
         phase = dict(en="Stable out → plan the next line", vi="Đã ra stable → lên kế hoạch dòng tiếp theo")
+    now = now or datetime.now(timezone.utc)
     hints = decision_hints(con, line, latest["tag"]) if latest else {}
     decs = rows(con, "SELECT * FROM decision WHERE line=? ORDER BY code", line)
+    cf = carried_line(con, line) if line else None
+    if cf and not decs:   # round 5 T6 / B-06: no prep doc for this line yet -> the open decisions of the previous line stay visible
+        decs = [dict(d, carried_from=cf) for d in rows(con, "SELECT * FROM decision WHERE line=? AND status='open' ORDER BY code", cf)]
+        hints = decision_hints(con, cf, latest["tag"]) if latest else {}
     for d in decs:
         d["hint"] = hints.get(d["code"])
     bl = blockers(con, line, latest["tag"] if latest else None, now)
@@ -221,7 +319,7 @@ def overview(con, now=None):
         tv = title_vi(b.get("title"))
         if tv:
             b["title_vi"] = tv   # expert review R2: evidence older than 48 h cannot decide the verdict on its own
-        b["stale"] = b.get("src") in stale_src
+        b["stale"] = b.get("src") in stale_src or bool(b.get("pending"))   # pending (publish still running): re-check, not a blocker yet
         apply_policy(b, open_dec, line, rel_tags)
         r = rec.get(b["id"])
         if r:   # round 2 A4 / B5 / D-1: a recorded decision; known issue / accepted gap no longer gates this line
@@ -230,12 +328,40 @@ def overview(con, now=None):
                 b.update(gating=False, policy="decided")
     # ONE verdict (release_gate.py): the status ladder of the banner, the Today strip and the Coming checklist all derive from it
     all_open = sorted(d["code"] for d in decs if (d.get("status") or "open") == "open")
-    next_rc = f"v{line}rc{latest['seq'] + 1}" if latest and latest["kind"] == "rc" else None
+    nxt = ".".join(line.split(".")[:-1] + [str(int(line.split(".")[-1]) + 1)]) if line and line.split(".")[-1].isdigit() else None
+    # round 5 T15: after a final / post tag the gate is about rc1 of the next line, and says so ("NO-GO for v0.5.10rc1")
+    next_rc = f"v{line}rc{latest['seq'] + 1}" if latest and latest["kind"] == "rc" else (f"v{nxt}rc1" if latest and nxt else None)
+    prep = dict(line=line, path=f"release-{line}/RELEASE_PREP.md", missing=bool(line) and not has_prep(line), carried_from=cf,
+                newest=newest_prep_line(line)) if line else None
+    notes = []
+    if prep and prep["missing"]:   # round 5 B-06: a missing prep doc is said on the page, never shown as "nothing open"
+        nc, nd = sum(1 for b in bl if b.get("carried_from")), sum(1 for d in decs if d.get("carried_from"))
+        notes.append(dict(kind="prep_missing",
+                          en=f"{prep['path']} does not exist" + (f": {nc} carry-over blocker{'s' if nc != 1 else ''} and {nd} decision{'s' if nd != 1 else ''} "
+                                                                 f"are carried from {cf}, not reviewed for {line}" if cf else ": no carry-over list and no decision list for this line"),
+                          vi=f"Chưa có {prep['path']}" + (f": {nc} blocker mang sang và {nd} quyết định được mang từ {cf}, chưa rà lại cho {line}" if cf
+                                                         else ": dòng này chưa có danh sách blocker mang sang và quyết định")))
+    ta = next((a for a in ages if a["key"] == "trace_agent"), None)
+    if ta and (ta["stale"] or ta["age_h"] is None) and not any(b["kind"] == "pr" and b.get("gating", True) for b in bl):
+        # round 5 T8: an old bug source and "0 blocking bugs" is not a clean zero
+        old = f"is {max(1, round(ta['age_h'] / 24))} d old" if ta["age_h"] is not None else "has no date"
+        old_vi = f"đã cũ {max(1, round(ta['age_h'] / 24))} ngày" if ta["age_h"] is not None else "không có ngày cập nhật"
+        notes.append(dict(kind="bug_source_old", en=f"Bug check (Trace Agent) {old}: 0 release-blocking bugs is not confirmed",
+                          vi=f"Nguồn kiểm bug (Trace Agent) {old_vi}: 0 bug chặn release là chưa được xác nhận"))
+    wb = weekly_badge(con)
+    wl = wb.get("latest")
+    wt = release_gate.parse_time(wl["created_at"]) if wl else None
+    wage = (now - wt).total_seconds() / 86400 if wt else None
+    wk = dict(number=wl["run_number"], state=wl["verdict"], at=wl["created_at"], url=wl["url"], age_d=None if wage is None else round(wage, 1),
+              stale=wage is None or wage > 8) if wl else None   # round 5 B-04: shown beside the verdict; not a gate input
     gate = release_gate.release_gate(bl, dev_gate_state(con, now), all_open, [d["code"] for d in decs if d["code"] in all_open and d.get("hint")],
-                                     next_rc=next_rc, latest=latest and latest["tag"], stale_days=GATE_STALE_DAYS)
+                                     next_rc=next_rc, latest=latest and latest["tag"], stale_days=GATE_STALE_DAYS, weekly=wk, notes=notes,
+                                     carried_from=cf)
+    gate["as_of"] = now.strftime("%Y-%m-%dT%H:%M:%SZ")   # round 5 B-05: the verdict is true at this time; the page prints it
     for a in (gate.get("after") or {}).get("actions") or []:   # WP-B: who can lift it; none found -> the page says "no owner set"
         a["owner"] = next((o for o in map(pipeline_owner, a.get("slugs") or []) if o), None)
     status = gate["status"]
+    pub = publishing(con, latest["tag"]) if latest else None
     # what decides first: gating and fresh, then gating but old, then known issues / waiting on a decision
     bl.sort(key=lambda b: (not b.get("gating", True), b["stale"]))
     shipped = bool(latest and stable and latest["tag"] == stable["tag"] and latest["kind"] in ("final", "post"))
@@ -243,11 +369,12 @@ def overview(con, now=None):
     if shipped and stable["published_at"]:
         t0 = datetime.fromisoformat(stable["published_at"].replace("Z", "+00:00"))
         until = t0.timestamp() + WATCH_DAYS * 86400
-        nxt = ".".join(line.split(".")[:-1] + [str(int(line.split(".")[-1]) + 1)]) if line and line.split(".")[-1].isdigit() else None
         watch = dict(until=datetime.fromtimestamp(until, timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
                      over=datetime.now(timezone.utc).timestamp() > until, next_line=nxt,
-                     next_prep=bool(nxt and (RELEASE_DIR(nxt) / "RELEASE_PREP.md").is_file()))
+                     next_prep=bool(nxt and (RELEASE_DIR(nxt) / "RELEASE_PREP.md").is_file()),
+                     prep_src=newest_prep_line(nxt))   # round 5 B-07: the prep doc that exists, to copy from
     return dict(ages=ages, good=good_target(con, stable and stable["tag"]), ready=ready_queue(con), shipped=shipped, watch=watch,
+        prep=prep, publishing=pub, release_owner=(os.environ.get("OPS_RELEASE_OWNER") or "").strip() or None,
         policy=dict(gating=sorted(GATING_ARTIFACTS), decision=ARTIFACT_DECISION, platform=PLATFORM_JOB, watch_days=WATCH_DAYS),
         stable=stable and dict(tag=stable["tag"], at=stable["published_at"], url=stable["url"]),
         latest=latest and dict(tag=latest["tag"], at=latest["published_at"], kind=latest["kind"], url=latest["url"]),
@@ -325,6 +452,16 @@ def ci_impact(con):
         d["after_only"] = bool(d["after_only"])
         d["values"] = by.get(d["key"], {})
     return dict(meta, versions=vs, metrics=ds)
+
+
+def publishing(con, tag):
+    """Round 5 T12: the publish run of the tag that is still queued or running, with its job count, else None. While it runs
+    the banner says "Publishing" and missing artifacts are held as re-check items instead of blockers."""
+    r = next((x for x in publish_runs(con, tag) if x["status"] in ("in_progress", "queued", "waiting")), None)
+    if not r:
+        return None
+    done = (one(con, "SELECT COUNT(*) n FROM wf_job WHERE run_id=? AND conclusion IS NOT NULL", r["run_id"]) or {}).get("n") or 0
+    return dict(tag=tag, status=r["status"], event=r["event"], url=r["url"], jobs=r["jobs"], done=done, since=r["created_at"])
 
 
 def weekly_badge(con):
@@ -413,12 +550,18 @@ def source_ages(con, line=None):
         dict(key="observe_snapshot", label="observe_snapshot.json (PRs, dev builds)", at=_jget("observe_snapshot.json", "at")),
         dict(key="ops_ci_24h", label="ops_ci_24h.json (CI last 24 h)", at=_jget("ops_ci_24h.json", "at")),
         dict(key="trace_agent", label="Trace Agent", at=(_jget("ops_tabs.json", "ta_meta") or {}).get("updated")),
-        dict(key="report1130", label="report1130.json (window end)", at=_jget("report1130.json", "until")),
+        dict(key="report1130", label="report1130.json (last data)", at=(_jget("report1130.json", "cap") or {}).get("data_end") or _jget("report1130.json", "until")),
         dict(key="release_prep", label=f"release-{line}/RELEASE_PREP.md", at=_prep_date(RELEASE_DIR(line) / "RELEASE_PREP.md") if line else None),
     ]
     for x in out:
         x["age_h"] = _age_h(x["at"])
         x["stale"] = x["age_h"] is not None and x["age_h"] > STALE_H
+    # round 5 B-06: a prep doc that does not exist is "missing", not "fresh" (at = None used to read as not stale)
+    p = out[-1]
+    p["missing"] = bool(line) and not has_prep(line)
+    if p["missing"]:
+        src = newest_prep_line(line)
+        p["label"] += " (missing" + (f"; newest prep doc: release-{src}" if src else "") + ")"
     return out
 
 
@@ -503,8 +646,29 @@ def title_vi(t):
     return v if v != t else None
 
 
-def decide_cmd(bid):
-    return f'python -X utf8 ops-app/backend/decide.py record {bid} --action post1|upload|known_issue|accept --reason "..." --by <name>'
+DECIDE_CHOICES = [("post1", "Fix release (.post1)", "Bản sửa (.post1)"), ("upload", "Upload the file", "Upload file"),
+                  ("known_issue", "Known issue", "Vấn đề đã biết"), ("accept", "Accept the gap", "Chấp nhận thiếu sót")]
+DECIDE_WHERE = dict(en="Run on the release PC, in the folder LM-762-ci-resource (it writes ops-app/data/ops.db). "
+                       "Recorded under $OPS_RELEASE_OWNER, or your login name. The page shows it after the next refresh.",
+                    vi="Chạy trên máy release, trong thư mục LM-762-ci-resource (lệnh ghi vào ops-app/data/ops.db). "
+                       "Ghi dưới tên $OPS_RELEASE_OWNER, hoặc tên đăng nhập của bạn. Trang hiện quyết định sau lần refresh kế tiếp.")
+
+
+def _sh(text):
+    """Text that is safe inside double quotes in bash and PowerShell: ASCII letters, digits and plain punctuation only."""
+    t = (text or "").replace("—", "-").replace("–", "-")
+    return re.sub(r"\s+", " ", re.sub(r"[^A-Za-z0-9 .,:;_()/+#=-]", " ", t)).strip()
+
+
+def decide_cmd(bid, action="known_issue", why=""):
+    """One command that runs as pasted (round 5 T1): one action, a real reason (the blocker's own title; edit it to add why),
+    no `a|b` choice list and no <placeholder>. --by is left out: decide.py reads $OPS_RELEASE_OWNER, then the login name."""
+    return f'python -X utf8 ops-app/backend/decide.py record {bid} --action {action} --reason "{_sh(why) or action}"'
+
+
+def decide_cmds(b):
+    """The four choices of a publish gap, each as its own complete command (the page shows one copy button per choice)."""
+    return [dict(action=a, en=en, vi=vi, cmd=decide_cmd(b["id"], a, b.get("title"))) for a, en, vi in DECIDE_CHOICES]
 
 
 SRC_OF_KIND = {"publish": "ops_db", "artifact": "ops_db", "ci": "observe_snapshot", "pr": "trace_agent", "carryover": "release_prep"}
@@ -513,7 +677,7 @@ SRC_OF_KIND = {"publish": "ops_db", "artifact": "ops_db", "ci": "observe_snapsho
 def apply_policy(b, open_dec, line, rel_tags):
     """Gating policy (config.GATING_ARTIFACTS): platform wheels and optional images are known issues, an artifact whose need is
     an open decision waits on it, a blocker that belongs to another (older) line does not decide this line."""
-    aid = (b.get("id") or "").split(":artifact:")[-1] if ":artifact:" in (b.get("id") or "") else None
+    aid = (b.get("id") or "").split(":artifact:")[-1].split("@")[0] if ":artifact:" in (b.get("id") or "") else None   # id ends in @<tag> (B-11)
     if b["kind"] == "artifact" and aid:
         dec = ARTIFACT_DECISION.get(aid)
         if dec and dec in open_dec:
@@ -591,7 +755,9 @@ def enrich_blockers(con, bl):
                              vi=f"{tag} là tag final: chọn giữa {tag}.post1 có bản sửa, upload riêng artifact này, "
                                 "hoặc nêu là vấn đề đã biết trong release note, rồi ghi lại quyết định.")
         if b["kind"] in ("artifact", "publish"):
-            b["decide_cmd"] = decide_cmd(b["id"])
+            b["decide_cmds"] = decide_cmds(b)   # round 5 T1 / T2: one runnable command per choice + where it has to be run
+            b["decide_cmd"] = next(c["cmd"] for c in b["decide_cmds"] if c["action"] == "known_issue")
+            b["decide_where"] = DECIDE_WHERE
     return bl
 
 

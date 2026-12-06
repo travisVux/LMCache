@@ -92,6 +92,79 @@ print(tot)
 for a in areas:
     print(f"{a['id']:10s} {a['files']:3d} {a['passed']:5d} {a['secs']:4d}s")
 
+
+# ---- review round 5, E3 / E6: the inventory is ONE CI job of gates.SNAP_AT. Every block that uses it prints that date, and how
+# far dev has moved since (read-only `git ls-tree` on the local clone: no fetch, nothing written). f[9] = 1: the file is no
+# longer at that path on dev. JOBMAP lets the explorer answer a CI job / pipeline / workload name instead of "No file matches".
+def _snapshot():
+    import datetime as _dt
+    import subprocess
+    from gates import SNAP_AT, SNAP_COMMIT
+    age = (_dt.datetime.now(_dt.timezone.utc).date() - _dt.date.fromisoformat(SNAP_AT)).days
+    repo = os.path.abspath(os.path.join(S, "..", "..", "..", "..", "third_party", "LMCache"))
+    run = lambda *a: subprocess.check_output(["git", "-C", repo] + list(a), text=True, encoding="utf-8", errors="replace", stderr=subprocess.DEVNULL)
+    snap = dict(at=SNAP_AT, commit=SNAP_COMMIT, age_d=age, warn=age > 14, files=len(files), drift=None, dev=None, tree=[])
+    en = f"Snapshot of {SNAP_AT}: one CI job on PR commit {SNAP_COMMIT}, {age} days old."
+    vi = f"Bản chụp ngày {SNAP_AT}: một job CI trên commit PR {SNAP_COMMIT}, đã {age} ngày."
+    try:
+        tree = run("ls-tree", "-r", "--name-only", "origin/dev", "--", "tests", "examples", ".buildkite/k3_tests/multiprocess/scripts/workloads", ".github/scripts").splitlines()
+        ref = run("log", "-1", "--format=%h %cs", "origin/dev").split()
+    except Exception:  # noqa: BLE001  (no clone or no git: the date still shows, the drift does not)
+        tree, ref = [], []
+    dev = {p for p in tree if p.startswith(("tests/", "examples/"))}
+    if dev and len(ref) == 2:
+        known = {f[0] for f in files} | {n[0] for n in notrun}
+        gone = [f for f in files if f[0] not in dev]
+        new = [p for p in dev if re.search(r"(^|/)test_[^/]*\.py$", p) and p not in known]
+        nr_gone = sum(1 for n in notrun if n[0] not in dev)
+        for f in files:
+            f.append(int(f[0] not in dev))
+        for n in notrun:
+            n.append(int(n[0] not in dev))
+        for a in areas:
+            a["gone"] = sum(1 for f in files if f[1] == a["id"] and f[9])
+        snap.update(dev=dict(ref=ref[0], at=ref[1]), gone=len(gone), gone_tests=sum(f[2] for f in gone), new=len(new), nr_gone=nr_gone, tree=tree,
+                    drift=[f"{len(gone)} of {len(files)} listed files ({sum(f[2] for f in gone):,} of {tot['passed']:,} tests) moved or deleted on dev since, {len(new)} new test files not shown (dev at {ref[0]}, {ref[1]})",
+                           f"{len(gone)} trên {len(files)} file trong danh sách ({sum(f[2] for f in gone):,} trên {tot['passed']:,} test) đã chuyển chỗ hoặc bị xoá trên dev từ đó, {len(new)} file test mới chưa hiển thị (dev ở {ref[0]}, {ref[1]})"])
+        en += f" Since then on dev ({ref[0]}, {ref[1]}): {len(gone)} of {len(files)} listed files ({sum(f[2] for f in gone):,} of {tot['passed']:,} tests) moved or deleted, {len(new)} new test files not shown."
+        vi += f" Từ đó trên dev ({ref[0]}, {ref[1]}): {len(gone)} trên {len(files)} file trong danh sách ({sum(f[2] for f in gone):,} trên {tot['passed']:,} test) đã chuyển chỗ hoặc bị xoá, {len(new)} file test mới chưa hiển thị."
+    else:
+        for f in files:
+            f.append(0)
+        for n in notrun:
+            n.append(0)
+        en += " The change on dev since then could not be computed in this build (no local clone)."
+        vi += " Bản build này không tính được thay đổi trên dev từ đó (không có clone local)."
+    snap["note"] = [en, vi]
+    return snap
+
+
+def _jobmap(tree):
+    """CI names a reader may search for -> what they are and where to look: [aliases, name, kind, files, goto, EN, VI]."""
+    from gates import JOBS, RELEASE_GATE, WORKLOADS
+    wl_dir, out = ".buildkite/k3_tests/multiprocess/scripts/workloads/", []
+    where = {"k3u": [".buildkite/k3_tests/unit/run.sh"], "ght": [".github/workflows/test.yml"], "cpud": [".github/workflows/cpu_device.yml"],
+             "cq": [".github/workflows/code_quality_checks.yml"], "k3mp": [".buildkite/k3_tests/multiprocess/pipeline.yml"],
+             "k3mps": [".buildkite/k3_tests/multiprocess/smoke-pipeline.yml"]}
+    for j in JOBS:
+        nm = j["name"].split(" · ")[0]
+        out.append([[nm.lower(), "buildkite/" + nm.lower()], nm, "job", where.get(j["id"], []), "gates/guide", j["what"][0], j["what"][1]])
+    for p in (RELEASE_GATE or {}).get("pipelines", []):
+        if not any(p == o[1] for o in out):
+            out.append([[p, "buildkite/" + p], p, "devgate", [], "gates/release", "", ""])
+    for w in WORKLOADS:
+        base = w["name"].replace("_", "-")
+        fs = [p for p in tree if p.startswith(wl_dir) and p.rsplit("/", 1)[-1] in (base + ".sh", base + ".py")]
+        if w["name"] == "cpu_e2e_validation":
+            fs = [p for p in tree if p.endswith("run-cpu-e2e-validation.sh")] or [".github/scripts/run-cpu-e2e-validation.sh"]
+        out.append([[w["name"], base], w["name"], "workload", fs, "gates/workloads", w["checks"][0], w["checks"][1]])
+    return out
+
+
+SNAP = _snapshot()
+JOBMAP = _jobmap(SNAP.pop("tree"))
+print("snapshot:", SNAP["note"][0])
+
 DATA = json.dumps(dict(areas=areas, files=files, notrun=notrun, cols=SETUP_COLS, tot=tot), ensure_ascii=False, separators=(",", ":")).replace("</", "<\\/")
 
 CSS = r"""
@@ -310,6 +383,7 @@ JS = r"""
     if(a.group!==lastG){lastG=a.group;const g=el('tr',{class:'grp'}),gt=el('td',{colspan:'6'});gt.append(NO(GN[a.group]),document.createTextNode(a.group));g.appendChild(gt);tb.appendChild(g);}
     const tr=el('tr',{class:'ar','data-area':a.id,tabindex:'0','aria-expanded':'false'});
     const nm=el('td',{class:'nm'});nm.append(el('span',{class:'car'},'▸'),NO(AC[a.id]),document.createTextNode(a.name));
+    if(a.gone)nm.appendChild(el('span',{class:'tag gone'},a.gone===a.files?'all files moved or deleted on dev':`${a.gone} of ${a.files} files moved or deleted on dev`));   // E3
     const c1=el('td'),b1=el('div',{class:'hb'});b1.append(el('i',{style:`width:${Math.max(2,140*a.passed/maxP)}px;background:var(--series-1)`}),el('span',{},fmt(a.passed)));c1.appendChild(b1);
     const c2=el('td'),b2=el('div',{class:'hb'});b2.append(el('i',{style:`width:${Math.max(2,110*a.secs/maxS)}px;background:var(--series-2)`}),el('span',{},a.secs+' s'));c2.appendChild(b2);
     tr.append(nm,c1,c2,el('td',{class:'num'},a.files),el('td',{class:'num'},a.skipped||'—'),el('td',{class:'num'},a.notrun||'—'));
@@ -353,12 +427,19 @@ JS = r"""
     if(hit.length){const ul=el('ul');hit.forEach(h=>ul.appendChild(el('li',{},h)));td.appendChild(ul);}return td;}
   addEventListener('langchange',()=>{const open=[...document.querySelectorAll('details.tf[open]')].map(d=>d.dataset.path);render();
     open.forEach(p=>{const d=document.querySelector(`details.tf[data-path="${CSS.escape(p)}"]`);if(d)d.open=true;});});
+  const VI=()=>!!(window.I18N&&I18N.lang==='vi');
+  // E3: the snapshot date and the drift against dev on every block that uses the inventory (D.snap, built by _snapshot())
+  function snapFill(){const S=D.snap;if(!S)return;window.rdSnap=S;document.querySelectorAll('[data-snap="inv"]').forEach(p=>{p.textContent=S.note[VI()?1:0];p.classList.toggle('snap-warn',!!S.warn);});}
+  addEventListener('langchange',snapFill);
   function fileNode(f){
-    const d=el('details',{class:'tf','data-path':f[0]}),s=el('summary');
+    const d=el('details',{class:'tf','data-path':f[0]}),s=el('summary');if(f[9])d.classList.add('gone');
     s.append(el('span',{class:'p'},f[0]),(()=>{const tg=el('span',{class:'tag'});tg.append(NO(AC[f[1]]||''),document.createTextNode(AN[f[1]]||f[1]));return tg;})(),el('span',{class:'n'},`${f[2]} passed${f[3]?' · '+f[3]+' skipped':''}`),el('span',{class:'n'},f[4].toFixed(1)+' s'));
     d.appendChild(s);
     d.addEventListener('toggle',()=>{if(!d.open||d.dataset.r)return;d.dataset.r=1;const b=el('div',{class:'tf-body'});
       b.appendChild(el('div',{class:'doc'},f[5]||'(no module docstring)'));
+      // E6: a source link when the file is still at this path on dev; otherwise say so instead of linking to a 404
+      {const sl=el('div',{class:'tf-src'});if(f[9])sl.textContent=VI()?'Không còn ở đường dẫn này trên dev (đã chuyển chỗ hoặc bị xoá sau ngày chụp).':'Not at this path on dev any more (moved or deleted since the snapshot).';
+        else if(D.snap&&D.snap.dev)sl.appendChild(el('a',{href:'https://github.com/LMCache/LMCache/blob/dev/'+f[0],target:'_blank',rel:'noopener'},VI()?'Mở file trên dev ↗':'Open the file on dev ↗'));b.appendChild(sl);}
       const tg=el('div',{class:'tags'});(f[6].length?f[6]:['pure Python']).forEach(x=>tg.appendChild(el('span',{class:'tag'},x)));tg.appendChild(el('span',{class:'tag'},f[8]+' lines'));b.appendChild(tg);
       const t=el('table',{class:'tt'}),h=el('tr');['Test','Runs','Skipped','What it checks (docstring; grey = from the test name)','LMCache meaning (auto, from glossary)'].forEach(x=>h.appendChild(el('th',{},x)));t.appendChild(h);
       f[7].forEach(x=>{const r=el('tr'),fn=el('td',{class:'fn'});if(curOf(f,x))fn.appendChild(el('span',{class:'star',title:'hand-written (gate-critical)'},'★'));fn.appendChild(document.createTextNode(x[0]));r.append(fn,el('td',{class:'r'},x[1]||1),el('td',{class:'r'+(x[2]?' sk':'')},x[2]||''),(x[3]?el('td',{},x[3]):el('td',{style:'color:var(--text-muted)'},x[0].replace(/^.*::/,'').replace(/^test_/,'').replace(/_/g,' '))),lmCell(f,x));t.appendChild(r);});
@@ -371,8 +452,15 @@ JS = r"""
     const L=$('#exList');L.replaceChildren();cur.slice(0,shown).forEach(f=>L.appendChild(fileNode(f)));
     if(!cur.length&&q){const nr=D.notrun.find(n=>n[0].toLowerCase()===q||n[0].toLowerCase().endsWith('/'+q));
       const box=el('div',{class:'ex-empty'});
-      if(nr){const a=el('a',{href:'#cpu/tiers'},'see CPU-excluded suites');box.append(el('span',{},'Not run on CPU: '),el('code',{},nr[0]),el('code',{},' · '+nr[2]+' · '),a);}
-      else box.textContent='No file matches. This explorer only lists the files that ran in one CPU job (commit 05d8eb84, 2026-11-06). GPU-only tests and files added later are not here.';
+      // E6: a CI job, pipeline or workload name is not a test file: say what it is and where its row is (D.jobmap, from gates.py)
+      const jm=q.length>=4?(D.jobmap||[]).filter(j=>j[0].some(a=>a===q||a.includes(q)||(a.length>=6&&q.includes(a)))).slice(0,4):[],v=VI();
+      if(nr){const a=el('a',{href:'#cpu/tiers'},'see CPU-excluded suites');box.append(el('span',{},v?'Không chạy trên CPU: ':'Not run on CPU: '),el('code',{},nr[0]),el('code',{},' · '+nr[2]+' · '),a);}
+      else if(jm.length){jm.forEach(j=>{const p=el('p',{class:'ex-job'}),K={job:['is a CI job, not a test file.','là một job CI, không phải file test.'],devgate:['is a dev gate pipeline of the release verdict, not a test file.','là một pipeline gate dev của kết luận release, không phải file test.'],workload:['is a multiprocess end-to-end workload of the GPU CI, not a unit test.','là một workload end-to-end multiprocess của CI GPU, không phải unit test.']}[j[2]];
+          p.append(el('code',{},j[1]),document.createTextNode(' '+K[v?1:0]+' '),el('span',j[5]&&!j[6]?{class:'obsraw'}:{},(v?j[6]:j[5])||(j[5]||'')));
+          if(j[3].length){p.append(document.createTextNode(v?' · File: ':' · Files: '));j[3].forEach((f,i)=>{if(i)p.append(document.createTextNode(', '));p.appendChild(el('a',{href:'https://github.com/LMCache/LMCache/blob/dev/'+f,target:'_blank',rel:'noopener',class:'obsraw'},f));});}
+          const g=el('a',{href:'#gates/tiers'},v?' · Xem dòng của nó ở Gate & test →':' · See its row in Gates & tests →');g.addEventListener('click',e=>{e.preventDefault();if(window.vizNav)vizNav.show('gates','tiers',true,j[4].split('/')[1]);});p.appendChild(g);box.appendChild(p);});
+        box.appendChild(el('p',{},v?'Để tìm một unit test bị lỗi, hãy tìm theo tên file hoặc tên test lấy từ log của job.':'To find a failing unit test, search the file or test name from the job log.'));}
+      else box.textContent=v?`Không có file nào khớp. Phần tra cứu này chỉ liệt kê các file đã chạy trong một job CPU (commit ${D.snap.commit}, ${D.snap.at}). Test chỉ chạy trên GPU và file thêm, chuyển chỗ hoặc xoá sau đó không có ở đây.`:`No file matches. This explorer only lists the files that ran in one CPU job (commit ${D.snap.commit}, ${D.snap.at}). GPU-only tests and files added, moved or deleted later are not here.`;
       L.appendChild(box);}
     const nt=cur.reduce((s,f)=>s+f[2],0);$('#exN').textContent=`${cur.length} files · ${fmt(nt)} tests passed${cur.length>shown?` · showing ${shown}`:''}`;
     $('#exMore').hidden=cur.length<=shown;}
@@ -381,8 +469,8 @@ JS = r"""
   function openArea(id){$('#exQ').value='';sel.value=id;$('#exSk').checked=false;$('#exCur').checked=false;shown=60;render();if(window.vizNav)vizNav.show('cpu','explore');}
   window.cpuOpenFile=p=>openFile(p);
   function openFile(p){if(window.vizNav)vizNav.show('cpu','explore',false);$('#exQ').value=p;sel.value='';$('#exSk').checked=false;$('#exCur').checked=false;shown=60;render();const d=document.querySelector(`details.tf[data-path="${CSS.escape(p)}"]`);if(d){d.open=true;d.scrollIntoView({behavior:'smooth',block:'center'});}}
-  render();
-  {const xs=$('#exSrc');if(xs)xs.textContent=`${T.files} test files in ${D.areas.length} feature areas. Search a path, a test name or a word from a docstring.`;}
+  render();snapFill();
+  {const xs=$('#exSrc');if(xs)xs.textContent=`${T.files} test files of the CPU unit-test job in ${D.areas.length} feature areas. Search a path, a test name, a word from a docstring, or the name of a CI job or workload.`;}
 
 __JSADD__
   // not run
@@ -407,7 +495,8 @@ from lmcache_glossary import AREA_ROLE, CONCEPTS  # noqa: E402
 from curated_tests import CURATED, TIERS  # noqa: E402
 CSS = CSS.replace("/* CPU-TESTS:CSS:END */", CSS_ADD + "/* CPU-TESTS:CSS:END */")
 JS = JS.replace("__JSADD__", JS_ADD)
-DATA = json.dumps(dict(areas=areas, files=files, notrun=notrun, cols=SETUP_COLS, tot=tot, findings=FINDINGS, gloss=dict(roles=AREA_ROLE, concepts=CONCEPTS), curated=dict(tiers=TIERS, rows=CURATED)),
+DATA = json.dumps(dict(areas=areas, files=files, notrun=notrun, cols=SETUP_COLS, tot=tot, findings=FINDINGS, gloss=dict(roles=AREA_ROLE, concepts=CONCEPTS), curated=dict(tiers=TIERS, rows=CURATED),
+                       snap=SNAP, jobmap=JOBMAP),
                   ensure_ascii=False, separators=(",", ":")).replace("</", "<\\/")
 
 page = open(PAGE, encoding="utf-8").read()
@@ -446,6 +535,8 @@ build_observe.main()
 import build_entities  # noqa: E402  (v2 entity index; build_trace_dirs.py retired 2026-11-13)
 build_entities.main()
 import build_ops_tabs  # noqa: E402  (Coming release / Optimal CI / 24h overlap + Trace Agent cards)
+import build_pr_inspector as _bpi  # noqa: E402  (review round 5, C1-C3 / C9: the Changes queue is decided with mergeable, bypassed MP, labels, assignee)
+_bpi.wrap_analyze(build_ops_tabs)
 build_ops_tabs.main()
 import build_report1130  # noqa: E402  (Report 1130: LM-1130 baseline + retry waste)
 build_report1130.main()

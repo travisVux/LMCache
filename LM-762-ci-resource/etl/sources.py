@@ -6,7 +6,6 @@
   gh_commits    GitHub GraphQL commit by SHA <sha>  (force-pushed commits) fetched >= 1 day after its last suite change, every suite concluded
   gh_run_jobs   GitHub REST run jobs         <workflow run id>             every job completed (a later re-run moves the suite watermark -> refetch)
 """
-import os
 from datetime import timedelta
 
 from core.http import BK, GH, graphql, next_link
@@ -15,7 +14,11 @@ from core.lake import now
 
 REPO = "LMCache/LMCache"
 OWNER, NAME = REPO.split("/")
-BK_PIPELINES = ("k3-multiprocess-test", "k3-unit-tests")
+# Every pipeline that takes GPUs from the shared `k8s` queue and is needed to read queue wait / occupancy.
+# BK_CORE = the two required suites: the published baseline (jobs_all_30d.csv, pr_30d.csv, report 1130) covers only these.
+# The others are exported next to them (jobs_extra_30d.csv) and never enter the baseline numbers.
+BK_CORE = ("k3-multiprocess-test", "k3-unit-tests")
+BK_PIPELINES = BK_CORE + ("k3-multiprocess-smoke", "k3-blend-test")
 UNFINISHED = ("running", "scheduled", "creating", "canceling", "failing", "blocked")
 
 

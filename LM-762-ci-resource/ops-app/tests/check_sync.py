@@ -115,8 +115,10 @@ def main():
     op = {"Coming release": (ops.get("coming") or {}).get("n_open"), "PR stages": (ops.get("prs") or {}).get("n_open")}
     nodes = ((((B.get("obsSnap") or {}).get("gh") or {}).get("prs_gql")) or {})
     nn = nodes.get("nodes") or []
-    ready = sum(1 for n in nn if not n.get("isDraft") and n.get("baseRefName") == "dev")
-    op["snapshot (non-draft dev PRs)"] = ready
+    # PRs that git shows merged after the PR snapshot are not open any more: every tab drops them (build_ops_tabs)
+    gone = set((ops.get("coming") or {}).get("merged_after_snap") or [])
+    ready = sum(1 for n in nn if not n.get("isDraft") and n.get("baseRefName") == "dev" and n.get("number") not in gone)
+    op["snapshot (non-draft dev PRs" + (f", minus {len(gone)} merged since" if gone else "") + ")"] = ready
     out("PASS" if len(set(op.values())) == 1 else "FAIL", "same open-PR count on every tab", json.dumps(op))
     warns = []
 
@@ -133,6 +135,10 @@ def main():
                     t = parse(v)
                     # top-level freshness keys are checked strictly above; deeper "at" can be a window end (tomorrow)
                     lim = built + (dt.timedelta(minutes=5) if depth <= 1 and k != "until" else dt.timedelta(days=2))
+                    if k == "until" and path.endswith(".watch"):
+                        # a planned deadline, not data: Watch ends WATCH_DAYS (config.py, 7) after the final tag, so
+                        # it is in the future for a week by design. Still bounded: at most 8 days after the build.
+                        lim = built + dt.timedelta(days=8)
                     if t and built and t > lim:
                         deep_future.append(f"{path}.{k}={v}")
                 else:

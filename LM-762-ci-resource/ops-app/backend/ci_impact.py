@@ -92,7 +92,7 @@ def ran(r):
     return bool(r.get("started_at"))
 
 
-def by_weekday(since, until, rows):
+def by_weekday(since, until, rows, ex=()):
     """{weekday: [GPU-h, days of that weekday inside the window]} (UTC, '0' = Monday), rows bucketed by build_created
     like the window itself, so the GPU-h add up to gpu_h_day x days. A short window holds only some weekdays: the page
     compares it with the SAME weekdays of the baseline (2026-11-26 impact redesign). Same rows and same gpu() as gpu_h_day."""
@@ -103,7 +103,8 @@ def by_weekday(since, until, rows):
     t = a
     while t < b:
         nxt = min(b, dt.datetime.combine(t.date() + dt.timedelta(days=1), dt.time(), tzinfo=t.tzinfo))
-        out.setdefault(str(t.weekday()), [0.0, 0.0])[1] += (nxt - t).total_seconds() / 86400
+        cut = sum(max(0.0, (min(nxt, y) - max(t, x)).total_seconds()) for x, y in ex)   # excluded (degraded) part of the day
+        out.setdefault(str(t.weekday()), [0.0, 0.0])[1] += ((nxt - t).total_seconds() - cut) / 86400
         t = nxt
     for r in rows:
         c = ts(r.get("build_created"))
@@ -115,6 +116,7 @@ def by_weekday(since, until, rows):
 # ---------------------------------------------------------------- the metrics
 DETAIL = {"gpu_h_day_pr", "gpu_per_heavy", "exec_heavy_p50", "exec_heavy_p90", "e2e_heavy_p50", "e2e_heavy_p90", "exec_smoke_p50", "exec_smoke_p90",
           "l1_exec_p50", "l1_exec_p90", "stop_rate", "gha_ready_min", "gha_draft_min"}   # FRS review: redundant or not a decision metric -> table only
+DETAIL |= {f"gpu_queue_{k}_p50" for k in ("unit", "smoke", "heavy")}   # per-suite wait: table (the _p90 ones are detail by name)
 
 
 def metric(key, family, en, vi, unit, better, before, after, nb, na, min_n=10, note=None, after_only=False, before_only=False):
@@ -123,16 +125,80 @@ def metric(key, family, en, vi, unit, better, before, after, nb, na, min_n=10, n
                 detail=key in DETAIL or key.endswith("_p90"))
 
 
+def excluded_days(ex, since, until):
+    """days of the window [since, until) covered by the excluded intervals ex = [(start, end)] (datetimes, merged)"""
+    a, b = ts(since), ts(until)
+    return sum(max(0.0, (min(b, y) - max(a, x)).total_seconds()) for x, y in ex) / 86400 if a and b else 0.0
+
+
+def merge_iv(iv):
+    out = []
+    for a, b in sorted(iv):
+        if out and a <= out[-1][1]:
+            out[-1][1] = max(out[-1][1], b)
+        else:
+            out.append([a, b])
+    return [tuple(x) for x in out]
+
+
+def drop_excluded(win):
+    """win with its rows, events and day count outside win['exclude'] (degraded windows: a silent node, long jobs of
+    unknown size; capacity.json). Rows are cut by the time that buckets them everywhere else: build_created (Buildkite),
+    suite_created (GitHub Actions), the convert-to-draft time, the MP build creation. A window with no exclusion is unchanged."""
+    ex = merge_iv([(ts(a), ts(b)) for a, b in win.get("exclude") or [] if ts(a) and ts(b)])
+    if not ex:
+        return win, 0.0, ex
+    out_ = lambda t: not (ts(t) and any(a <= ts(t) < b for a, b in ex))  # noqa: E731
+    w = dict(win, bk=[r for r in win["bk"] if out_(r.get("build_created"))], gha=[r for r in win["gha"] if out_(r.get("suite_created"))],
+             conv=[x for x in win.get("conv") or [] if out_(x[1])])
+    if win.get("mp_builds") is not None:
+        w["mp_builds"] = [b for b in win["mp_builds"] if out_(b.get("created"))]
+    return w, excluded_days(ex, win["since"], win["until"]), ex
+
+
+def pr_gpu_queue(rows):
+    """(median, p90, n) of the wait for a GPU of the PR GPU jobs in rows, by the same rule as window_numbers()['gpu_queue']
+    (ran, not the weekly full build, GPU jobs of PR builds). Round 5 D3: the collector calls it on ALL hours of the After
+    window, degraded hours included, so the page can show that figure next to the healthy-hours one."""
+    qw = [fnum(r.get("queue_wait_min")) for r in rows
+          if ran(r) and r.get("branch") != WEEKLY_BRANCH and truthy(r.get("is_pr")) and (fnum(r.get("gpus")) or 0) > 0 and fnum(r.get("queue_wait_min")) is not None]
+    return (r1(pct(qw, .5)), r1(pct(qw, .9)), len(qw))
+
+
+def capacity_check(src, run_at, deg, max_age_h=3.0):
+    """Round 5 D6: is capacity.json older than the run that uses it? -> (deg, src) with src['age_h'] and src['stale'].
+    src = dict(made, data_end) of capacity.json, run_at = the end of the newest window, deg = [(start, end, why)].
+    Stale = its node data ends more than max_age_h before run_at (the file of an earlier refresh). Then a degraded window
+    that was still open at the end of that file (end >= data_end) is extended to run_at and src['extended_to'] says so:
+    leaving hours out on an old file is the safe side, a window that silently takes in degraded hours is not. A fresh
+    file, no file or unreadable times change nothing."""
+    if not src:
+        return deg, src
+    end, now = ts(src.get("data_end") or src.get("made")), ts(run_at)
+    if not end or not now:
+        return deg, src
+    age = (now - end).total_seconds() / 3600
+    out = dict(src, age_h=round(age, 1), stale=age > max_age_h, run_at=run_at)
+    if not out["stale"]:
+        return deg, out
+    new = [(a, run_at if ts(b) and ts(b) >= end else b, w) for a, b, w in deg]
+    if new != list(deg):
+        out["extended_to"] = run_at
+    return new, out
+
+
 def window_numbers(win):
-    """Every number of one window. win = dict(since, until, bk, gha, draft, conv, mp_builds, weekly)."""
-    D = days(win)
+    """Every number of one window. win = dict(since, until, bk, gha, draft, conv, mp_builds, weekly, exclude).
+    exclude = [(start, end)]: degraded windows left out of every number; per-day numbers divide by the days left."""
+    win, xd, ex = drop_excluded(win)
+    D = max(days(win) - xd, 1e-9)
     allr = [r for r in win["bk"] if ran(r)]
     wk_rows = [r for r in allr if r.get("branch") == WEEKLY_BRANCH]
     bk = [r for r in allr if r.get("branch") != WEEKLY_BRANCH]
     pr_rows = [r for r in bk if truthy(r.get("is_pr"))]
     B = builds_of(bk)
     draft = win.get("draft") or (lambda pr, t: None)
-    o = dict(days=D)
+    o = dict(days=D, excluded_days=round(xd, 2))
     wk_builds = {(r["pipeline"], str(r["build_number"])) for r in wk_rows}
     o["weekly_gpu_h"] = sum(gpu(r) for r in wk_rows) / 60
     o["n_weekly_builds"] = len(wk_builds)
@@ -141,7 +207,7 @@ def window_numbers(win):
     # GPU resource and waste (scope: k3-unit-tests + k3-multiprocess-test + k3-multiprocess-smoke, the baseline scope + smoke)
     o["gpu_h_day"] = sum(gpu(r) for r in bk) / 60 / D
     o["gpu_h_day_pr"] = sum(gpu(r) for r in pr_rows) / 60 / D
-    o["gpu_by_weekday"] = by_weekday(win["since"], win["until"], bk)   # same rows as gpu_h_day, split by weekday
+    o["gpu_by_weekday"] = by_weekday(win["since"], win["until"], bk, ex)   # same rows as gpu_h_day, split by weekday
     prs = {str(r["pr"]) for r in pr_rows if r.get("pr")}
     o["n_prs"] = len(prs)
     o["gpu_h_per_pr"] = (sum(gpu(r) for r in pr_rows) / 60 / len(prs)) if prs else None
@@ -185,6 +251,10 @@ def window_numbers(win):
     # GPU queue wait on PR builds (what a developer feels when GPU is short): runnable -> started, GPU jobs only
     qw = [fnum(r.get("queue_wait_min")) for r in pr_rows if (fnum(r.get("gpus")) or 0) > 0 and fnum(r.get("queue_wait_min")) is not None]
     o["gpu_queue"] = (r1(pct(qw, .5)), r1(pct(qw, .9)), len(qw))
+    # the same wait per suite: unit / smoke / heavy differ by an order of magnitude, a pooled number hides who waits
+    for k, sel in (("unit", lambda p: p == UNIT), ("smoke", lambda p: p == SMOKE), ("heavy", lambda p: p == MP)):
+        q = [fnum(r.get("queue_wait_min")) for r in pr_rows if sel(r["pipeline"]) and (fnum(r.get("gpus")) or 0) > 0 and fnum(r.get("queue_wait_min")) is not None]
+        o[f"gpu_queue_{k}"] = (r1(pct(q, .5)), r1(pct(q, .9)), len(q))
     o["n_conv"] = sum(len(v) for v in conv.values())
     o["n_conv_hit"] = len(hit)
 
@@ -348,6 +418,12 @@ def compare(B, A, weekly=None, after_extra=None):
         rows.append(metric(f"gpu_queue_{p}", "gpu", f"PR GPU job wait for a GPU · {p}", f"Job GPU của PR chờ GPU · {p}", "min", "down",
                            B["gpu_queue"][i], A["gpu_queue"][i], B["gpu_queue"][2], A["gpu_queue"][2], 100 if i == 0 else 300,
                            note=["runnable -> started on Buildkite, GPU jobs of PR builds", "runnable -> started trên Buildkite, job GPU của build PR"] if i == 0 else None))
+    for k, en, vi in (("unit", "k3-unit-tests", "k3-unit-tests"), ("smoke", "k3-multiprocess-smoke", "k3-multiprocess-smoke"), ("heavy", "k3-multiprocess-test (heavy)", "k3-multiprocess-test (heavy)")):
+        for i, p in ((0, "p50"), (1, "p90")):
+            b_, a_ = B.get(f"gpu_queue_{k}") or (None, None, 0), A.get(f"gpu_queue_{k}") or (None, None, 0)
+            rows.append(metric(f"gpu_queue_{k}_{p}", "gpu", f"PR GPU job wait · {en} · {p}", f"Job GPU của PR chờ · {vi} · {p}", "min", "down",
+                               b_[i], a_[i], b_[2], a_[2], 50 if i == 0 else 150, after_only=k == "smoke",
+                               note=["smoke did not exist before #6731: after only", "trước #6731 chưa có smoke: chỉ có số sau"] if k == "smoke" and i == 0 else None))
     rows += [
         metric("retry_waste_gpu", "gpu", "GPU hours per day on retries that failed again", "Giờ GPU mỗi ngày cho các lần retry vẫn lỗi", "GPU-h", "down", R(B["retry_waste_gpu_h_day"], 2), R(A["retry_waste_gpu_h_day"], 2), B["repeat_rate"][1], A["repeat_rate"][1], 200,
                note=["an automatic retry of a broken test only burns GPU: fix or quarantine the workload", "chạy lại tự động của test hỏng chỉ đốt GPU: sửa hoặc cách ly workload"]),

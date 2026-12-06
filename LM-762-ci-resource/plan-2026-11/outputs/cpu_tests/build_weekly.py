@@ -167,6 +167,9 @@ JS = r"""
     const R=ran(r),lp=R.filter(([,l])=>l.state==='passed').length,P=pipes(r),pp=P.filter(pOK).length,Q=probs(r);
     const byKind={};Q.forEach(q=>byKind[q.kind]=(byKind[q.kind]||0)+1);
     const green=RUNS.slice(idx+1).find(x=>x.verdict==='passed'),isGreen=r.verdict==='passed';
+    // round 5 B-13: a run that passed on fewer lanes than the full build has is not a green full build: say how many lanes it ran
+    const lanesRan=x=>ran(x).length,part=x=>x&&lanesRan(x)<DEV.length?` (${T(`${lanesRan(x)} of ${DEV.length} lanes`,`${lanesRan(x)} / ${DEV.length} lane`)})`:'';
+    const fullGreen=RUNS.slice(idx+(isGreen?0:1)).find(x=>x.verdict==='passed'&&lanesRan(x)>=DEV.length);
     const notRun=lanesOf(r).filter(([,l])=>!l||l.state==='not_run'||laneSt(l)==='did_not_run').map(([d])=>dn(d));
     const meta=`<div class="wk-meta"><div><b>${T('Run','Run')} #${esc(r.number)}</b>${r.attempt>1?` · ${T('attempt','lần chạy')} ${esc(r.attempt)}`:''} · ${when(r.created_at)} · ${ago(r.created_at)} · ${trig(r.event)} · `+
       `${raw(r.head_branch||'dev')} @ ${a(`https://github.com/${REPO}/commit/${esc(r.head_sha||'')}`,raw(sha(r.head_sha)))} · ${T('wall time','tổng thời gian')} ${dur(wall(r))}${stale}</div>`+
@@ -179,15 +182,19 @@ JS = r"""
         '')+
       tile(T('Pipelines','Pipeline'),P.length?`${pp} / ${P.length}`:'–',T('Buildkite builds with no problem','Build Buildkite không có vấn đề'))+
       tile(T('Problems','Vấn đề'),hasRep(r)?Q.length:'–',r.verdict==='running'&&hasRep(r)?T(`so far: ${R.filter(([,l])=>l.state!=='running').length} of ${R.length} lanes done`,`tới giờ: ${R.filter(([,l])=>l.state!=='running').length}/${R.length} lane đã xong`):Q.length?Object.entries(byKind).map(([k,n])=>`${n} ${esc(T((KIND[k]||[0,k])[1],(KIND[k]||[0,0,k])[2]))}`).join(' · '):hasRep(r)?T('no failed, missing or skipped job','không có job lỗi, thiếu hay bị bỏ qua'):T('no report for this run','run này không có report'))+
-      tile(T('Last green','Xanh gần nhất'),isGreen?T('this run','run này'):green?a(green.url,'#'+esc(green.number)):'–',
-        isGreen?when(r.created_at):green?`${when(green.created_at)} · ${ago(green.created_at)}`:T('none in the last 12 weeks','không có trong 12 tuần qua'))+`</div>`;
+      tile(T('Last green','Xanh gần nhất')+part(isGreen?r:green),isGreen?T('this run','run này'):green?a(green.url,'#'+esc(green.number)):'–',
+        (isGreen?when(r.created_at):green?`${when(green.created_at)} · ${ago(green.created_at)}`:T('none in the last 12 weeks','không có trong 12 tuần qua'))+
+        ((isGreen||green)&&part(isGreen?r:green)?`<br><span data-wk="full-green">${fullGreen?T(`last green on all ${DEV.length} lanes`,`xanh đủ ${DEV.length} lane gần nhất`)+': '+a(fullGreen.url,'#'+esc(fullGreen.number)):T(`no run has passed on all ${DEV.length} lanes in the last 12 weeks`,`chưa có run nào đạt trên đủ ${DEV.length} lane trong 12 tuần qua`)}</span>`:''))+`</div>`;
     let hint='';
     if(r.verdict==='failed'||r.verdict==='timed_out'){
-      hint=green?`<span class="dk-hint" data-wk="compare">⚑ ${T('The break came in between the last green run and this one:','Lỗi xuất hiện giữa run xanh gần nhất và run này:')} ${a(`https://github.com/${REPO}/compare/${esc(green.head_sha)}...${esc(r.head_sha)}`,raw(sha(green.head_sha)+'…'+sha(r.head_sha))+' ↗')} (#${esc(green.number)} → #${esc(r.number)})</span>`
+      hint=green?`<span class="dk-hint" data-wk="compare">⚑ ${part(green)?T(`The last green run covered ${lanesRan(green)} of ${DEV.length} lanes, so this range is a lead, not proof. Changes between it and this run:`,`Run xanh gần nhất chỉ chạy ${lanesRan(green)} / ${DEV.length} lane, nên khoảng này chỉ là gợi ý, chưa phải bằng chứng. Thay đổi giữa run đó và run này:`):T('The break came in between the last green run and this one:','Lỗi xuất hiện giữa run xanh gần nhất và run này:')} ${a(`https://github.com/${REPO}/compare/${esc(green.head_sha)}...${esc(r.head_sha)}`,raw(sha(green.head_sha)+'…'+sha(r.head_sha))+' ↗')} (#${esc(green.number)} → #${esc(r.number)})</span>`
         :`<span class="dk-hint" data-wk="compare">⚑ ${T('No green run before this one in the last 12 weeks: fix it to set the baseline.','Không có run xanh nào trước run này trong 12 tuần qua: sửa để có baseline.')}</span>`;}
     const reruns=R.filter(([,l])=>l.earlier_failed).map(([d,l])=>`${dn(d)} (${l.earlier_failed})`);
     const rr=reruns.length&&r.verdict==='passed'?`<span class="dk-hint">⚑ ${T('Passed only on a re-run, earlier failed attempts:','Chỉ đạt khi chạy lại, các lần trước bị lỗi:')} ${reruns.join(', ')} · ${T('check for flakiness','kiểm tra có flaky không')}</span>`:'';
-    return `<div class="wk-top">${rchip(s[0]+' lg wk-big',esc(T(s[1],s[2])),` data-wk="status" data-run="${r.run_id}" role="status"`)}${meta}</div>`+nNote+back+tiles+hint+rr+delta(r,idx)+schedLine();
+    return `<div class="wk-top">${rchip(s[0]+' lg wk-big',esc(T(s[1],s[2])),` data-wk="status" data-run="${r.run_id}" role="status"`)}${meta}</div>`+nNote+back+tiles+hint+
+      // round 5 B-04: say what this run means for the release gate (it is shown beside the go / no-go, it is not an input of it)
+      (r===DEFAULT?`<p class="wk-line" data-wk="gate-note">${T('Release gate: this result is shown next to the go / no-go for the next rc (Triage and Next rc). It is not a gate input, so check a red run before the cut.','Release gate: kết quả này hiện cạnh go / no-go của rc tiếp theo (tab Phân loại và rc tiếp theo). Nó không phải đầu vào của gate, nên hãy kiểm tra run đỏ trước khi cắt.')} <a class="rd-ev" href="#obs/coming">${T('Next rc','rc tiếp theo')} →</a></p>`:'')+
+      rr+delta(r,idx)+schedLine();
   }
   function delta(r,idx){
     const prev=RUNS.slice(idx+1).find(done);
@@ -267,7 +274,7 @@ JS = r"""
         `<td>${rchip(s[0],esc(T(s[1],s[2])))}</td>`+
         `<td>${lanesOf(r).filter(([,l])=>l&&l.state!=='not_run').map(([d,l])=>`<span class="rd-chip ${(LANE[laneSt(l)]||['unk'])[0]}" title="${esc(T(...(LANE[laneSt(l)]||[0,l.state,l.state]).slice(1)))}">${dn(d)}</span>`).join('')||'–'}</td>`+
         `<td>${P.length?`${P.filter(pOK).length} / ${P.length}`:'–'}</td><td>${hasRep(r)?Q.length:'–'}</td><td>${dur(wall(r))}</td></tr>`;}).join('');
-    return `<p class="wk-line" style="margin:0 0 8px">${T(`${RUNS.length} runs in the last ${weeks} weeks, oldest → newest; one bar per run, bars grouped by week (date = Monday).`,`${RUNS.length} run trong ${weeks} tuần qua, cũ → mới; mỗi vạch là một run, gom theo tuần (ngày = thứ Hai).`)} ${done.length?`${T('Green','Xanh')}: <b>${pass} / ${done.length}</b> ${T('finished runs','run đã xong')}.`:''} ${T('Click a bar or a row to see that run above.','Bấm một vạch hoặc một dòng để xem run đó ở trên.')}</p>`+strip+legend+
+    return `<p class="wk-line" style="margin:0 0 8px">${T(`${RUNS.length} runs in the last ${weeks} weeks, oldest → newest; one bar per run, bars grouped by week (date = Monday).`,`${RUNS.length} run trong ${weeks} tuần qua, cũ → mới; mỗi vạch là một run, gom theo tuần (ngày = thứ Hai).`)} ${done.length?`${T('Green','Xanh')}: <b>${pass} / ${done.length}</b> ${T('finished runs','run đã xong')} (${T(`${done.filter(r=>r.verdict==='passed'&&ran(r).length>=DEV.length).length} on all ${DEV.length} lanes`,`${done.filter(r=>r.verdict==='passed'&&ran(r).length>=DEV.length).length} run đủ ${DEV.length} lane`)}).`:''} ${T('Click a bar or a row to see that run above.','Bấm một vạch hoặc một dòng để xem run đó ở trên.')}</p>`+strip+legend+
       (RUNS.length?`<div class="dk-scroll"><table class="dk-t wk-hist" data-wk="history"><thead><tr><th>Run</th><th>${T('Started','Bắt đầu')}</th><th>${T('Trigger','Kích hoạt')}</th><th>Commit</th><th>${T('Status','Trạng thái')}</th><th>${T('Lanes','Lane')}</th><th>${T('Pipelines OK','Pipeline OK')}</th><th>${T('Problems','Vấn đề')}</th><th>${T('Wall time','Tổng thời gian')}</th></tr></thead><tbody>${rows}</tbody></table></div>`:'');
   }
   function render(){

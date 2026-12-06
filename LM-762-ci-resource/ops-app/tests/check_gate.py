@@ -62,7 +62,51 @@ def part1():
     ok(g["verdict"] == "no_go" and [r["slug"] for r in g["dev"] if r["state"] == "red"] == ["k3-blend-test"], "a fresh red dev gate -> no_go")
     g = gate(builds(k3_comprehensive_test=("failed", 17)))
     row = next(r for r in g["dev"] if r["slug"] == "k3-comprehensive-test")
-    ok(row["state"] == "unknown" and g["verdict"] == "unknown", "a 17-day-old red build is unknown, not red (P0-1)", str((row["state"], g["verdict"])))
+    # round 5 (T3 / B-05): a red gate never leaves the list by age alone; only a newer green build clears it
+    ok(row["state"] == "red" and row["aged"] and g["verdict"] == "no_go", "a 17-day-old red build stays red and blocking (age never clears a red)", str((row["state"], g["verdict"])))
+    _r = next(r for r in g["reasons"] if r["kind"] == "dev_red")
+    ok(_r["items"] == ["k3-comprehensive-test"] and _r["show"] == ["k3-comprehensive-test (last build red, 17 d ago)"] and "17 ngày" in _r["show_vi"][0]
+       and "last build red, 17 d ago" in g["summary"][1]["en"], "an old red gate says its age: 'last build red, N d ago'", str(_r.get("show")))
+    g7, g8 = gate(builds(k3_blend_test=("failed", 6.9))), gate(builds(k3_blend_test=("failed", 7.1)))
+    ok(g7["verdict"] == g8["verdict"] == "no_go" and g7["counts"]["hard"] == g8["counts"]["hard"] == 1,
+       "crossing the 7-day line does not change the verdict or the blocking count of a red gate")
+    rows = G.dev_gate_rows({"k3-unit-tests": [dict(number=2, state="passed", created_at=iso(1), url="u"), dict(number=1, state="failed", created_at=iso(20), url="u")]},
+                           ["k3-unit-tests"], REQ, NOW, 7)
+    ok(rows[0]["state"] == "green" and not rows[0]["aged"], "a newer green build clears an old red one")
+    # round 5 (B-02): a build on a dev commit under another branch name is labelled evidence; it never turns a gate green
+    alt = {"k3-unit-tests": dict(number=17075, state="passed", created_at=iso(1), url="u", branch="ci-weekly-full", commit="edbc58c81e", via="weekly full build #9")}
+    for name, bk in (("no dev build at all", {}), ("a 24-day-old green dev build", {"k3-unit-tests": [dict(number=1, state="passed", created_at=iso(24), url="u")]})):
+        rows = G.dev_gate_rows(bk, ["k3-unit-tests"], REQ, NOW, 7, alt=alt)
+        ok(rows[0]["state"] in ("no_data", "unknown") and rows[0]["alt"]["number"] == 17075 and rows[0]["alt"]["counts"] is False
+           and G.release_gate([], rows)["verdict"] == "unknown", f"{name} + a passed weekly build on dev's commit: still cannot tell, the build is shown as evidence")
+    rows = G.dev_gate_rows({"k3-unit-tests": [dict(number=1, state="passed", created_at=iso(0.5), url="u")]}, ["k3-unit-tests"], REQ, NOW, 7, alt=alt)
+    ok(rows[0]["alt"] is None, "an older build from another branch is not shown next to a newer dev build")
+    ga = G.release_gate([B("publish", "p1")], G.dev_gate_rows({}, ["k3-unit-tests"], REQ, NOW, 7, alt=alt))
+    _al = ga["after"]["actions"][0]["alt"]
+    ok("no dev-branch build" in ga["after"]["en"] and "no build for" not in ga["after"]["en"] and len(_al) == 1 and "ci-weekly-full" in _al[0]["en"]
+       and "not counted" in _al[0]["en"] and "không được tính" in _al[0]["vi"], "'after' says 'no dev-branch build' and names the other-branch build as not counted", str(ga["after"]))
+    # round 5 (B-04): the weekly full build is a visible signal beside the verdict, never an input of it
+    wk = dict(number=9, state="failed", at="2026-11-29T08:10:01Z", url="u", age_d=6.0, stale=False)
+    gw = G.release_gate([], G.dev_gate_rows(builds(), PIPES, REQ, NOW, 7), weekly=wk)
+    ok(gw["verdict"] == "go" and gw["weekly"]["warn"] and "weekly full build #9 failed" in gw["summary"][0]["en"] and "weekly full build #9 lỗi" in gw["summary"][0]["vi"],
+       "a red weekly full build does not change GO, and GO never stands beside it unmarked", gw["summary"][0]["en"])
+    ok(gate(builds())["weekly"]["warn"] and "no run found" in gate(builds())["weekly"]["en"], "no weekly run at all is said, not hidden")
+    ok(not G.weekly_line(dict(wk, state="passed"))["warn"] and G.weekly_line(dict(wk, state="passed", stale=True, age_d=9))["warn"], "weekly: passed is quiet, a run older than 8 days is flagged")
+    # round 5 (T6 / B-06): carried-over items keep the verdict honest and say where they come from
+    gc = G.release_gate([B("carryover", "C2", carried_from="0.5.8")], G.dev_gate_rows(builds(), PIPES, REQ, NOW, 7), ["D1"], carried_from="0.5.8",
+                        notes=[dict(kind="prep_missing", en="x", vi="y")])
+    _c = {r["kind"]: r for r in gc["reasons"]}
+    ok(gc["verdict"] == "go_with_items" and _c["carry"]["n"] == 1 and "carried from 0.5.8" in _c["carry"]["en"] and "mang từ 0.5.8" in _c["decide"]["vi"]
+       and gc["notes"][0]["kind"] == "prep_missing", "carry-overs and decisions of the previous line count as open items, labelled 'carried from <line>'")
+    # round 5 (T12): a missing artifact while the publish run is still going is a re-check item, not NO-GO and not GO
+    gp = G.release_gate([dict(B("artifact", "PyPI lmcache"), stale=True, pending=True)], G.dev_gate_rows(builds(), PIPES, REQ, NOW, 7))
+    ok(gp["verdict"] == "unknown" and "publish still running" in next(r for r in gp["reasons"] if r["kind"] == "recheck")["en"], "publish in progress: cannot tell, worded as such")
+    # round 5 (T13 / B-18b): no English inside the Vietnamese verdict line when the next rc has no name
+    gv = G.release_gate([B("publish", "p1")], G.dev_gate_rows(builds(), PIPES, REQ, NOW, 7))
+    ok(gv["summary"][0]["vi"].startswith("KHÔNG CẮT RC tiếp theo:") and "the next RC" not in "".join(x["vi"] for x in gv["summary"]), "VI summary has no 'the next RC'", gv["summary"][0]["vi"])
+    kf = dict(kind="artifact", decide_cmd="x", known_fix=dict(ref="C2, carried from 0.5.8", text="Set X from the tag"))
+    ok(G.next_action(kf)["en"].startswith("Fix the cause (C2, carried from 0.5.8): Set X from the tag") and "Sửa nguyên nhân" in G.next_action(kf)["vi"],
+       "an artifact gap whose fix is a written carry-over item names that fix first (T6)")
     g = gate(builds(k3_unit_tests=None))
     row = next(r for r in g["dev"] if r["slug"] == "k3-unit-tests")
     ok(row["state"] == "no_data" and g["verdict"] == "unknown", "a required gate with no build at all -> unknown, never go (P0-2)", str((row["state"], g["verdict"])))

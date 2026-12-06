@@ -110,6 +110,13 @@ def main():
           f" · required checks {len((rep_.get('required_checks') or {}).get('names') or [])}")
     print("qa:", qa)
     ok &= bool(rels) and all(x.get("ref") for x in rels) and bool((rep_.get("required_checks") or {}).get("names"))
+    # review round 5, E10: the hand-kept required-check list must equal what GitHub flags as required on PR checks (when the payload is on this host)
+    _m11 = re.search(r'<script id="r11Data" type="application/json">(.*?)</script>', src, re.S)
+    _seen = ((json.loads(_m11.group(1)).get("quality") or {}).get("required_seen")) if _m11 else None
+    if _seen:
+        _same = sorted(_seen.get("names") or []) == sorted((rep_.get("required_checks") or {}).get("names") or [])
+        print(f"qa: required checks vs GitHub isRequired (last seen {str(_seen.get('at'))[:10]}): {'same' if _same else 'DIFFERENT ' + str(_seen.get('names'))}")
+        ok &= _same
     ok &= qa.get("handLog", 0) >= 1 and qa.get("reqTags", 0) >= 1 and qa.get("gateMiss", -1) == exp_gate_miss
     ok &= qa.get("exEmpty") == 1 and qa.get("gxQ") == "" and qa.get("gxN", 0) > 0 and qa.get("segWrap") == "wrap"
     # retired tabs (removed 2026-11-13, P5): their old hashes must land on a visible tab with sections; the kept ids must exist

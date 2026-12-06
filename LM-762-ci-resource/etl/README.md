@@ -44,6 +44,12 @@ A partition is fetched again when:
 - its **watermark moved**: the PR or suite `updatedAt` is later than our last fetch, for example a re-run;
 - `--refresh` is given.
 
+## Buildkite pipelines
+
+`sources.BK_PIPELINES` lists what `bk_builds` fetches. `BK_CORE` (`k3-multiprocess-test`, `k3-unit-tests`) is the published baseline and goes to `jobs_all_30d.csv`. `k3-multiprocess-smoke` and `k3-blend-test` share the same `k8s` GPU queue; they are exported to `raw/builds_<slug>_30d.json` and flattened to `jobs_extra_30d.csv` (same columns). Read both files for queue wait or GPU occupancy; read only `jobs_all_30d.csv` for the baseline.
+
+To add a pipeline: add the slug to `BK_PIPELINES`, a file name to `sinks.BUILD_FILE`, an entry to `EXTRA_PIPES` and a rule to `keep()` in `transforms/p1/build_jobs_table.py`, and the GPU count of each workload to `GPU` there (the transform prints a warning for a workload with none).
+
 ## Retry and failure rules
 
 | Level | What happens |

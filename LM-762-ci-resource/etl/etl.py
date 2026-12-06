@@ -35,7 +35,7 @@ from core.http import BK, GH  # noqa: E402
 from sources import SOURCES, BY_NAME  # noqa: E402
 import sinks  # noqa: E402
 
-TRANSFORMS = ["build_jobs_table.py", "sample_fail_logs.py", "aggregate.py", "build_pr_table.py"]
+TRANSFORMS = ["build_jobs_table.py", "capacity.py", "sample_fail_logs.py", "aggregate.py", "build_pr_table.py"]
 
 
 class Ctx:

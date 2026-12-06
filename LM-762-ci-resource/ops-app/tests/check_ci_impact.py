@@ -122,5 +122,39 @@ check("all rows were created on Tuesday", wd["2"][0] == 0 and wd["1"][0] > 0, wd
 p = M.by_weekday("2026-11-25T11:19:00Z", "2026-11-26T14:02:00Z", [])
 check("partial days counted as fractions (Wed 0.53 d, Thu 0.585 d)", p == {"2": [0.0, 0.528], "3": [0.0, 0.585]}, p)
 
+# ---- round 5 (D21a): a degraded window is left out of the rows and of the day count
+Wx = dict(W, exclude=[("2026-11-24T10:30:00Z", "2026-11-24T22:30:00Z")])   # 12 h: every build created 11:00 .. 16:00 falls inside
+nx = M.window_numbers(Wx)
+check("degraded window: 0.5 d left out of the 2-day window", abs(nx["days"] - 1.5) < 1e-6 and nx["excluded_days"] == 0.5, (nx["days"], nx["excluded_days"]))
+check("degraded window: only the 09:00 unit build (1 GPU-h) is counted", round(nx["gpu_h_day"] * nx["days"], 2) == 1.0, nx["gpu_h_day"] * nx["days"])
+check("degraded window: weekday days shrink too", round(sum(v[1] for v in nx["gpu_by_weekday"].values()), 3) == 1.5, nx["gpu_by_weekday"])
+check("no exclusion -> window unchanged", M.window_numbers(dict(W, exclude=[]))["gpu_h_day"] == n["gpu_h_day"])
+
+# ---- round 5 D6: a capacity.json older than the run is flagged, and its open degraded window runs to the end of the run
+deg = [("2026-11-29T10:00:00Z", "2026-11-29T16:00:00Z", ["long jobs"]), ("2026-11-30T04:00:00Z", "2026-12-04T15:36:05Z", ["node x silent"])]
+src = dict(made="2026-12-04T15:52:40Z", data_end="2026-12-04T15:36:05Z")
+d2, s2 = M.capacity_check(src, "2026-12-05T03:40:18Z", deg)
+check("stale capacity.json flagged with its age (12.1 h)", s2["stale"] is True and s2["age_h"] == 12.1, s2)
+check("open degraded window extended to the run", d2[1][1] == "2026-12-05T03:40:18Z" and s2.get("extended_to") == "2026-12-05T03:40:18Z", d2)
+check("closed degraded window untouched", d2[0] == deg[0], d2[0])
+xd_old = M.excluded_days(M.merge_iv([(M.ts(a), M.ts(b)) for a, b, _ in deg]), "2026-11-25T11:19:05Z", "2026-12-05T03:40:18Z")
+xd_new = M.excluded_days(M.merge_iv([(M.ts(a), M.ts(b)) for a, b, _ in d2]), "2026-11-25T11:19:05Z", "2026-12-05T03:40:18Z")
+check("extension adds the 12.07 h that were counted as healthy", round((xd_new - xd_old) * 24, 2) == 12.07, (xd_old, xd_new))
+d3, s3 = M.capacity_check(dict(made="2026-12-05T03:53:27Z", data_end="2026-12-05T03:38:04Z"), "2026-12-05T03:40:18Z", deg)
+check("fresh capacity.json: not stale, nothing extended", s3["stale"] is False and d3 == deg and "extended_to" not in s3, s3)
+d4, s4 = M.capacity_check(src, "2026-12-05T03:40:18Z", deg[:1])
+check("stale file without an open window: flagged, nothing extended", s4["stale"] is True and d4 == deg[:1] and "extended_to" not in s4, s4)
+check("no capacity.json -> nothing to check", M.capacity_check(None, "2026-12-05T03:40:18Z", []) == ([], None))
+
+# ---- round 5 D3: the all-hours GPU wait uses the rule of the window number, and p90 keeps its own verdict
+check("all-hours wait = the window's wait when nothing is excluded", M.pr_gpu_queue(W["bk"]) == n["gpu_queue"], (M.pr_gpu_queue(W["bk"]), n["gpu_queue"]))
+qrows = [dict(job(M.UNIT, 100 + i, "1", "2026-11-24T09:00:00Z", "2026-11-24T09:00:00Z", "2026-11-24T09:10:00Z", 1), queue_wait_min=q) for i, q in enumerate([1, 2, 3, 4, 5, 6, 7, 8, 9, 400])]
+check("all-hours wait: median 5.5, p90 48.1, weekly build and CPU jobs left out",
+      M.pr_gpu_queue(qrows + [dict(qrows[0], branch=M.WEEKLY_BRANCH, queue_wait_min=999), dict(qrows[0], gpus=0, queue_wait_min=999)]) == (5.5, 48.1, 10), M.pr_gpu_queue(qrows))
+rq = M.finish(M.compare(dict(n, gpu_queue=(14.0, 58.0, 400)), dict(n, gpu_queue=(11.3, 95.0, 400))), after_days=20)
+bq = {r["key"]: r for r in rq}
+check("median better and p90 worse are both reported (-19% / +64%)", bq["gpu_queue_p50"]["delta_pct"] == -19.3 and bq["gpu_queue_p90"]["delta_pct"] == 63.8,
+      (bq["gpu_queue_p50"]["delta_pct"], bq["gpu_queue_p90"]["delta_pct"]))
+
 print("RESULT:", "FAIL" if FAIL else "PASS", f"({len(FAIL)} failed)" if FAIL else "")
 sys.exit(1 if FAIL else 0)

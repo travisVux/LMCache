@@ -1,15 +1,18 @@
 """Record a release decision for a blocker (expert review round 2, A4 / B5 / D-7). Python stdlib only. Local only.
 
   python -X utf8 decide.py list                                     # open blockers of the current line + recorded decisions
-  python -X utf8 decide.py record 0.5.8:artifact:pypi:lmcache-cli --action known_issue \
-         --reason "cli upload job publishes a dev version; fix in 0.5.9" --by <name>
+  python -X utf8 decide.py record 0.5.9:artifact:pypi:lmcache-cli@v0.5.9 --action known_issue \
+         --reason "cli upload job publishes a dev version; fix in 0.5.10"
+  (copy the id from `decide.py list` or from the page: an artifact id ends in @<tag>, so a decision holds for that tag only)
   python -X utf8 decide.py history [BLOCKER_ID]
 
 Actions: post1 (ship vX.post1 with the fix) · upload (out-of-band upload of the missing artifact) · known_issue (note it in
 the release notes, does not gate) · accept (accepted gap for this release, does not gate) · yank · rerun.
 known_issue and accept make the blocker non-gating on the page; the others keep it gating and show the decision next to it.
 Rows are append-only: a new record for the same blocker replaces the old one on the page, the old one stays in history.
---by defaults to $OPS_RELEASE_OWNER. The page shows the decision after the next build (refresh.ps1).
+--by defaults to $OPS_RELEASE_OWNER, then to the login name of who runs it, so the command copied from the page runs as pasted.
+Where: on the release PC, from the folder LM-762-ci-resource (it writes ops-app/data/ops.db; the hosted page cannot record).
+The page shows the decision after the next build (refresh.ps1).
 """
 import argparse
 import datetime as dt
@@ -55,6 +58,15 @@ def current(con):
             for b in o.get("blockers") or []]
 
 
+def login_name():
+    """Who runs the command, when $OPS_RELEASE_OWNER is not set (round 5 T1: the copied command has no --by <name> to edit)."""
+    try:
+        import getpass
+        return getpass.getuser()
+    except Exception:  # noqa: BLE001 - no login name: main() then asks for --by
+        return None
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     ap.add_argument("--db", default=str(DB))
@@ -64,7 +76,7 @@ def main():
     r.add_argument("blocker")
     r.add_argument("--action", required=True, choices=ACTIONS)
     r.add_argument("--reason", required=True)
-    r.add_argument("--by", default=os.environ.get("OPS_RELEASE_OWNER"))
+    r.add_argument("--by", default=os.environ.get("OPS_RELEASE_OWNER") or login_name())
     h = sub.add_parser("history")
     h.add_argument("blocker", nargs="?")
     a = ap.parse_args()

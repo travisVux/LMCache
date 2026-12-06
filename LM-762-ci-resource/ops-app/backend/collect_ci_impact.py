@@ -42,6 +42,7 @@ from db import connect, now_iso, upsert
 P1 = APP.parent / "plan-2026-11" / "outputs" / "P1_2026-10-17"
 CACHE = APP / "data" / "ci_impact_cache"
 VERSIONS = APP / "backend" / "ci_versions.json"   # v1, v2, ... (v0 = baseline_days before v1)
+CAPACITY = APP.parent / "plan-2026-11" / "outputs" / "P1_full" / "capacity.json"   # degraded windows (ETL transform capacity.py)
 HEADLINE = ["gpu_h_per_push", "retry_waste_gpu", "l12_done_p50", "gpu_queue_p50", "weekly_pass", "weekly_mp_fail"]   # pillars: cheaper x2 · faster x2 · safer x2 (order review 2026-11-26)
 PIPES = (M.UNIT, M.MP, M.SMOKE)
 EXTRA_GPU = {"client_wheel": 1,   # smoke-pipeline.yml: pod-1gpu-dshm
@@ -478,6 +479,36 @@ def weekly_summary(con, since, until="9999"):
 
 
 # ---------------------------------------------------------------- store
+def degraded_windows():
+    """[(start, end, why)] from P1_full/capacity.json: a silent node or long jobs of unknown GPU size. They are left out of
+    every before / after number and shown on their own. capacity.json is made by the ETL run of the same refresh (or the
+    run before it when the two run side by side: ci_impact.capacity_check() then flags it and extends the open window);
+    missing file -> no exclusion, said in the meta."""
+    c = jload(CAPACITY, None)
+    if not c:
+        return [], None
+    return [(d["start"], d["end"], d.get("why") or []) for d in c.get("degraded") or []], dict(made=c.get("made"), data_end=c.get("data_end"), rules=c.get("rules"))
+
+
+def excluded_summary(rows, ex, since, until):
+    """What the left-out windows looked like: PR GPU job wait (all and per suite) and GPU-h per day inside them."""
+    iv = M.merge_iv([(M.ts(a), M.ts(b)) for a, b, _ in ex])
+    d = M.excluded_days(iv, since, until)
+    if not iv or d <= 0:
+        return None
+    lo, hi = M.ts(since), M.ts(until)
+    inn = [r for r in rows if M.ran(r) and r.get("branch") != M.WEEKLY_BRANCH and M.ts(r.get("build_created"))
+           and lo <= M.ts(r["build_created"]) < hi and any(a <= M.ts(r["build_created"]) < b for a, b in iv)]
+    pr = [r for r in inn if M.truthy(r.get("is_pr")) and (M.fnum(r.get("gpus")) or 0) > 0 and M.fnum(r.get("queue_wait_min")) is not None]
+
+    def q(sel):
+        xs = [M.fnum(r["queue_wait_min"]) for r in pr if sel(r["pipeline"])]
+        return [M.r1(M.pct(xs, .5)), M.r1(M.pct(xs, .9)), len(xs)]
+    return dict(days=round(d, 2), gpu_h_day=M.r1(sum(M.gpu(r) for r in inn) / 60 / d), gpu_queue=q(lambda p: True),
+                by_suite={k: q(lambda p, s=s: p == s) for k, s in (("unit", M.UNIT), ("smoke", M.SMOKE), ("heavy", M.MP))},
+                windows=[dict(start=a, end=b, why=w) for a, b, w in ex if M.ts(b) > lo and M.ts(a) < hi])
+
+
 def store(con, base, vers, meta):
     """ci_impact_version (v0 + each version), ci_impact_def (one row per metric), ci_impact_value (metric x version)."""
     for t in ("ci_impact_value", "ci_impact_def", "ci_impact_version", "ci_impact_metric", "ci_impact_meta"):
@@ -590,7 +621,18 @@ def main():
     dcr = draft_cancel_runs(since0, a.offline)
 
     con = connect()
-    nb = M.window_numbers(dict(base, bk=bk_b, gha=gha_b, draft=draft, conv=conversions(tl, base["since"], base["until"])))
+    deg, deg_src = degraded_windows()
+    # round 5 D6: a capacity.json older than this run (the ETL of an earlier refresh) is flagged in the meta and on the page,
+    # and a degraded window still open at the end of that file is counted until the end of this run
+    deg, deg_src = M.capacity_check(deg_src, until_all, deg)
+    if (deg_src or {}).get("stale"):
+        print(f"ci impact: WARNING capacity.json is {deg_src['age_h']} h older than this run (node data to {deg_src.get('data_end')}); "
+              + (f"open degraded window extended to {deg_src['extended_to']}" if deg_src.get("extended_to") else "no open degraded window to extend")
+              + ". Run collect_ci_impact after the ETL transform of the same refresh.")
+    exl = [(a, b) for a, b, _ in deg]
+    queue_all = {}
+    excluded = {"v0": excluded_summary(bk_b, deg, base["since"], base["until"])}
+    nb = M.window_numbers(dict(base, bk=bk_b, gha=gha_b, draft=draft, conv=conversions(tl, base["since"], base["until"]), exclude=exl))
     base["days"] = nb["days"]
     if not l2_ready:
         for k in ("gha_draft_min_day", "gha_ready_min_day", "gha_ready_per_push", "gha_draft_per_push", "cpu_after_test_fail_day"):
@@ -620,14 +662,17 @@ def main():
         wk_from = (cut.get(str(v.get("weekly_from"))) or {}).get("merged_at") or v["since"]
         wk = weekly_summary(con, wk_from, v["until"])
         n = M.window_numbers(dict(since=v["since"], until=v["until"], bk=bk_i, gha=[r for r in gha_a if inw(r.get("suite_created"))], draft=draft,
-                                  conv=conv_i, mp_builds=[b for b in mpd if inw(b.get("created"))]))
+                                  conv=conv_i, mp_builds=[b for b in mpd if inw(b.get("created"))], exclude=exl))
+        excluded[v["id"]] = excluded_summary(bk_i, deg, v["since"], v["until"])
+        queue_all[v["id"]] = list(M.pr_gpu_queue(bk_i))   # round 5 D3: the wait over all hours, degraded included
         rows = M.compare(nb, n, weekly=wk, after_extra=dict(weekly_runs=(wk or {}).get("runs"), draft_cancel=dict(runs=sum(1 for r in dcr if inw(r.get("created_at"))), cancelled=len(canc), spent_gpu_min=round(spent))))
         M.finish(rows, n["days"])
         v.update(rows=rows, days=n["days"], numbers=n, weekly=wk)
         st = {}
         for r in rows:
             st[r["status"]] = st.get(r["status"], 0) + 1
-        print(f"ci impact {v['id']}: {v['since'][:16]} -> {v['until'][:16]} ({n['days']:.2f} d, {len(bk_i)} BK jobs) {st}")
+        print(f"ci impact {v['id']}: {v['since'][:16]} -> {v['until'][:16]} ({n['days']:.2f} d, {len(bk_i)} BK jobs, "
+              f"{n.get('excluded_days', 0)} d degraded left out) {st}")
     last = vers[-1]["numbers"]
     meta = dict(collected_at=now if not a.offline else until_all, cutoffs=cut, min_days=M.MIN_DAYS, base_label=base["title"][0], baseline_days=bdays,
                 heavy_reasons={v["id"]: v["numbers"].get("heavy_reasons") or {} for v in vers},
@@ -640,6 +685,7 @@ def main():
                 v0_backfill=dict(ready=l2_ready, workflows=backfill),
                 detail=sorted(M.DETAIL | {r["key"] for r in vers[-1]["rows"] if r.get("detail")}),
                 switch={v["id"]: dict(first_merge=first_merge if i == 0 else None, merged=v.get("merged"), since=v["since"]) for i, v in enumerate(vers)},
+                excluded={k: v for k, v in excluded.items() if v}, excluded_source=deg_src, gpu_queue_all=queue_all,
                 scope="k3-unit-tests + k3-multiprocess-test + k3-multiprocess-smoke (Buildkite); Code Quality + Test + CPU device (GitHub Actions, PR events)")
     store(con, base, vers, meta)
     print(f"ci impact: before {nb['days']:.1f} d ({len(bk_b)} BK jobs, {len(gha_b)} GHA jobs) · after {last['days']:.2f} d ({len(bk_a)} BK jobs, {len(gha_a)} GHA jobs)")

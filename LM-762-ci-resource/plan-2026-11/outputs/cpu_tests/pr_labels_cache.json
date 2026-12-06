@@ -134,6 +134,9 @@
 "ci-ready",
 "skip expensive ci"
 ],
+"6248": [
+"full"
+],
 "6252": [
 "full"
 ],
@@ -237,6 +240,9 @@
 "6344": [
 "full"
 ],
+"6347": [
+"full"
+],
 "6350": [
 "full",
 "skip expensive ci"
@@ -312,6 +318,9 @@
 "6573": [
 "full",
 "skip expensive ci"
+],
+"6581": [
+"mp"
 ],
 "6583": [
 "full",
@@ -402,7 +411,16 @@
 "6721": [
 "full"
 ],
+"6730": [
+"full"
+],
+"6731": [
+"full"
+],
 "6752": [
+"full"
+],
+"6753": [
 "full"
 ],
 "6754": [
@@ -443,6 +461,10 @@
 "6782": [
 "skip expensive ci"
 ],
+"6789": [
+"full",
+"skip expensive ci"
+],
 "6807": [
 "full"
 ],
@@ -459,7 +481,25 @@
 "6815": [
 "full"
 ],
+"6820": [
+"full"
+],
+"6830": [
+"full",
+"skip expensive ci"
+],
+"6833": [
+"full",
+"skip expensive ci"
+],
 "6836": [
+"full"
+],
+"6851": [
+"full",
+"skip expensive ci"
+],
+"6852": [
 "full"
 ],
 "6854": [
@@ -467,6 +507,53 @@
 "skip expensive ci"
 ],
 "6855": [
+"full"
+],
+"6857": [
+"full"
+],
+"6858": [
+"full",
+"skip expensive ci"
+],
+"6862": [
+"full"
+],
+"6869": [
+"full"
+],
+"6870": [
+"full",
+"skip expensive ci"
+],
+"6872": [
+"full"
+],
+"6881": [
+"full",
+"skip expensive ci"
+],
+"6883": [
+"full",
+"skip expensive ci"
+],
+"6884": [
+"full",
+"skip expensive ci"
+],
+"6892": [
+"full",
+"xpu",
+"skip expensive ci"
+],
+"6897": [
+"full",
+"skip expensive ci"
+],
+"6904": [
+"full"
+],
+"6928": [
 "full"
 ]
 }

@@ -184,6 +184,26 @@ def git_rev():
         return None
 
 
+def git_state(repo=None):
+    """Round 5 F4: say the truth about the tree a build was made from. -> dict(dirty, modified, untracked, unpushed).
+    modified = tracked files changed, staged or not; untracked = files git does not know (ignored files not counted);
+    unpushed = commits ahead of the upstream branch. A value is None when git could not tell (no git, no upstream).
+    Read-only: --no-optional-locks keeps `git status` from rewriting the index while another git command runs."""
+    def run(*args):
+        try:
+            r = subprocess.run(["git", "--no-optional-locks", "-C", str(repo or APP), *args], capture_output=True, text=True,
+                               encoding="utf-8", errors="replace", timeout=30)
+        except (OSError, subprocess.SubprocessError):
+            return None
+        return r.stdout if r.returncode == 0 else None
+    st = run("status", "--porcelain", "--untracked-files=all")
+    lines = [ln for ln in (st or "").splitlines() if ln.strip()]
+    untracked = sum(ln.startswith("??") for ln in lines)
+    ahead = (run("rev-list", "--count", "@{upstream}..HEAD") or "").strip()
+    return dict(dirty=None if st is None else bool(lines), modified=None if st is None else len(lines) - untracked,
+                untracked=None if st is None else untracked, unpushed=int(ahead) if ahead.isdigit() else None)
+
+
 def do_publish(a):
     dist, db, rdir = Path(a.dist).resolve(), Path(a.db).resolve(), Path(a.releases).resolve()
     if a.keep < 2:
@@ -224,6 +244,11 @@ def _publish(a, dist, db, rdir):
                 page_built=dt.datetime.fromtimestamp((dist / "index.html").stat().st_mtime, dt.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
                 from_host=socket.gethostname() if a.show_host else None, git=git_rev(), files=len(files),
                 bytes=sum(f.stat().st_size for f in files), note=a.note, previous=current(rdir))
+    gs = git_state()   # round 5 F4: `git` alone named a commit the build could not be rebuilt from
+    meta.update(dirty=gs["dirty"], dirty_files=dict(modified=gs["modified"], untracked=gs["untracked"]), unpushed=gs["unpushed"])
+    if gs["dirty"] or gs["unpushed"]:
+        print(f"WARNING: this build is NOT reproducible from git {meta['git']}: {gs['modified']} modified and {gs['untracked']} untracked "
+              f"file(s) in the working tree, {gs['unpushed']} commit(s) not pushed (recorded in release.json)")
     (stage / "release.json").write_text(json.dumps(meta, indent=1), encoding="utf-8")
     retry(lambda: os.replace(stage, rdir / name), "release rename")
     switch(rdir, name)

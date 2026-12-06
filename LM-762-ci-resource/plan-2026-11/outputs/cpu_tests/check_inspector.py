@@ -11,6 +11,10 @@ Checks, for PR #6572 (merged) and one open PR with patches (and any PR given on 
   - entry points: a PR link in Today, the 6A "Inspect" button (opens view 5), a feature chip in a PR row (focus)
   - no console error; VI mode leaves no English sentence in the drawer (same rule as verify_page.py)
   - phone: the drawer at a real 390 px width (iframe, as check_mobile.py) has no horizontal overflow, light and dark
+  - round 6 (PRs #6928 #6424 #6417 #7182 #6432 when the data has them): the 3-step trail at the top of Impact; step 2 lands on
+    the feature -> E2E trace table, whose rows equal pr_trace.trace_rows() and each carry a result chip of the vocabulary;
+    step 3 opens Next rc > Critical path with a chip back to the PR; the related-PR table (at most 5 rows, chip + evidence,
+    weak matches folded); no xlsx gate row in the CI gate table; #e/pr/N/trace; VI
 
   python -I -X utf8 check_inspector.py [PR ...] [--shot DIR]
 """
@@ -33,7 +37,7 @@ const english=()=>{const left=[];const w=document.createTreeWalker(dr,NodeFilter
   while(n=w.nextNode()){const t=n.nodeValue.trim(),p=n.parentElement;if(!t||!p||p.closest(SKIP))continue;
     const hits=(t.match(/(?<![\p{L}\-_])(the|is|are|and|of|to|on|when|only|with|for|runs|files|passed|show|see|per|not|in|a)(?![\p{L}\-_])/giu)||[]).length;if(hits>=2)left.push(t.slice(0,90));}return left;};
 const viewStats=()=>{const v=dr.querySelector('.pi-view');if(!v)return null;const lis=[...v.querySelectorAll('.pi-items>li')];
-  return {view:v.dataset.piView,items:lis.length,noEvidence:lis.filter(li=>!li.querySelector('a,code,button,.pi-unk')).map(li=>li.textContent.slice(0,80)),
+  return {view:v.dataset.piView,items:lis.length,noEvidence:lis.filter(li=>!li.querySelector('a,code,button,.pi-unk')&&!(li.children.length===1&&li.firstElementChild.matches('.pi-why')&&!li.firstChild.nodeValue)).map(li=>li.textContent.slice(0,80)),   // a lone .pi-why line states the limits of a comparison (round 5, C5): a note, not a finding
     unknown:v.querySelectorAll('.pi-unk').length,check:v.querySelectorAll('.pi-check li').length,gates:v.querySelectorAll('.pi-gtnote').length};};
 const vis=id=>{const p=dr.querySelector('#piP-'+id);return !!p&&!p.hidden;};
 const tabClick=async id=>{const b=dr.querySelector('.pi-tabs [data-pi-tab="'+id+'"]');if(b){b.click();await wait(20);}return vis(id);};
@@ -93,13 +97,132 @@ R.err=window.__err;const x=document.createElement('script');x.type='application/
 HASH_PROBE = r"""<script>setTimeout(()=>{const d=document.getElementById('piDrawer');const x=document.createElement('script');x.type='application/json';x.id='Rout';
 x.textContent=JSON.stringify({open:!!(d&&d.classList.contains('on')),hash:location.hash,tab:window.PI&&PI.state().tab,title:((d&&d.querySelector('#piTitle'))||{}).textContent||''});document.body.appendChild(x);},4000);</script>"""
 
-FRAME = """<html><body style="margin:0;background:#888"><iframe id="f" src="{src}" style="width:390px;height:1600px;border:0;background:#fff"></iframe><pre id="R"></pre>
+FRAME = r"""<html><body style="margin:0;background:#888"><iframe id="f" src="{src}" style="width:390px;height:1600px;border:0;background:#fff"></iframe><pre id="R"></pre>
 <script>document.getElementById('f').onload=()=>setTimeout(()=>{{const w=document.getElementById('f').contentWindow,d=w.document;w.piOpen('pr:{pr}');
 setTimeout(()=>{{const out={{}};for(const v of ['1','2','3','4','5','impact','validation','spec']){{const b=d.querySelector(/^\d$/.test(v)?'[data-pi-v="'+v+'"]':'.pi-tabs [data-pi-tab="'+v+'"]');if(b)b.click();
 const dr=d.getElementById('piDrawer'),DR=dr.getBoundingClientRect(),CW=d.documentElement.clientWidth,W=DR.right,o=[];if(DR.left<-1||DR.right>CW+1)o.push('drawer '+Math.round(DR.left)+'..'+Math.round(DR.right)+' of '+CW);dr.querySelectorAll('*').forEach(e=>{{const r=e.getBoundingClientRect();
 if(r.width&&r.right>W+1&&!e.closest('.pi-body')?.scrollLeft){{const pr=e.parentElement.getBoundingClientRect();if(pr.right<=W+1)o.push(e.tagName.toLowerCase()+'.'+String(e.className).slice(0,30)+' +'+Math.round(r.right-W));}}}});
 out[v]=o.slice(0,5);}}const l=d.querySelector('.pi-seqlist'),g=d.querySelector('.pi-seqsvg');out.seq=l?w.getComputedStyle(l).display+'/'+w.getComputedStyle(g).display:'-';
 document.getElementById('R').textContent=JSON.stringify(out);}},400);}},2500);</script></body></html>"""
+
+# Round 6 (PR flow): the 3-step trail, the feature -> E2E trace table, the related-PR table. One more page run.
+PROBE6 = r"""<script>(async()=>{const wait=ms=>new Promise(r=>setTimeout(r,ms));await wait(1800);
+const R={prs:{}},dr=document.getElementById('piDrawer'),SKIP='code,pre,script,style,.obsraw,.pi-why';
+const english=()=>{const left=[];const w=document.createTreeWalker(dr,NodeFilter.SHOW_TEXT);let n;
+  while(n=w.nextNode()){const t=n.nodeValue.trim(),p=n.parentElement;if(!t||!p||p.closest(SKIP)||p.closest('[hidden]'))continue;
+    const hits=(t.match(/(?<![\p{L}\-_])(the|is|are|and|of|to|on|when|only|with|for|runs|files|passed|show|see|per|not|in|a)(?![\p{L}\-_])/giu)||[]).length;if(hits>=2)left.push(t.slice(0,90));}return left;};
+const VOC=['pass','flaky','fail','cancel','run','skip','old','none','nodata','nomap'];
+for(const n of %s){const o={};piOpen('pr:'+n,{tab:'impact'});await wait(60);
+  const steps=[...dr.querySelectorAll('#piTrail .pi-step')];o.steps=steps.length;o.first=dr.querySelector('#piP-impact').firstElementChild.id==='piTrail';
+  o.answers=steps.map(b=>(b.querySelector('.a')||{}).textContent||'');o.questions=steps.map(b=>(b.querySelector('.q')||{}).textContent||'');
+  o.trailH=Math.round(dr.querySelector('#piTrail').getBoundingClientRect().height);o.cut=(dr.querySelector('[data-pi-cut]')||{}).textContent||'';
+  steps[1].click();await wait(40);const tr=dr.querySelector('#piTrace'),b=dr.querySelector('#piBody').getBoundingClientRect(),tb=tr&&tr.getBoundingClientRect();
+  o.step2={tab:PI.state().tab,trace:!!tr,inView:!!tb&&tb.top>=b.top-2&&tb.top<b.bottom};
+  dr.querySelectorAll('#piTrace details').forEach(d=>d.open=true);
+  const rows=[...dr.querySelectorAll('#piTrace tbody tr')];
+  o.rows=rows.map(t=>[(t.querySelector('.rd-tag')||{}).textContent||null,t.dataset.w||null,t.dataset.trRow,(t.querySelector('[data-tr]')||{dataset:{}}).dataset.tr||null,t.cells[3].textContent.trim()]);
+  o.badChip=rows.filter(t=>{const c=t.querySelector('td:last-child [data-tr]');return !c||!VOC.includes(c.dataset.tr)||!c.textContent.trim();}).length;
+  o.blank=rows.filter(t=>[...t.cells].some(c=>!c.textContent.trim())).length;
+  o.mainRows=dr.querySelectorAll('#piTrace [data-pi-trace="main"] tbody tr').length;o.scope=(dr.querySelector('#piTrace [data-tr-scope]')||{dataset:{}}).dataset.trScope;
+  o.draft=!!dr.querySelector('#piTrace h4 .pi-draft');o.folds=dr.querySelectorAll('#piTrace details').length;
+  o.gateRows=dr.querySelectorAll('#piP-validation .pi-checks tbody tr').length;o.xlsxGate=[...dr.querySelectorAll('#piP-validation .pi-checks tbody tr')].filter(t=>/gate named in the feature matrix/.test(t.textContent)).length;
+  piOpen('pr:'+n,{view:2});await wait(40);const rel=[...dr.querySelectorAll('#piLens2 [data-pi-rel="main"] tbody tr')];
+  o.rel=rel.map(t=>[+t.dataset.relPr,[...t.querySelectorAll('[data-rel]')].map(c=>c.dataset.rel).join('+'),t.cells[2].textContent.trim().length]);
+  o.relFoldClosed=[...dr.querySelectorAll('#piLens2 details')].every(d=>!d.open);o.oldList=/Other open PRs in the same code area/.test(dr.querySelector('#piLens2').textContent);
+  dr.querySelectorAll('#piLens2 details').forEach(d=>d.open=true);o.weak=[...dr.querySelectorAll('#piLens2 [data-rel-weak] [data-pi]')].map(a=>+a.dataset.pi.slice(3));
+  o.foldRel=[...dr.querySelectorAll('#piLens2 [data-pi-fold="related"] tbody tr')].map(t=>+t.dataset.relPr);
+  I18N.setLang('vi');await wait(40);dr.querySelectorAll('details').forEach(d=>d.open=true);o.vi=english();
+  PI.tab('impact');await wait(20);o.vi.push(...english());PI.tab('validation');await wait(20);dr.querySelectorAll('details').forEach(d=>d.open=true);o.vi.push(...english());
+  o.viTrail=[...dr.querySelectorAll('#piTrail .q')].map(x=>x.textContent);I18N.setLang('en');await wait(40);piClose();
+  location.hash='#e/pr/'+n+'/trace';await wait(80);o.deep={open:dr.classList.contains('on'),tab:PI.state().tab,trace:!!dr.querySelector('#piTrace')};piClose();await wait(20);
+  piOpen('pr:'+n,{tab:'impact'});await wait(40);dr.querySelector('#piTrail [data-pi-step="cp"]').click();await wait(400);
+  {const s=document.querySelector('section[data-ops="nr-cp"]'),f=document.getElementById('nrFrom'),b=s&&s.getBoundingClientRect();
+   o.cp={hash:location.hash,closed:!dr.classList.contains('on'),from:f?f.textContent.replace(/\s+/g,' ').trim():null,vis:!!b&&b.height>0&&!s.classList.contains('nr-evoff')&&!s.closest('.vhide'),inView:!!b&&b.top<innerHeight&&b.bottom>0,
+     lit:document.querySelectorAll('section[data-ops="nr-cp"] .nr-node.ch').length,want:PI.features(PI.model(n))};
+   const bk=f&&f.querySelector('[data-pi]');if(bk){bk.click();await wait(60);o.cp.back=dr.classList.contains('on')&&PI.state().key==='pr:'+n;piClose();}
+   const cl=document.querySelector('#nrFrom [data-cpclear]');if(cl){cl.click();await wait(30);o.cp.cleared=!document.getElementById('nrFrom');}}
+  R.prs[n]=o;}
+R.err=window.__err;const x=document.createElement('script');x.type='application/json';x.id='Rout6';x.textContent=JSON.stringify(R);document.body.appendChild(x);})();</script>"""
+
+
+def round6(src, D, tmp, bad):
+    """The trail, the trace table and the related-PR table on the owner's PRs (when the data has them)."""
+    sys.path.insert(0, str(HERE))
+    import pr_trace as PT
+    want = [n for n in ("6928", "6424", "6417", "7182", "6432") if n in D["prs"]]
+    if not want or "fe" not in D:
+        print("round 6: no trace data in the page"); bad.append("round 6 data"); return
+    page = src.replace("<head>", '<head><script>try{localStorage.setItem("obsOnOpen","false");localStorage.setItem("ciMapLang","en")}catch(e){}'
+                       'window.__err=[];addEventListener("error",e=>__err.push(e.message));</script>', 1)
+    i = page.rindex("</body>")
+    f = tmp / "probe6.html"
+    f.write_text(page[:i] + PROBE6 % json.dumps(want) + page[i:], encoding="utf-8")
+    dom = chrome(["--force-prefers-reduced-motion", "--window-size=1400,1000", "--virtual-time-budget=60000", "--dump-dom", f.as_uri()])
+    m = re.search(r'<script type="application/json" id="Rout6">(.*?)</script>', dom, re.S)
+    if not m:
+        print("round 6: no result from the page"); bad.append("round 6 probe"); return
+    R = json.loads(m.group(1))
+    for n, o in R["prs"].items():
+        p = D["prs"][n]
+        why = []
+        ref = [(r["f"], r["w"], r["st"]) for r in PT.trace_rows(p, D)]
+        got = [(r[0], r[1], r[2]) for r in o["rows"]]
+        print(f"round 6 · PR #{n}: trail {o['steps']} steps, {o['trailH']} px, answers {o['answers']}")
+        print(f"   trace: {len(got)} rows ({o['mainRows']} shown, rest folded), scope {o['scope']} feature(s), CI gate rows {o['gateRows']}; related shown {o['rel']} · folded {len(o['foldRel'])} · weak {o['weak']}")
+        print(f"   step 3: {o['cp']}")
+        if o["steps"] != 3 or not o["first"] or any(not a.strip() for a in o["answers"]) or any(not q.strip() for q in o["questions"]) or o["trailH"] > 90:
+            why.append("trail (3 steps with question and answer, first in Impact, at most 90 px)")
+        if o["step2"] != {"tab": "validation", "trace": True, "inView": True}:
+            why.append(f"step 2 does not land on the trace {o['step2']}")
+        if sorted(map(str, got)) != sorted(map(str, ref)):
+            why.append(f"trace rows differ from pr_trace.trace_rows: page {got[:4]} reference {ref[:4]}")
+        if o["badChip"] or o["blank"] or any(r[2] != r[3] for r in o["rows"]) or not o["draft"] or o["folds"] != 1:
+            why.append(f"trace table: {o['badChip']} rows without a result chip, {o['blank']} with a blank cell, draft label {o['draft']}, folds {o['folds']}")
+        if any((r[1] and r[4] in ("", "–")) for r in o["rows"]) or o["mainRows"] > 6:
+            why.append("trace: a test without CPU / GPU, or more than 6 rows shown")
+        if o["xlsxGate"] or o["gateRows"] > 8:
+            why.append(f"CI gate table still lists xlsx gates ({o['xlsxGate']}) or has {o['gateRows']} rows")
+        if len(o["rel"]) > 5 or any(not r[1] or not r[2] for r in o["rel"]) or not o["relFoldClosed"] or o["oldList"]:
+            why.append(f"related table: {o['rel']} fold closed {o['relFoldClosed']} old list {o['oldList']}")
+        if o["deep"] != {"open": True, "tab": "validation", "trace": True}:
+            why.append(f"#e/pr/{n}/trace {o['deep']}")
+        c = o["cp"]
+        if not (c["hash"] == "#obs/coming" and c["closed"] and c["vis"] and c["inView"] and c["from"] and f"#{n}" in c["from"] and c.get("back") and c.get("cleared")) or (c["want"] and not c["lit"] and "journey" not in c["from"]):
+            why.append("step 3 (Critical path lit, in view, chip back to the PR)")
+        if o["vi"] or any(re.search(r"\b(the|does|which|what)\b", q, re.I) for q in o["viTrail"]):
+            why.append(f"VI: {o['vi'][:3]} {o['viTrail']}")
+        if (p.get("fcut") or 0) > len(p["f"]) and not re.search(rf"{len(p['f'])} of {p['fcut']}", o["cut"]):
+            why.append(f"cut file list not announced: {o['cut']!r}")
+        for w in why:
+            print("   FAIL", w)
+        bad += [f"round 6 #{n}: {w}" for w in why]
+    P = R["prs"]
+    if "6928" in P:
+        o = P["6928"]
+        if not any(r[1] == "fault_tolerance" and r[2] == "flaky" and r[0] is None and r[4] == "GPU ×1" for r in o["rows"]):
+            bad.append("round 6: #6928 fault_tolerance must be flaky, GPU x1, no feature mapped")
+        if not any(r[0] == 7182 and "build" in r[1] for r in o["rel"]):
+            bad.append("round 6: #6928 must show #7182 as related by CI build")
+    if "7182" in P and not any(r[0] == 6928 and "build" in r[1] for r in P["7182"]["rel"]):
+        bad.append("round 6: #7182 must show #6928 as related by CI build")
+    if "6424" in P:
+        o = P["6424"]
+        r17 = next((r for r in o["rel"] if r[0] == 6417), None)
+        if not r17 or r17[1] != "feature":
+            bad.append(f"round 6: #6424 must show #6417 with the feature chip only ({r17})")
+        if not any(r[0] == 6432 and r[1] == "code+feature" for r in o["rel"]):
+            bad.append("round 6: #6424 must show #6432 by code (and feature)")
+        if 7071 not in o["weak"] or any(r[0] in (7071, 7069) for r in o["rel"]) or 7071 in o["foldRel"] or 7069 in o["foldRel"]:
+            bad.append("round 6: #7071 / #7069 must be folded as weak on #6424")
+        if [r[3] for r in o["rows"] if r[1] in ("blend_compat", "blend_coordinator_match")] != ["none", "none"]:
+            bad.append("round 6: #6424 k3-blend-test must be 'not run'")
+    if "6417" in P:
+        o = P["6417"]
+        if [r[3] for r in o["rows"] if r[1] in ("blend_compat", "blend_coordinator_match")] != ["none", "none"] or not any(r[0] == 6424 and r[1] == "feature" for r in o["rel"]):
+            bad.append("round 6: #6417 needs k3-blend-test 'not run' and #6424 by feature")
+    print("round 6 JS errors:", R["err"] or "none")
+    if R["err"]:
+        bad.append("round 6 JS errors")
 
 
 def chrome(args, timeout=300):
@@ -210,6 +333,7 @@ def main():
     print("JS errors:", R["err"] or "none")
     if R["err"]:
         bad.append("JS errors")
+    round6(src, D, tmp, bad)
     # phone width, light + dark
     for theme in ("light", "dark"):
         p2 = tmp / f"page_{theme}.html"
@@ -218,6 +342,15 @@ def main():
         fr = tmp / f"frame_{theme}.html"
         fr.write_text(FRAME.format(src=p2.as_uri() + "#obs/today", pr=seq_pr or prs[0]), encoding="utf-8")
         out = chrome(["--virtual-time-budget=20000", "--window-size=1000,1700", "--dump-dom", fr.as_uri()])
+        if theme == "light" and "6928" in D["prs"]:   # round 6: the widest trace and related tables at phone width
+            fr6 = tmp / "frame_6928.html"
+            fr6.write_text(FRAME.format(src=p2.as_uri() + "#obs/today", pr="6928"), encoding="utf-8")
+            m6 = re.search(r'<pre id="R">(.*?)</pre>', chrome(["--virtual-time-budget=20000", "--window-size=1000,1700", "--dump-dom", fr6.as_uri()]), re.S)
+            r6 = json.loads(m6.group(1).replace("&quot;", '"')) if m6 and m6.group(1).strip() else None
+            o6 = {k: v for k, v in (r6 or {}).items() if v and k != "seq"}
+            print(f"390 px light (PR #6928, round 6 tables): {'OK' if r6 is not None and not o6 else 'OVERFLOW ' + json.dumps(o6) if r6 else 'no result'}")
+            if r6 is None or o6:
+                bad.append("390 px #6928")
         mm = re.search(r'<pre id="R">(.*?)</pre>', out, re.S)
         res = json.loads(mm.group(1).replace("&quot;", '"')) if mm and mm.group(1).strip() else None
         seq_disp = (res or {}).pop("seq", "-")

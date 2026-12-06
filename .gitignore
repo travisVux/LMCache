@@ -33,3 +33,7 @@ LM-762-ci-resource/plan-2026-11/outputs/cpu_tests/mp_pr_builds.json
 LM-762-ci-resource/plan-2026-11/outputs/cpu_tests/kb.json
 LM-762-ci-resource/plan-2026-11/outputs/cpu_tests/pr_inspector.json
 LM-762-ci-resource/plan-2026-11/outputs/cpu_tests/pr_inspector_cache.json
+
+# ad-hoc screenshots and run logs
+LM-762-ci-resource/plan-2026-11/outputs/cpu_tests/test_shot.png
+LM-762-ci-resource/plan-2026-11/outputs/trace_agent/*.log

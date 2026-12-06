@@ -36,9 +36,9 @@ DESK = os.path.join(HERE, "release_desk.json")
 HTML = r"""
 <!-- IMPACT:HTML:START -->
 <section class="card" data-view="obs" data-tab="impact" id="imWin"><div class="head"><h2 id="imWinH">CI optimization</h2></div><div id="imWinB"></div></section>
+<section class="card" data-view="obs" data-tab="impact" id="imGha"><div class="head"><h2 id="imGhaH">Watchlist</h2></div><div id="imGhaB"></div></section>
 <section class="card" data-view="obs" data-tab="impact" id="imGpu"><div class="head"><h2 id="imGpuH">Before and after</h2></div><div id="imGpuB"></div></section>
 <section class="card" data-view="obs" data-tab="impact" id="imMp"><div class="head"><h2 id="imMpH">Where did the GPU time go</h2></div><div id="imMpB"></div></section>
-<section class="card" data-view="obs" data-tab="impact" id="imGha"><div class="head"><h2 id="imGhaH">Watchlist</h2></div><div id="imGhaB"></div></section>
 <section class="card ops" data-view="obs" data-tab="impact" data-ops="proposals" id="proposals"><div class="head"><h2>Proposals</h2></div></section>
 <section class="card" data-view="obs" data-tab="impact" id="imRel"><div class="head"><h2 id="imRelH">Details</h2></div><div id="imRelB"></div></section>
 <div id="imTip" role="tooltip" hidden></div>
@@ -132,6 +132,7 @@ CSS = r"""
 .im-why{margin:10px 0 0;font-size:13px;color:var(--text-1);line-height:1.55}
 .im-notes{margin:8px 0 0 18px;padding:0;font-size:12px;color:var(--text-2);line-height:1.5}
 .im-watch{list-style:none;margin:0;padding:0}
+.im-top{margin:8px 0 10px 20px;padding:0;font-size:13px;line-height:1.6;color:var(--text-1)}.im-top li{padding:2px 0;overflow-wrap:anywhere}.im-top b{font-weight:650}.im-top .g{margin-left:6px;font-variant-numeric:tabular-nums}.im-topbox .im-scope{margin-top:0}
 .im-watch li{display:grid;grid-template-columns:22px minmax(0,1fr);gap:8px;padding:9px 0;border-bottom:1px solid var(--border)}
 .im-watch li:last-child{border-bottom:0}
 .im-watch .ic{color:var(--bad);font-weight:700;font-size:14px;line-height:1.3}
@@ -267,17 +268,32 @@ JS = r"""
 
   // ---------- 1: windows + verdict strip
   const CHIP={cost:[['Cost','Chi phí'],['gpu_h_day','gpu_h_per_push'],{better:['▼','down','giảm'],worse:['▲','up','tăng']}],
-    speed:[['Speed','Tốc độ'],['gpu_queue_p50','l12_done_p50'],{better:['▼','wait shorter','chờ ngắn hơn'],worse:['▲','wait longer','chờ lâu hơn']}],
+    // D3: the typical wait and the slow case (p90) are judged together; when they point in opposite directions the state is 'mixed', never 'better'
+    speed:[['Speed','Tốc độ'],['gpu_queue_p50','gpu_queue_p90','l12_done_p50'],{better:['▼','wait shorter','chờ ngắn hơn'],worse:['▲','wait longer','chờ lâu hơn'],mixed:['◆','mixed: typical wait and slow case disagree','lẫn lộn: mức thường gặp và trường hợp chậm trái chiều']}],
     safety:[['Safety','An toàn'],['repeat_rate','weekly_pass','weekly_mp_fail'],{better:['✓','OK','ổn'],worse:['⚠','at risk','có rủi ro']}]};
-  const SHORT={gpu_h_day:['GPU hours a day','giờ GPU mỗi ngày'],gpu_h_per_push:['per push','mỗi lần push'],gpu_queue_p50:['typical GPU wait','chờ GPU thường gặp'],l12_done_p50:['push → GitHub Actions green','push → GitHub Actions xanh'],
+  const SHORT={gpu_h_day:['GPU hours a day','giờ GPU mỗi ngày'],gpu_h_per_push:['per push','mỗi lần push'],gpu_queue_p50:['typical GPU wait','chờ GPU thường gặp'],gpu_queue_p90:['slow-case GPU wait (p90)','chờ GPU trường hợp chậm (p90)'],l12_done_p50:['push → GitHub Actions green','push → GitHub Actions xanh'],
     repeat_rate:['retries failing again','chạy lại vẫn lỗi'],weekly_pass:['weekly full build','weekly full build'],weekly_mp_fail:['heavy workloads in weekly','workload nặng trong weekly']};
   function evidence(m){const a=aOf(m),j=judge(m),c=change(m);
     if(j==='nodata')return T('no data','không có dữ liệu');if(j==='few')return fewTxt(m,a);
-    if(m.key==='weekly_pass'){const w=(D.weekly||{})[AV.id]||{};return w.finished?T(`${w.passed} of ${w.finished} runs passed`,`${w.passed}/${w.finished} lượt đạt`):vu(m,a.value);}
+    if(m.key==='weekly_pass'){const w=(D.weekly||{})[AV.id]||{};return w.finished?T(`${w.passed} of ${w.finished} finished GitHub Actions runs passed (all since it was added)`,`${w.passed}/${w.finished} lượt GitHub Actions đã xong đạt (tính từ khi có weekly build)`):vu(m,a.value);}
     if(m.key==='weekly_mp_fail')return a.value?T(`${fmt(a.value)} failing`,`${fmt(a.value)} bị lỗi`):T('none failing','không có lỗi');
     const w=m.key==='gpu_h_day'&&c?wdCmp():null;   // short after window: show the plain AND the weekday-matched comparison
-    if(w)return `${T('all days','mọi ngày')} ${sgn(c.d)}${c.p!=null?` (${pctTxt(c.p)})`:''} · ${T('same weekdays','cùng ngày trong tuần')} ${sgn(w.dw)} (${pctTxt(w.pw)})`;
+    // D7: when a part of the before total has no data after (post-merge builds), the headline is the same-scope change;
+    // the all-days figure compares two scopes and stays in the table only
+    const ss=m.key==='gpu_h_day'&&c?sameScope():null;
+    const lead=ss?`${T('same scope','cùng phạm vi')} ${sgn(ss.d)}${ss.p!=null?` (${pctTxt(ss.p)})`:''}`:c?`${T('all days','mọi ngày')} ${sgn(c.d)}${c.p!=null?` (${pctTxt(c.p)})`:''}`:'';
+    if(w)return `${lead} · ${T('same weekdays','cùng ngày trong tuần')} ${sgn(w.dw)} (${pctTxt(w.pw)})`;
+    if(ss)return lead;
     return c?`${du(m,c.d)}${c.p!=null?` (${pctTxt(c.p)})`:''}`:vu(m,a.value);}
+  function sameScope(){const P=gpuParts();if(!P||P.b.total==null||P.a.total==null)return null;
+    const gv=PARTS.map(x=>x[0]).filter(k=>P.b[k]!=null&&P.a[k]==null).reduce((s,k)=>s+P.b[k],0);if(!(gv>0))return null;
+    const bc=P.b.total-gv,d=P.a.total-bc;return {bc,d,p:bc?100*d/bc:null};}
+  // D3: the GPU wait over ALL hours of After, degraded hours included (collector meta gpu_queue_all); before the collector
+  // has it, the wait inside the left-out degraded hours. Shown next to the healthy-hours figures of the Speed box.
+  function allHoursWait(){const q=(D.gpu_queue_all||{})[AV.id],x=((D.excluded||{})[AV.id]||{}).gpu_queue;
+    if(q&&q[2])return T(`all hours, degraded included: ${fmt(q[0])} min typical, ${fmt(q[1])} min slow case (p90), ${fmt(q[2])} jobs`,`mọi giờ, gồm cả giờ suy giảm: thường gặp ${fmt(q[0])} phút, trường hợp chậm (p90) ${fmt(q[1])} phút, ${fmt(q[2])} job`);
+    if(x&&x[2])return T(`not in the figures above: in the left-out degraded hours the wait was ${fmt(x[0])} min typical, ${fmt(x[1])} min slow case (p90), ${fmt(x[2])} jobs`,`không nằm trong các số trên: trong các giờ suy giảm đã loại, thời gian chờ thường gặp là ${fmt(x[0])} phút, trường hợp chậm (p90) ${fmt(x[1])} phút, ${fmt(x[2])} job`);
+    return '';}
   function chipState(id){const js=CHIP[id][1].map(M).filter(Boolean).map(judge);const g=js.some(GOOD),b=js.some(BAD);
     if(js.includes('unclear'))return 'unclear';   // the weekday rule wins: neutral, never better / worse
     return id==='safety'?(b?'worse':g?'better':js.includes('same')?'same':'few'):(g&&b?'mixed':b?'worse':g?'better':js.includes('same')?'same':'few');}
@@ -287,18 +303,24 @@ JS = r"""
     const tip=[T(...nm),...ms.map(m=>`${nameOf(m)}: ${evidence(m)}`),`${T('After','Sau')}: ${winTxt(AV)}`].join('\n');
     return `<div class="im-chip ${st==='better'?'good':st==='worse'?'bad':''}" data-chip="${id}" data-state="${st}" tabindex="0" data-tip="${esc(tip)}">`+
       `<div class="h">${T(...nm)} <span class="st"><span aria-hidden="true">${w[0]}</span> ${T(w[1],w[2])}${word&&!(id==='safety'&&st==='better')?` · ${word}`:''}</span></div>`+
-      `<ul>${ms.map(m=>`<li>${esc(T(...(SHORT[m.key]||[nameOf(m),nameOf(m)])))}: ${esc(evidence(m))}</li>`).join('')}</ul></div>`;}
+      `<ul>${ms.map(m=>`<li>${esc(T(...(SHORT[m.key]||[nameOf(m),nameOf(m)])))}: ${esc(evidence(m))}</li>`).join('')}${id==='speed'&&allHoursWait()?`<li data-im="all-hours">${esc(allHoursWait())}</li>`:''}</ul></div>`;}
+  // D20: the collector is an optional refresh step: when it fails the old numbers stay, so their age is said next to the verdict (amber after 36 h)
+  const OLD_H=36;
+  function ageNote(){const t=Date.parse(D.collected_at||AV.until||'');if(isNaN(t))return '';const h=Math.max(0,(Date.now()-t)/36e5),old=h>OLD_H,a=h<48?`${fmt(Math.round(h))} h`:dayTxt(Math.round(h/24));
+    return `<span class="im-sw" data-im="age" data-old="${old?1:0}"${old?' style="color:var(--warn);font-weight:600"':''}>${old?'<span aria-hidden="true">⚠ </span>':''}${T('updated','cập nhật')} ${dfmt(D.collected_at||AV.until,1)} (${T(`${a} old`,`cũ ${a}`)}${old?T(': the last collection did not finish, these are older numbers',': lần thu thập gần nhất chưa xong, đây là số cũ hơn'):''})</span>`;}
   function verdict(){const pv=proven(),cs=['cost','speed','safety'].map(chipState);
     const st=!pv?'early':cs.includes('worse')||cs.includes('mixed')?'worse':'better';
     const title=st==='early'?['◔','Too early to prove','Còn quá sớm để kết luận']:st==='worse'?['⚠','Looks worse','Có vẻ tệ hơn']:['✓','Looks better','Có vẻ tốt hơn'];
     const H=HEAD(),k=H.filter(m=>enough(m,aOf(m))).length,dn=Math.min(MIN,Math.max(1,Math.floor(ADAYS))),pr=Math.min(100,100*ADAYS/MIN);
-    const at=AV.since?dfmt(new Date(Date.parse(AV.since)+MIN*864e5).toISOString()):'–';
+    const at=AV.since?dfmt(new Date(Date.parse(AV.until||D.collected_at||AV.since)+Math.max(0,MIN-ADAYS)*864e5).toISOString()):'–';
+    const cal=AV.since&&AV.until?(Date.parse(AV.until)-Date.parse(AV.since))/864e5:0,out_=Math.round((cal-ADAYS)*10)/10;
+    const calNote=out_>=0.5?[` The numbers below leave out ${fmt(out_)} of ${fmt(Math.round(cal*10)/10)} calendar days (degraded hours, e.g. a GPU node down); over all hours the GPU wait is longer: see Speed.`,` Các con số bên dưới bỏ ${fmt(out_)} trên ${fmt(Math.round(cal*10)/10)} ngày lịch (giờ suy giảm, ví dụ một node GPU ngừng); tính mọi giờ thì thời gian chờ GPU dài hơn: xem Tốc độ.`]:['',''];
     const why=pv?T(`Proven: ${dayTxt(ADAYS)} after the change and every key number has enough runs.`,`Đã đủ cơ sở: ${dayTxt(ADAYS)} sau thay đổi và mọi con số chính đều đủ lượt chạy.`):
-      T(`Proof needs ${MIN} days after the change and enough runs for every key number. So far: ${dayTxt(ADAYS)} of ${MIN}; ${k} of ${H.length} key numbers have enough runs. Earliest proof: ${at}.`,
-        `Để kết luận cần ${MIN} ngày sau thay đổi và đủ lượt chạy cho mọi con số chính. Hiện có: ${fmt(Math.round(ADAYS*10)/10)}/${MIN} ngày; ${k}/${H.length} con số chính đủ lượt chạy. Sớm nhất có kết luận: ${at}.`);
+      T(`Proof needs ${MIN} days after the change and enough runs for every key number. So far: ${dayTxt(ADAYS)} of ${MIN}; ${k} of ${H.length} key numbers have enough runs. Only healthy hours count, so the earliest proof is ${at}, later if more hours are degraded.${calNote[0]}`,
+        `Để kết luận cần ${MIN} ngày sau thay đổi và đủ lượt chạy cho mọi con số chính. Hiện có: ${fmt(Math.round(ADAYS*10)/10)}/${MIN} ngày; ${k}/${H.length} con số chính đủ lượt chạy. Chỉ tính các giờ hệ thống khỏe, nên sớm nhất có kết luận là ${at}, muộn hơn nếu có thêm giờ suy giảm.${calNote[1]}`);
     return `<div class="im-verdict" data-im="verdict" data-state="${st}"><div class="top"><span class="vt"><span class="ic" aria-hidden="true">${title[0]}</span>${T(title[1],title[2])}</span>`+
       `<span class="im-prog" data-im="progress" role="meter" aria-valuemin="0" aria-valuemax="${MIN}" aria-valuenow="${Math.round(Math.min(ADAYS,MIN)*10)/10}" aria-label="${esc(T('days measured after the change','số ngày đã đo sau thay đổi'))}">`+
-      `<span class="bar"><i style="width:${pr.toFixed(0)}%"></i></span>${ADAYS>=MIN?T(`${MIN}+ days`,`đủ ${MIN} ngày`):T(`Day ${dn} of ${MIN}`,`Ngày ${dn}/${MIN}`)}</span></div>`+
+      `<span class="bar"><i style="width:${pr.toFixed(0)}%"></i></span>${ADAYS>=MIN?T(`${MIN}+ days`,`đủ ${MIN} ngày`):T(`Day ${dn} of ${MIN}`,`Ngày ${dn}/${MIN}`)}</span>${ageNote()}</div>`+
       `<p class="why">${esc(why)}</p>${pv?'':`<p class="im-sofar-h">${T('So far (not proven yet):','Tạm tính (chưa chắc chắn):')}</p>`}<div class="im-chips">${['cost','speed','safety'].map(chip).join('')}</div></div>`;}
   const PRN={6730:['tiered pre-review CI','CI theo tầng trước review'],6731:['multiprocess tests split into a quick and a heavy tier','tách test multiprocess thành tầng nhanh và tầng nặng'],6854:['weekly full build','weekly full build']};
   function windows(){const burn=(D.burn_in_hours||{})[AV.id],S='<span class="sep" aria-hidden="true">·</span>';
@@ -315,6 +337,25 @@ JS = r"""
             `Mới có ${dayTxt(ADAYS)} sau thay đổi${dl}, so với trung bình ${dayTxt(BV.days||0)} có cả cuối tuần: vào cùng các ngày đó trước đây dùng ${fmt(w.before)} giờ GPU mỗi ngày chứ không phải ${fmt(b)}, nên đọc mục Chi phí thận trọng đến ngày ${MATCH_DAYS}.`):
           T(`Only ${dayTxt(ADAYS)} after${dl}, against a ${fmt(BV.days||0)}-day average with weekends, so read Cost with care until day ${MATCH_DAYS}.`,
             `Mới có ${dayTxt(ADAYS)} sau thay đổi${dl}, so với trung bình ${dayTxt(BV.days||0)} có cả cuối tuần, nên đọc mục Chi phí thận trọng đến ngày ${MATCH_DAYS}.`))+`</span></div>`;}
+    // degraded capacity (collect_ci_impact.py meta 'excluded', from P1_full/capacity.json): left out of every number, shown here on its own
+    const XD=(D.excluded||{})[AV.id];
+    if(XD&&XD.days>0){
+      const why=y=>/silent/.test(y)?T(y.replace(/^node (\S+) silent$/,'node $1 took no jobs'),y.replace(/^node (\S+) silent$/,'node $1 không nhận job')):
+        /unknown GPU/.test(y)?T('long jobs of unknown GPU size'+(/fork/.test(y)?' from fork PRs':''),'job dài không rõ số GPU'+(/fork/.test(y)?' từ PR fork':'')):esc(y);
+      const W=(XD.windows||[]).map(w=>`${dfmt(w.start,1)} → ${dfmt(w.end,1)} (${(w.why||[]).map(why).join(', ')})`).join('; ');
+      const q=XD.gpu_queue||[],S_=XD.by_suite||{},sp=k=>(S_[k]||[])[1]==null?'—':fmt((S_[k]||[])[1]);
+      h+=`<div class="im-wd im-deg" data-im="degraded"><span class="ic" aria-hidden="true">⚠</span><span>`+
+        T(`${fmt(XD.days)} days of degraded capacity are left out of After (and of the day count), so the after numbers are the normal two-node cluster: ${W}. `+
+          `Inside them PR GPU jobs waited ${fmt(q[0])} min median, ${fmt(q[1])} min p90 (${fmt(q[2])} jobs; p90 unit ${sp('unit')} · smoke ${sp('smoke')} · heavy ${sp('heavy')} min) and the cluster ran ${fmt(XD.gpu_h_day)} GPU hours a day. Per node: CI Baseline › Usage › Capacity & queues.`,
+          `${fmt(XD.days)} ngày năng lực suy giảm được loại khỏi phần Sau (và khỏi số ngày), nên số Sau là cụm hai node bình thường: ${W}. `+
+          `Trong các khoảng đó job GPU của PR chờ trung vị ${fmt(q[0])} phút, p90 ${fmt(q[1])} phút (${fmt(q[2])} job; p90 unit ${sp('unit')} · smoke ${sp('smoke')} · heavy ${sp('heavy')} phút) và cụm chạy ${fmt(XD.gpu_h_day)} giờ GPU mỗi ngày. Theo từng node: CI Baseline › Tiêu thụ › Năng lực & hàng đợi.`)+`</span></div>`;}
+    // D6: where the degraded hours come from and how old that file was when the numbers were made (collect_ci_impact.capacity_check)
+    const CS=D.excluded_source;
+    if(CS&&(CS.data_end||CS.made)){const st=!!CS.stale,ext=CS.extended_to;
+      h+=`<p class="im-scope" data-im="cap-src" data-stale="${st?1:0}"${st?' style="color:var(--warn)"':''}>${st?'<span aria-hidden="true">⚠ </span>':''}`+
+        T(`Degraded hours come from capacity.json: node data to ${dfmt(CS.data_end||CS.made,1)}.`,`Các giờ suy giảm lấy từ capacity.json: dữ liệu node tới ${dfmt(CS.data_end||CS.made,1)}.`)+
+        (st?' '+T(`That is ${fmt(CS.age_h)} h older than this collection`+(ext?`, so a degraded window still open at that time is counted as lasting until ${dfmt(ext,1)}; the next refresh corrects it.`:': degraded hours after it are not left out yet.'),
+          `File này cũ hơn lần thu thập ${fmt(CS.age_h)} giờ`+(ext?`, nên khoảng suy giảm còn mở lúc đó được tính là kéo dài tới ${dfmt(ext,1)}; lần làm mới sau sẽ sửa lại.`:': các giờ suy giảm sau thời điểm đó chưa được loại.')):'')+`</p>`;}
     return h;}
 
   // ---------- 2: before -> after dumbbells, one axis per row
@@ -404,7 +445,7 @@ JS = r"""
         k==='total'&&gapV>0?T(`hatched end: ${fmt(gapV)} with no data after (${gapNames})`,`phần gạch chéo: ${fmt(gapV)} chưa có dữ liệu sau (${gapNames})`):'';
       h+=`<div class="im-row${k==='total'?' tot':''}" data-part="${k}"${gp?' data-nodata="1"':''}><div class="im-lab">${esc(lb)}${sub?`<span class="u">${esc(sub)}</span>`:''}</div>${bars(k,b[k],a[k],lb)}${chg(b[k],a[k],k)}</div>`;});
     const wl='≈ '+T('Weekly full build (new, outside the daily total)','Weekly full build (mới, ngoài tổng mỗi ngày)');
-    h+=`<div class="im-row" data-part="weekly"><div class="im-lab">${esc(wl)}<span class="u">${perRun!=null?T(`${fmt(wa.n)} runs in ${dayTxt(ADAYS)} · at one run a week ≈ ${fmt(perRun/7)} a day`,`${fmt(wa.n)} lượt trong ${dayTxt(ADAYS)} · nếu mỗi tuần một lượt ≈ ${fmt(perRun/7)} mỗi ngày`):''}</span></div>${bars('weekly',null,wday,wl)}<div class="im-chg"><span class="mute">${T('new: nothing to compare with','mới: không có số trước để so')}</span></div></div></div>`;
+    h+=`<div class="im-row" data-part="weekly"><div class="im-lab">${esc(wl)}<span class="u">${perRun!=null?T(`${fmt(wa.n)} Buildkite builds in the ${dayTxt(ADAYS)} counted after (the pass count above is of GitHub Actions runs, degraded hours included) · at one run a week ≈ ${fmt(perRun/7)} a day`,`${fmt(wa.n)} build Buildkite trong ${dayTxt(ADAYS)} được tính ở phần sau (số lượt đạt ở trên là lượt GitHub Actions, gồm cả giờ suy giảm) · nếu mỗi tuần một lượt ≈ ${fmt(perRun/7)} mỗi ngày`):''}</span></div>${bars('weekly',null,wday,wl)}<div class="im-chg"><span class="mute">${T('new: nothing to compare with','mới: không có số trước để so')}</span></div></div></div>`;
     // the sum written out: before total − unmeasured parts = comparable before; + change of each measured part (+ unexplained) = after total
     const meas=PARTS.filter(([k])=>!gapK.includes(k));
     const ok=b.total!=null&&a.total!=null&&PARTS.every(([k])=>b[k]!=null&&(a[k]!=null||gapK.includes(k)));
@@ -454,8 +495,10 @@ JS = r"""
   const OWN_OF=k=>/^weekly/.test(k)?'Buildkite (all)':/^(mp_|heavy|retry|repeat|gpu_h_day|draft_gpu_mp)/.test(k)?'k3-multiprocess-test':/^gha|^l12/.test(k)?'GitHub Actions (CPU)':'k3-unit-tests';
   function ownerOf(k){let O={};try{O=(JSON.parse(document.getElementById('uxData').textContent)||{}).owners||{};}catch(e){}
     const o=(O[OWN_OF(k)]||[]).map(x=>String(x).replace(/^@/,''));return o.length?`<span title="${esc(OWN_OF(k)+' (CODEOWNERS): '+o.join(', '))}">@${esc(o[0])}${o.length>1?` +${o.length-1}`:''} (CODEOWNERS)</span>`:T('no owner set','chưa có người phụ trách');}
-  function watch(){const L=MS.filter(m=>!DET.has(m.key)).map(m=>[m,judge(m),change(m)]).filter(([m,j,c])=>j==='risk'||(j==='worse'&&c&&(c.p==null||Math.abs(c.p)>=WATCH)));
-    const keys=new Set(L.map(x=>x[0].key));const W=L.filter(([m])=>!(m.key==='repeat_rate'&&keys.has('retry_waste_gpu')))   // same failures, counted once
+  // D3: a 'detail' number (table only, e.g. every p90) is on the watchlist too once it is worse by WATCH % with enough runs:
+  // the list promises every such number. Detail rows never enter as a risk, and a % is required for them.
+  function watch(){const L=MS.map(m=>[m,judge(m),change(m)]).filter(([m,j,c])=>DET.has(m.key)?(j==='worse'&&c&&c.p!=null&&Math.abs(c.p)>=WATCH):(j==='risk'||(j==='worse'&&c&&(c.p==null||Math.abs(c.p)>=WATCH))));
+    const keys=new Set(L.map(x=>x[0].key));const W=L.filter(([m])=>!(m.key==='repeat_rate'&&keys.has('retry_waste_gpu'))&&!(m.key==='gpu_h_day_pr'&&keys.has('gpu_h_day')))   // same failures / same GPU hours, counted once
       .sort((x,y)=>(y[1]==='risk')-(x[1]==='risk')||(x[0].family==='rel'?-1:0)-(y[0].family==='rel'?-1:0)||Math.abs((y[2]||{}).p||0)-Math.abs((x[2]||{}).p||0));
     if(!W.length)return `<p class="dk-mute" data-im="watch-empty">${T('Nothing got worse among the numbers with enough runs, and no safety risk.','Không có con số nào đủ lượt chạy bị tệ hơn, và không có rủi ro an toàn.')}</p>`;
     return `<p class="im-legend" data-im="watch-legend">${T(`Only numbers that got worse by ${pct(WATCH)}% or more (with enough runs) or carry a safety risk.`,`Chỉ các con số tệ hơn từ ${pct(WATCH)}% trở lên (đủ lượt chạy) hoặc có rủi ro an toàn.`)}${ADAYS<MIN?' '+T(`All figures are so far: not proven until day ${MIN}.`,`Mọi con số đều tạm tính: chưa chắc chắn trước ngày ${MIN}.`):''}</p><ul class="im-watch" data-im="watch">`+W.map(([m,j,c])=>{const a=aOf(m),b=bOf(m);
@@ -495,14 +538,41 @@ JS = r"""
       `<p><b>${T('What each key number means','Mỗi con số chính nghĩa là gì')}</b></p><dl class="im-defs" data-im="defs">${HEAD().map(m=>{const d=defOf(m);return `<dt>${esc(nameOf(m))}</dt><dd>${esc(d||'')}</dd>`;}).join('')}</dl></details>`;}
 
   const set=(id,h,body)=>{const e=document.getElementById(id);if(!e)return;e.querySelector('h2').textContent=h;document.getElementById(id+'B').innerHTML=body;};
+  const FOLD_OPEN={};
+  document.addEventListener('toggle',e=>{const d=e.target;if(d&&d.matches&&d.matches('details.im-autofold'))FOLD_OPEN[d.dataset.fold]=d.open;},true);
+  // Proposals is filled by another builder (data-ops="proposals"): fold its body under its heading, again whenever it is redrawn
+  function foldProposals(){const s=document.getElementById('proposals');if(!s)return;
+    const kids=[...s.children].filter(k=>!k.classList.contains('head')&&!k.matches('details.im-autofold,.im-topbox'));if(!kids.length){topProposals();return;}
+    let d=s.querySelector(':scope > details.im-autofold');
+    if(!d){d=document.createElement('details');d.className='rd-fold im-autofold';d.dataset.fold='proposals';if(FOLD_OPEN.proposals)d.open=true;
+      const sm=document.createElement('summary');sm.textContent=T('Show the proposals','Xem các đề xuất');d.append(sm);s.append(d);}
+    kids.forEach(k=>d.append(k));topProposals();}
+  function topProposals(){const s=document.getElementById('proposals');if(!s)return;
+    const rows=[...s.querySelectorAll('tr[data-bl]')].filter(r=>!r.querySelector('.oc-state .rd-chip.pass')),n=rows.length;
+    const tx=(r,q)=>((r.querySelector(q)||{}).textContent||'').trim();
+    const all=s.querySelectorAll('tr[data-bl]').length,ap=all-n;
+    // D8 / D9 / D19: one count (open of all), what an hour is, and 'do not add' next to the top rows
+    const h=!n?'':`<p class="im-scope">${T(`${n} open proposals of ${all} (${ap} already applied), most hours first. Hours are machine time, not money, and are estimates from each row's evidence window (median of the daily samples where there are several), not measured savings. CPU-h and GPU-h are different units and are not compared in worth; the figures do not add up, because two changes can free the same hours.`,
+      `${n} đề xuất còn mở trên ${all} (${ap} đã áp dụng), nhiều giờ nhất trước. Đây là giờ máy, không phải tiền, và là ước tính từ khung bằng chứng của từng dòng (trung vị các mẫu theo ngày khi có nhiều mẫu), chưa phải mức tiết kiệm đã đo. Giờ CPU và giờ GPU là hai đơn vị khác nhau, không so giá trị với nhau; các số không cộng dồn được, vì hai thay đổi có thể giải phóng cùng một số giờ.`)}</p><ol class="im-top">`+
+      rows.slice(0,3).map(r=>{const g=tx(r,'.oc-gain b'),o=tx(r,'.oc-own span'),q=((r.querySelector('.oc-gain')||{}).dataset||{}).stat||'';return `<li><b class="oc-chg">${esc(tx(r,'.oc-chg .ttl'))}</b>${g?` <span class="g">${esc(g)} ${T('a day','mỗi ngày')}${esc(q)}</span>`:''}${o?` <span class="im-own">${T('Owner','Phụ trách')}: ${esc(o)}</span>`:''}</li>`;}).join('')+'</ol>';
+    let t=s.querySelector(':scope > .im-topbox');const d=s.querySelector(':scope > details.im-autofold');
+    if(!t){t=document.createElement('div');t.className='im-topbox';t.dataset.im='top-proposals';s.insertBefore(t,d||null);}
+    if(t.innerHTML!==h)t.innerHTML=h;
+    const sm=d&&d.querySelector(':scope > summary'),lab=n?T(`Show all ${n} proposals, with evidence`,`Xem cả ${n} đề xuất, kèm bằng chứng`):T('Show the proposals','Xem các đề xuất');
+    if(sm&&sm.textContent!==lab)sm.textContent=lab;}
+  {const s=document.getElementById('proposals');if(s&&window.MutationObserver)new MutationObserver(()=>foldProposals()).observe(s,{childList:true});}
   function render(){
     if(!MS.length||!VS.length){set('imWin',T('CI optimization','Tối ưu CI'),`<p class="dk-mute" data-im="empty">${T('No data yet: run ops-app/backend/collect_ci_impact.py (the daily refresh does).','Chưa có dữ liệu: chạy ops-app/backend/collect_ci_impact.py (lần làm mới hằng ngày sẽ chạy).')}</p>`);
       ['imGpu','imMp','imGha','imRel'].forEach(id=>set(id,'',''));return;}
     const open=!!document.querySelector('#imRel details.im-tbl[open]');
-    set('imWin',T('CI optimization: did the CI changes work?','Tối ưu CI: các thay đổi CI có hiệu quả không?'),windows()+verdict()+
-      `<p class="im-scope" data-im="scope">${T('These are the windows of the CI change, not the Usage window: Usage adds up all PR CI hours of its own window. Below: the proof per change, the watchlist, then the proposals to apply next.','Đây là các khung của thay đổi CI, không phải khung của Mức dùng: Mức dùng cộng mọi giờ CI của PR trong khung riêng của nó. Bên dưới: bằng chứng cho từng thay đổi, danh sách cần theo dõi, rồi các đề xuất nên áp dụng tiếp.')}</p>`);
+    // compact view (2026-12-03): numbers first; windows, data notes and the GPU breakdown chart are folded (state kept across re-renders)
+    const fo=(k,label,body)=>`<details class="rd-fold im-autofold" data-fold="${k}"${FOLD_OPEN[k]?' open':''}><summary>${label}</summary>${body}</details>`;
+    set('imWin',T('CI optimization: did the CI changes work?','Tối ưu CI: các thay đổi CI có hiệu quả không?'),verdict()+
+      fo('win',T('Windows and data notes','Khung thời gian và ghi chú dữ liệu'),windows()+
+      `<p class="im-scope" data-im="scope">${T('These are the windows of the CI change, not the Usage window: Usage adds up all PR CI hours of its own window. Below: the watchlist, the before → after proof, the same numbers day by day, then the proposals to apply next.','Đây là các khung của thay đổi CI, không phải khung của tab Tiêu thụ: Tiêu thụ cộng mọi giờ CI của PR trong khung riêng của nó. Bên dưới: danh sách cần theo dõi, bằng chứng trước → sau, các con số đó theo từng ngày, rồi các đề xuất nên áp dụng tiếp.')}</p>`));
     set('imGpu',T('Before → after, in real units','Trước → sau, theo đơn vị thật'),beforeAfter());
-    set('imMp',T('Where did the GPU time go?','Thời gian GPU đã đi đâu?'),gpuGo());
+    set('imMp',T('Where did the GPU time go?','Thời gian GPU đã đi đâu?'),fo('go',T('Chart','Biểu đồ'),gpuGo()));
+    foldProposals();
     set('imGha',T('Watchlist','Danh sách cần theo dõi'),watch());
     set('imRel',T('Details','Chi tiết'),table()+how());
     if(open){const d=document.querySelector('#imRel details.im-tbl');if(d)d.open=true;}

@@ -11,28 +11,37 @@ Text fields come in pairs (EN, VI).
 JOBS = [
     dict(id="dco", name="DCO", where="GitHub", gate=["merge"], tier="",
          runs=("GitHub app", "GitHub app"), what=("Signed-off-by on every commit", "Mọi commit có Signed-off-by"), time=("seconds", "vài giây")),
-    dict(id="cq", name="Check code quality", where="GHA code_quality_checks.yml", gate=["merge"], tier="L0",
-         runs=("CPU", "CPU"), what=("pre-commit (ruff, mypy, codespell, LMCache bans); on pass it starts GHA Test + CPU device (#6730)",
-                                    "pre-commit (ruff, mypy, codespell, quy tắc cấm riêng của LMCache); đạt thì mới chạy GHA Test + CPU device (#6730)"),
+    # E4 / E13 (2026-12-05, origin/dev eb57133a): the job has `if: !draft` (code_quality_checks.yml), and publish.yml also needs it (pre_commit.yml)
+    dict(id="cq", name="Check code quality", where="GHA code_quality_checks.yml", gate=["merge", "release"], tier="L0",
+         runs=("CPU", "CPU"), what=("pre-commit (ruff, mypy, codespell, LMCache bans); on pass it starts GHA Test + CPU device (#6730) · skipped on a draft PR · the release workflow (publish.yml) runs the same pre-commit job",
+                                    "pre-commit (ruff, mypy, codespell, quy tắc cấm riêng của LMCache); đạt thì mới chạy GHA Test + CPU device (#6730) · bỏ qua với PR nháp · workflow release (publish.yml) chạy cùng job pre-commit này"),
          time=("< 1 min", "< 1 phút"), gates_next=["ght", "cpud"]),
     dict(id="k3u", name="k3-unit-tests", where="Buildkite", gate=["merge"], tier="L1G", ready_only=True,   # #6730: builds ready (non-draft) commits only
          runs=("1 GPU pod", "1 GPU pod"), what=("All tests/ incl. cuda-marked, no vLLM, --maxfail=1 · ready PRs only", "Toàn bộ tests/ gồm test cuda, không vLLM, --maxfail=1 · chỉ PR ready"),
          time=("25 min queue + 24 min run", "chờ 25 phút + chạy 24 phút")),
     dict(id="k3mp", name="k3-multiprocess-test", where="Buildkite", gate=["merge"], tier="FULL", part="heavy", ready_only=True,
          runs=("~35 jobs, 0–4 GPU", "~35 job, 0–4 GPU"),
-         what=("Heavy MP suite · bypassed on ordinary PRs (green in ~5 s, #6731); runs with label full / force-ci / mp or CI-deps, SGLang, long_doc_qa paths",
-               "Bộ MP nặng · bỏ qua trên PR thường (xanh sau ~5 s, #6731); chạy khi có nhãn full / force-ci / mp hoặc đổi path CI-deps, SGLang, long_doc_qa"),
+         # E2 (2026-12-05): BK_WEB_SETUP.md + common_scripts/upload-pipeline.sh, path-filter.sh (should_skip_multiprocess_heavy) at origin/dev eb57133a
+         what=("Heavy MP suite · the label mp or full only starts the build; on an ordinary PR the heavy tier is bypassed and reports green in ~5 s (#6731). It really runs only with the label force-ci, with MP_FULL_ON_PR=true on the pipeline, or when the PR changes shared CI files, SGLang or long_doc_qa paths · label skip expensive ci: bypassed, also green",
+               "Bộ MP nặng · nhãn mp hoặc full chỉ khởi động build; trên PR thường tầng nặng được bỏ qua và báo xanh sau ~5 s (#6731). Nó chỉ thật sự chạy khi có nhãn force-ci, khi pipeline đặt MP_FULL_ON_PR=true, hoặc khi PR đổi file CI dùng chung, path SGLang hay long_doc_qa · nhãn skip expensive ci: bỏ qua, vẫn báo xanh"),
          time=("87 min p50 full · ~5 s bypassed", "87 phút p50 khi đủ · ~5 s khi bỏ qua"), labels=["full", "force-ci", "mp"]),
     dict(id="k3mps", name="k3-multiprocess-smoke", where="Buildkite", gate=["advisory"], tier="MS", part="smoke", ready_only=True,
          runs=("0–1 GPU per job", "0–1 GPU mỗi job"),
-         what=("6 GPU workloads + cpu_e2e_validation on every ready PR (#6731) · skipped for docs / tests-only (should-run-expensive-tests.sh) unless force-ci",
-               "6 workload GPU + cpu_e2e_validation trên mọi PR ready (#6731) · bỏ qua khi chỉ đổi docs / tests (should-run-expensive-tests.sh), trừ khi có force-ci"),
+         what=("6 GPU workloads + cpu_e2e_validation on every ready PR that has the label mp or full (#6731) · skipped for docs / tests-only (should-run-expensive-tests.sh) unless force-ci · label skip expensive ci: bypassed, reports green (force-ci overrides)",
+               "6 workload GPU + cpu_e2e_validation trên mọi PR ready có nhãn mp hoặc full (#6731) · bỏ qua khi chỉ đổi docs / tests (should-run-expensive-tests.sh), trừ khi có force-ci · nhãn skip expensive ci: bỏ qua, báo xanh (force-ci thắng)"),
          time=("~10–30 min", "~10–30 phút")),
-    dict(id="ght", name="Test · py3.11–3.14 (drafts: 3.12 only)", where="GHA test.yml, inside the Check code quality run (#6730)", gate=["release", "advisory"], tier="L1", after="cq",
-         runs=("CPU, 4 Python versions", "CPU, 4 phiên bản Python"), what=('-m "not (cuda or …)" · 9,326 passed · only place the 327 vLLM-connector tests run', '-m "not (cuda or …)" · 9,326 pass · nơi duy nhất chạy 327 test vLLM connector'),
+    # E4 (2026-12-05): CI scope checklist = .github/scripts/pr-ci-scope.sh; release = publish.yml calls test.yml with no input (all versions)
+    dict(id="ght", name="Test · py3.11–3.14 (drafts: 3.12 only)", where="GHA test.yml, inside the Check code quality run (#6730)",
+         where_vi="GHA test.yml, chạy trong run Check code quality (#6730)", gate=["release", "advisory"], tier="L1", after="cq",
+         runs=("CPU, 4 Python versions", "CPU, 4 phiên bản Python"),
+         what=('-m "not (cuda or …)" · 9,326 passed · only place the 327 vLLM-connector tests run · ready PR: the Python versions the author ticks in the CI scope checklist of the PR text (none ticked = all 4) · release (publish.yml): always all 4',
+               '-m "not (cuda or …)" · 9,326 pass · nơi duy nhất chạy 327 test vLLM connector · PR ready: các phiên bản Python tác giả tick trong checklist CI scope ở phần mô tả PR (không tick = cả 4) · release (publish.yml): luôn chạy cả 4'),
          time=("≈19 min × 4", "≈19 phút × 4")),
-    dict(id="cpud", name="CPU device", where="GHA cpu_device.yml, inside the Check code quality run (#6730)", gate=["advisory"], tier="CE", after="cq",
-         runs=("CPU · Ubuntu + macOS", "CPU · Ubuntu + macOS"), what=("cpu_e2e_validation script, 6 legs (opt-125m + MLA dummy; grpc / grpc-aio / grpc-native)", "script cpu_e2e_validation, 6 leg (opt-125m + MLA dummy; grpc / grpc-aio / grpc-native)"),
+    dict(id="cpud", name="CPU device", where="GHA cpu_device.yml, inside the Check code quality run (#6730)",
+         where_vi="GHA cpu_device.yml, chạy trong run Check code quality (#6730)", gate=["advisory"], tier="CE", after="cq",
+         runs=("CPU · Ubuntu + macOS", "CPU · Ubuntu + macOS"),
+         what=("cpu_e2e_validation script, 6 legs (opt-125m + MLA dummy; grpc / grpc-aio / grpc-native) · ready PRs only · the OSes the author ticks in the CI scope checklist (none ticked = both)",
+               "script cpu_e2e_validation, 6 leg (opt-125m + MLA dummy; grpc / grpc-aio / grpc-native) · chỉ PR ready · các hệ điều hành tác giả tick trong checklist CI scope (không tick = cả hai)"),
          time=("11–16 min / leg", "11–16 phút / leg")),
     dict(id="ghsmall", name="gRPC native · token-drop · raw-block · Rust · HF3FS", where="GHA test.yml", gate=["advisory"], tier="",
          runs=("CPU", "CPU"), what=("Small jobs, only when their paths change · skipped on drafts", "Job nhỏ, chỉ chạy khi path của nó đổi · bỏ qua với PR nháp"), time=("1–4 min", "1–4 phút")),
@@ -95,8 +104,8 @@ TIERS = [
          hw=("1–4 GPU", "1–4 GPU"), cost=("~535 GPU-min", "~535 phút GPU"),
          plain=("Everything: big models, multi-GPU, perf vs baseline", "Mọi thứ: model lớn, nhiều GPU, hiệu năng so với baseline"),
          catches=("TP=4 fp8, perf regressions, engine × transport matrix", "TP=4 fp8, tụt hiệu năng, ma trận engine × transport"),
-         example="dsv4_flash_tp TP=4, long_doc_qa TTFT", exists=("yes", "weekly on the ci-weekly-full branch (#6854); on a PR only with the label full, force-ci or mp. Advisory, not the required k3-multiprocess-test",
-                                                                 "hằng tuần trên nhánh ci-weekly-full (#6854); trên PR chỉ khi có nhãn full, force-ci hoặc mp. Tham khảo, không phải k3-multiprocess-test bắt buộc")),
+         example="dsv4_flash_tp TP=4, long_doc_qa TTFT", exists=("yes", "weekly on the ci-weekly-full branch (#6854), advisory. On a PR the heavy tier runs only with the label force-ci, MP_FULL_ON_PR=true, or shared CI / SGLang / long_doc_qa path changes; the label mp or full alone starts a build that is bypassed",
+                                                                 "hằng tuần trên nhánh ci-weekly-full (#6854), tham khảo. Trên PR tầng nặng chỉ chạy khi có nhãn force-ci, MP_FULL_ON_PR=true, hoặc đổi file CI dùng chung / path SGLang / long_doc_qa; chỉ có nhãn mp hoặc full thì build khởi động rồi được bỏ qua")),
 ]
 
 # ---------------------------------------------------------------- change classes (P8) — 1 required, 2 only on matching sub-path
@@ -213,8 +222,56 @@ WORKLOADS = [
     dict(name="cpu_e2e_validation", gpus="0", group="cpu", home="stays: CPU E2E tier (required)",
          checks=("vLLM-CPU + opt-125m: store → hit → reset → restart, 5 identical outputs, no false hit", "vLLM-CPU + opt-125m: store → hit → reset → restart, 5 output giống hệt, không hit nhầm"),
          only=("real connector wiring on every PR, cheaply (caught PR #5383)", "nối connector thật cho mọi PR, giá rẻ (đã bắt PR #5383)"), covered=("", "")),
+    # E5 (2026-12-05): in the dev manifest (split_manifest.yaml at origin/dev eb57133a) but missing here. Not part of the P2 study,
+    # so "only it catches" and the P8 home stay empty.
+    dict(name="client_wheel", gpus="1", group="gpu", home="",
+         checks=("Engine installed from the lmcache-client wheel against a full LMCache server: vLLM stores and retrieves from L1 in both transfer modes; SGLang must reuse KV on the second equal request",
+                 "Engine cài từ wheel lmcache-client, nối với LMCache server đầy đủ: vLLM ghi và đọc lại từ L1 ở cả hai chế độ truyền; SGLang phải dùng lại KV ở request thứ hai giống hệt"),
+         only=("", ""), covered=("", "")),
+    dict(name="hma_dsv4_correctness", gpus="1", group="gpu", home="",
+         checks=("HMA KV paths on DeepSeek-V4-Flash with dummy weights: uncompressed, 4x and 128x, on vLLM and SGLang",
+                 "Các đường KV HMA trên DeepSeek-V4-Flash với trọng số dummy: không nén, 4x và 128x, trên vLLM và SGLang"),
+         only=("", ""), covered=("", "")),
+    dict(name="multi_chunk_size", gpus="2", group="gpu", home="",
+         checks=("Two vLLM or SGLang services at once register a different chunk size per model on one MP server; each stores and retrieves its own KV (#6989)",
+                 "Hai service vLLM hoặc SGLang chạy cùng lúc đăng ký chunk size khác nhau theo model trên một MP server; mỗi service ghi và đọc lại KV của riêng nó (#6989)"),
+         only=("", ""), covered=("", "")),
 ]
+
+
+def _manifest():
+    """E5: which tier each MP workload runs in, read at build time from the dev manifest (read-only `git show`, no fetch).
+    -> ({workload: {tier, gpu, obj}}, source text). Falls back to the copy below when the clone is not there."""
+    import os
+    import re as _re
+    import subprocess
+    repo = os.path.abspath(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "..", "..", "third_party", "LMCache"))
+    path = ".buildkite/k3_tests/multiprocess/split_manifest.yaml"
+    try:
+        run = lambda *a: subprocess.check_output(["git", "-C", repo] + list(a), text=True, encoding="utf-8", errors="replace", stderr=subprocess.DEVNULL)
+        txt, ref = run("show", "origin/dev:" + path), run("log", "-1", "--format=%h %cs", "origin/dev").strip()
+    except Exception:  # noqa: BLE001  (no clone, no git: the frozen copy keeps the page building)
+        return {k: dict(tier=t, gpu="", obj="") for k, t in _MANIFEST_COPY.items()}, "copy of 2026-12-05 (eb57133a)"
+    rows = {}
+    for blk in _re.split(r"\n\s*- workload:\s*", txt)[1:]:
+        g = lambda k: (_re.search(rf"^\s*{k}:\s*(.+)$", blk, _re.M) or [None, ""])[1].strip()
+        rows[blk.split("\n", 1)[0].strip()] = dict(tier=g("tier"), gpu=g("gpu_requirement"), obj=g("coverage_objective"))
+    return (rows, f"origin/dev {ref}") if rows else ({k: dict(tier=t, gpu="", obj="") for k, t in _MANIFEST_COPY.items()}, "copy of 2026-12-05 (eb57133a)")
+
+
+_MANIFEST_COPY = {**{k: "pr-smoke" for k in ("cpu_e2e_validation", "client_wheel", "cache_stats", "lazy_offload", "http_api", "restart_recovery", "lm_eval")},
+                  **{k: "heavy" for k in ("hma_dsv4_correctness", "preemption_correctness", "kimi_linear_tp", "long_doc_qa", "long_doc_qa_l2", "vllm_bench", "deadlock",
+                                          "mp_autostart_tp2", "p2p", "lm_eval_preemption", "fault_tolerance", "multi_chunk_size", "gds_smoke")}}
+# not in the manifest on purpose: it left per-PR CI in #6143 and runs only in the weekly full build (.buildkite/k3_tests/weekly/README.md)
+WEEKLY_ONLY = {"dsv4_flash_tp"}
+MANIFEST, MANIFEST_SRC = _manifest()
+for _k, _m in MANIFEST.items():      # a workload added to the manifest later still gets a row (EN text of the manifest)
+    if _k not in {w["name"] for w in WORKLOADS}:
+        WORKLOADS.append(dict(name=_k, gpus=((_m["gpu"] or "?").split("-")[0]), group="gpu", home="", auto=True,
+                              checks=(_m["obj"], _m["obj"]), only=("", ""), covered=("", "")))
 for _w in WORKLOADS:
+    # runs: smoke | heavy | weekly | "" (not in the dev manifest)
+    _w["runs"] = "weekly" if _w["name"] in WEEKLY_ONLY else {"pr-smoke": "smoke", "heavy": "heavy"}.get((MANIFEST.get(_w["name"]) or {}).get("tier"), "")
     _w["gpumin"] = round(P1_WL_GPUMIN.get(_w["name"].split(" ")[0], 0))
 WORKLOADS.sort(key=lambda w: -w["gpumin"])
 _WL_SHOWN = sum(w["gpumin"] for w in WORKLOADS)
@@ -222,7 +279,52 @@ _WL_ALL = round(sum(P1_WL_GPUMIN.values()))
 _WL_OTHER = sorted(k for k in P1_WL_GPUMIN if k not in {w["name"] for w in WORKLOADS})
 # shown on the E2E tabs next to the workload values (gatesData.wl_cost)
 WL_COST = dict(since=P1_SINCE, last=P1_LAST, shown=_WL_SHOWN, n_shown=len(WORKLOADS), all=_WL_ALL, n_all=len(P1_WL_GPUMIN),
-               other=_WL_OTHER, pr_total=round(P1_PR_GPU_MIN), pr_total_h=round(P1_PR_GPU_MIN / 60, 1), p8=P8_TODAY)
+               other=_WL_OTHER, pr_total=round(P1_PR_GPU_MIN), pr_total_h=round(P1_PR_GPU_MIN / 60, 1), p8=P8_TODAY, manifest_src=MANIFEST_SRC)
+
+
+# ---------------------------------------------------------------- E1: the three meanings of "gate" (Gates & tests, first card)
+def _release_gate():
+    """(b) the dev gate pipelines of the release verdict, read from ops-app/backend/config.py at build time so the page cannot
+    drift from the rule engine (release_gate.py). None when the backend is not next to this folder: the card then says so."""
+    import importlib.util
+    import os
+    p = os.path.abspath(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "..", "ops-app", "backend", "config.py"))
+    try:
+        spec = importlib.util.spec_from_file_location("_rd_backend_config", p)
+        c = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(c)
+        return dict(pipelines=list(c.DEV_GATE_PIPELINES), required=list(c.REQUIRED_DEV_PIPELINES), stale_days=int(c.GATE_STALE_DAYS),
+                    gating_artifacts=sorted(c.GATING_ARTIFACTS), src="ops-app/backend/config.py")
+    except Exception:  # noqa: BLE001
+        return None
+
+
+RELEASE_GATE = _release_gate()
+# (c) rc gates of Runbook Phase 3, as the Next rc tab lists them (next_release.js p3Items). Recorded by hand: the page cannot read them.
+RC_GATES = [
+    ("G1", "Versions and all 3 packages present", "Version và đủ 3 package"),
+    ("G2", "No check defined yet", "Chưa định nghĩa check"),
+    ("G3–G5", "Images build and smoke on both arches; native code loads; Python 3.10 / 3.12 / 3.14", "Build image và chạy smoke test trên cả 2 kiến trúc; native code load được; Python 3.10 / 3.12 / 3.14"),
+    ("G6", "GPU CI green on the rc commit with the full k3-multiprocess-test (no skip label)", "GPU CI xanh trên commit rc, chạy đủ k3-multiprocess-test (không nhãn skip)"),
+    ("G7", "Controllers RC green", "Controllers RC xanh"),
+    ("G8", "XPU wheel imports in a clean env", "XPU wheel import trong môi trường sạch"),
+]
+# E2: PR labels -> what the two multiprocess pipelines do (BK_WEB_SETUP.md table + upload-pipeline.sh at origin/dev, read 2026-12-05).
+# (labels EN, labels VI, smoke EN, smoke VI, heavy EN, heavy VI)
+MP_LABELS = [
+    ("no mp or full label, or a draft PR", "không có nhãn mp hay full, hoặc PR nháp",
+     "no build", "không có build", "no build: the required check does not report", "không có build: check bắt buộc không báo kết quả"),
+    ("mp or full (auto-merge adds full)", "mp hoặc full (auto-merge tự gắn full)",
+     "runs", "chạy", "bypassed, reports green; runs only when the PR changes shared CI files (.buildkite/k3_tests/, .buildkite/k3_harness/, pyproject.toml, setup.py, requirements/, Docker files) or a heavy-only path (SGLang integration, benchmarks/long_doc_qa)",
+     "bỏ qua, báo xanh; chỉ chạy khi PR đổi file CI dùng chung (.buildkite/k3_tests/, .buildkite/k3_harness/, pyproject.toml, setup.py, requirements/, file Docker) hoặc path chỉ tầng nặng phủ (tích hợp SGLang, benchmarks/long_doc_qa)"),
+    ("+ force-ci", "+ force-ci", "runs", "chạy", "runs, in parallel with smoke", "chạy, song song với smoke"),
+    ("+ skip expensive ci", "+ skip expensive ci", "bypassed, reports green", "bỏ qua, báo xanh",
+     "bypassed, reports green (force-ci overrides)", "bỏ qua, báo xanh (force-ci thắng)"),
+]
+# dev config (job table, label rules, CI scope) was last compared with the LMCache repo on this day / commit
+CFG_AT, CFG_REF = "2026-12-05", "eb57133a"
+# the unit-test inventory (cpu_tests.json, overlap bar): one GitHub Actions Test job on a PR commit
+SNAP_AT, SNAP_COMMIT = "2026-11-06", "05d8eb84"
 _WIN = f"{P1_SINCE} → {P1_LAST}"
 _RECON_EN = (f"P1 cost_by_workload.csv, {_WIN} (UTC): the {len(WORKLOADS)} workloads shown = {_WL_SHOWN:,} GPU-min; all {len(P1_WL_GPUMIN)} workloads = {_WL_ALL:,}; "
              f"MP PR total = {round(P1_PR_GPU_MIN):,} GPU-min = {P1_PR_GPU_MIN / 60:,.1f} GPU-h (CI cost home, row 'PR GPU time, MP pipeline only'; the gap is jobs not attributed to a workload)")
@@ -239,12 +341,13 @@ _P8_VI = (f"Hôm nay = bản chụp mô phỏng P8 lập ngày {P8_TODAY.get('da
 # only adds what to do with it (key takeaway) and where the numbers come from.
 # Two dates on purpose: unit-test numbers are a snapshot of commit 05d8eb84 (2026-11-06); workflow / gate config is dev on 2026-11-27.
 _SNAP_EN, _SNAP_VI = "unit-test snapshot of commit 05d8eb84 (2026-11-06)", "ảnh chụp unit test ở commit 05d8eb84 (2026-11-06)"
-_CFG_EN, _CFG_VI = "workflow config of dev on 2026-11-27", "cấu hình workflow của dev ngày 2026-11-27"
+# E2 / E4 (2026-12-05): the job table, the label rules and the CI scope rows were re-read on origin/dev eb57133a; tier costs are older (P1).
+_CFG_EN, _CFG_VI = f"workflow config of dev, compared on {CFG_AT} (commit {CFG_REF})", f"cấu hình workflow của dev, đối chiếu ngày {CFG_AT} (commit {CFG_REF})"
 DESC = {
     "gates": {
         1: ("Merge needs DCO, code quality, k3-unit-tests and k3-multiprocess-test. GHA Test blocks only the release, yet it is the only place the 327 vLLM-connector tests run.",
             "Merge cần DCO, code quality, k3-unit-tests và k3-multiprocess-test. GHA Test chỉ chặn release, nhưng là nơi duy nhất chạy 327 test vLLM connector.",
-            f"Branch protection of dev (2026-11-06) + {_CFG_EN}", f"Branch protection của dev (2026-11-06) + {_CFG_VI}"),
+            f"Required list and its date: the source line under the heading. Job rows: {_CFG_EN}", f"Danh sách bắt buộc và ngày của nó: dòng nguồn ngay dưới tiêu đề. Các dòng job: {_CFG_VI}"),
         2: ("A PR climbs only as high as its change class needs and stops at the first failing step. Today every ready code PR runs the solid steps; the dashed ones do not exist yet.",
             "PR chỉ leo tới mức loại thay đổi của nó cần và dừng ở bậc lỗi đầu tiên. Hôm nay mọi PR code ready chạy các bậc nét liền; bậc nét đứt chưa có.",
             "P1 (p50 wall, 30 d to 2026-11-04), P4, P6, P8", "P1 (p50 thực, 30 ngày tới 2026-11-04), P4, P6, P8"),

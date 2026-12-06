@@ -117,7 +117,39 @@ CSS = r"""
 .pi-btn:focus-visible{outline:2px solid var(--focus);outline-offset:1px}
 .pi-btn[hidden],.pi-x[hidden]{display:none}
 #piDrawer .ux-banner[data-ux="merge-verdict"]{border-left-width:1px!important;box-shadow:none;padding:var(--sp-3) var(--sp-4);margin-bottom:var(--sp-4)}
+/* round 6: the 3-step trail (Impact), the feature -> E2E trace (Validation), related PRs (Risk lens 2) */
+.pi-trail{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:var(--sp-2);margin:0 0 var(--sp-4)}
+.pi-step{all:unset;box-sizing:border-box;cursor:pointer;display:flex;flex-direction:column;gap:1px;min-width:0;padding:6px var(--sp-3);border:1px solid var(--border);border-radius:var(--r-box);background:var(--surface-1)}
+.pi-step:hover{border-color:var(--border-strong);background:var(--surface-2)}
+.pi-step:focus-visible{outline:2px solid var(--focus);outline-offset:1px}
+.pi-step .k{display:flex;align-items:center;gap:6px;font:600 var(--fs-body-sm)/20px var(--font);color:var(--text-1)}
+.pi-step .k b{flex:none;display:inline-grid;place-items:center;width:18px;height:18px;border-radius:50%;border:1px solid var(--border-strong);font:600 var(--fs-label)/1 var(--font);color:var(--text-2)}
+.pi-step .k svg.g{width:12px;height:12px;margin-left:auto;color:var(--text-3)}
+.pi-step .q{font-size:var(--fs-label);line-height:var(--lh-label);color:var(--text-3)}
+.pi-step .a{font-size:var(--fs-label);line-height:var(--lh-label);color:var(--text-1);overflow-wrap:anywhere}
+.pi-step.attn .k b{border-color:var(--warn);color:var(--warn)}.pi-step.attn .a{color:var(--warn)}
+.pi-step[aria-current="step"]:not(.attn) .k b{border-color:var(--focus);color:var(--text-1)}
+.pi-trace td:first-child{width:26%}.pi-trace td:nth-child(2){width:19%}.pi-trace td:nth-child(4){white-space:nowrap}.pi-trace th code{text-transform:none;letter-spacing:0}
+.pi-trace .rd-tag{margin-right:4px}.pi-trace td>.rd-chip+.sub{margin-top:4px}
+.pi-rel{table-layout:fixed}.pi-rel td:first-child{width:36%}.pi-rel td:nth-child(2){width:124px;white-space:nowrap}
+.pi-rel .t{color:var(--text-2);font-size:var(--fs-label);line-height:var(--lh-label);overflow:hidden;display:-webkit-box;-webkit-line-clamp:1;-webkit-box-orient:vertical}
+.pi-rel .pi-g+.pi-g{margin-left:4px}.pi-rel td.evd{font-size:var(--fs-label);line-height:var(--lh-label);color:var(--text-2);overflow-wrap:anywhere}
+#piDrawer .rd-fold.pi-more{margin-top:var(--sp-2)}#piDrawer .rd-fold.pi-more>summary{width:auto;max-width:100%;white-space:normal}
+#piDrawer .rd-fold.pi-more>p{margin:var(--sp-2) 0 0;font-size:var(--fs-label);line-height:var(--lh-label);color:var(--text-3);overflow-wrap:anywhere}
+#piDrawer .rd-fold.pi-more>p a{color:var(--accent-text)}
+.pi-cut{font:400 var(--fs-label)/16px var(--font);letter-spacing:0;text-transform:none;color:var(--warn);margin-left:6px}
+/* phones and narrow windows (.rd-list turns rows into blocks under 768 px): trace row = feature | result, test | hardware, link */
+@media (max-width:767px){
+  #piDrawer .rd-table.rd-list.pi-rel tr{display:block}#piDrawer .rd-table.rd-list.pi-rel td{margin-top:2px}
+  #piDrawer .rd-table.rd-list.pi-trace tr{grid-template-columns:minmax(0,1fr) auto}
+  #piDrawer .rd-table.rd-list.pi-trace td:nth-child(1){grid-area:1/1}#piDrawer .rd-table.rd-list.pi-trace td:nth-child(5){grid-area:1/2;text-align:right}
+  #piDrawer .rd-table.rd-list.pi-trace td:nth-child(3){grid-area:2/1}#piDrawer .rd-table.rd-list.pi-trace td:nth-child(4){grid-area:2/2;text-align:right}
+  #piDrawer .rd-table.rd-list.pi-trace td:nth-child(2){grid-area:3/1/4/3;color:var(--text-3);font-size:var(--fs-label)}
+  #piDrawer .rd-table.rd-list.pi-trace td:nth-child(2) .sub{display:inline;margin-left:6px}
+  #piDrawer .rd-table.rd-list.pi-trace td:nth-child(5) .rd-chip{white-space:normal;height:auto;text-align:left}}
 @media (max-width:600px){
+  .pi-trail{grid-template-columns:minmax(0,1fr);gap:4px}.pi-step .q{display:none}.pi-step{flex-direction:row;flex-wrap:wrap;align-items:center;gap:2px 8px}.pi-step .k svg.g{display:none}
+  .pi-trace td:first-child,.pi-trace td:nth-child(2),.pi-rel td:first-child,.pi-rel td:nth-child(2){width:auto}.pi-rel{table-layout:auto}
   .pi-drawer{left:0;width:auto;border-left:0;border-radius:0}
   .pi-x.rd-btn{margin:-4px 0 0}
   .pi-hd{padding:var(--sp-3) var(--sp-4) 0}.pi-body{padding:var(--sp-3) var(--sp-4) var(--sp-10)}
@@ -136,7 +168,7 @@ JS = r"""
 <!-- PI:JS:START -->
 <script>
 /* PR Inspector (build_pr_inspector.py, pr_inspector_ui.py). window.piOpen(key, opts) -> true when it opened.
-   key: 'pr:<num>[/v1..v5|/back|/docs|/impact|/validation|/risk|/spec]' | 'bug:<signature id>' | 'reg:<index>' | 'doc:<id>'
+   key: 'pr:<num>[/v1..v5|/back|/docs|/impact|/validation|/trace|/risk|/spec]' | 'bug:<signature id>' | 'reg:<index>' | 'doc:<id>'
    opts: {tab:'impact'|'validation'|'risk'|'spec', view:1..5 (risk lens; implies tab risk), dir:'back' (= validation), docs:true (= spec), focus:'<code area>'} */
 (function(){
   /** @typedef {[string,string,number,number,string[],string[],string,number]} PiFile  path, status, +lines, -lines, functions, classes, area, first new line */
@@ -166,7 +198,7 @@ JS = r"""
       label:[T('waits for label','chờ nhãn'),'wait','warn','◌'],bypass:[T('bypassed','bỏ qua'),'wait','warn','↷'],
       draft:[T('draft: not built','nháp: không build'),'wait','unk','◌'],
       none:[T('no result','chưa có'),'wait','unk','–']}[s];
-    const tip={label:T('the full MP run needs the label full, force-ci or mp (#6731)','bộ MP đầy đủ cần nhãn full, force-ci hoặc mp (#6731)'),
+    const tip={label:T('the MP builds start only with the label mp or full; the heavy suite then still reports green without running unless force-ci is added or the PR changes shared CI files (#6731)','build MP chỉ chạy khi có nhãn mp hoặc full; sau đó bộ nặng vẫn báo xanh mà không chạy, trừ khi thêm force-ci hoặc PR đổi file CI dùng chung (#6731)'),
       bypass:T('#6731: the heavy MP suite is skipped on ordinary PRs (green in about 5 s); k3-multiprocess-smoke is the PR signal','#6731: bộ MP nặng được bỏ qua trên PR thường (xanh sau khoảng 5 s); k3-multiprocess-smoke là tín hiệu của PR'),
       missing:T('a required check that never reported on the head commit','check bắt buộc chưa từng báo kết quả trên commit head'),cancel:T('cancelled: re-run it','đã huỷ: cần chạy lại'),none:T('no result in the local data','không có kết quả trong dữ liệu local'),
       draft:T('#6730 / #6731: k3-unit-tests and the MP pipelines build ready (non-draft) commits only','#6730 / #6731: k3-unit-tests và các pipeline MP chỉ build commit sẵn sàng (không nháp)')}[s]||'';
@@ -177,6 +209,9 @@ JS = r"""
       const a=ck[k]!=null?stateNorm(ck[k]):'none',b=rv[k]!=null?stateNorm(rv[k]):'none';o[k]=a!=='none'?a:b;});
     return o;};
   // review P2-13: glossary of codes the drawer shows (queue codes, overlap levels, tiers)
+  // review round 5: the Changes group of the PR (rv.v, decisions.py) wins over the snapshot state when it says more than "approved"
+  const QV={unknown:['approved; GitHub had not said whether it merges at snapshot time','đã approve; lúc chụp snapshot GitHub chưa cho biết có merge được không'],mprun:['approved; MP was bypassed with the full label on: re-run MP','đã approve; MP được bỏ qua dù có nhãn full: chạy lại MP'],
+    nofull:['approved; not ready for the full label','đã approve; chưa gắn nhãn full được']};
   const QW={ci_fail:['a required check failed','một check bắt buộc thất bại'],ci_missing:['a required check has not reported','một check bắt buộc chưa báo kết quả'],
     ci_run:['CI is running','CI đang chạy'],wait_full:['waits for an MP label (full, force-ci or mp)','chờ nhãn MP (full, force-ci hoặc mp)'],
     wait_review:['waits for review','chờ review'],adapt:['changes requested: the author must update','được yêu cầu sửa: tác giả cần cập nhật'],
@@ -194,11 +229,12 @@ JS = r"""
   // the one tab row (REDESIGN_SPEC.md 5.3, owner decision A-M2): old direction "Failures → cause" = Validation, old views = Risk,
   // old "RFC / FRS" button = Spec, the old flow + changed code = Impact
   const TABS=[['impact','Impact','Tác động'],['validation','Validation','Kiểm chứng'],['risk','Risk','Rủi ro'],['spec','Spec','Đặc tả']];
-  const TABALIAS={impact:'impact',validation:'validation',back:'validation',risk:'risk',spec:'spec',docs:'spec'};
+  const TABALIAS={impact:'impact',validation:'validation',back:'validation',trace:'validation',risk:'risk',spec:'spec',docs:'spec'};
   const SV=p=>'<svg class="g" viewBox="0 0 24 24" aria-hidden="true">'+p+'</svg>';   // Lucide paths (ISC)
   const IC={check:SV('<path d="M20 6 9 17l-5-5"/>'),x:SV('<circle cx="12" cy="12" r="10"/><path d="m15 9-6 6"/><path d="m9 9 6 6"/>'),close:SV('<path d="M18 6 6 18"/><path d="m6 6 12 12"/>'),
     clock:SV('<circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/>'),help:SV('<circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><path d="M12 17h.01"/>'),
     alert:SV('<path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3"/><path d="M12 9v4"/><path d="M12 17h.01"/>'),
+    arrow:SV('<path d="M5 12h14"/><path d="m12 5 7 7-7 7"/>'),
     ext:SV('<path d="M15 3h6v6"/><path d="M10 14 21 3"/><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/>')};
   /** v2 status chip of a check state: green = passed only; running = info; waiting / missing = attention; no data = unknown */
   const stChip=(v,key)=>{const w=stateWord(v,key);const c={ok:'pass',fail:'fail',cancel:'fail',running:'run',missing:'attn',label:'attn',bypass:'attn'}[w.s]||'unk';
@@ -240,6 +276,143 @@ JS = r"""
     T(`change class ${M.cls.join(', ')} → ${tierTxt(g)}`,`nhóm thay đổi ${M.cls.join(', ')} → ${tierTxt(g)}`)));
   const item=(html,ev,cls)=>`<li${cls?` class="${cls}"`:''}>${html}${ev?`<div class="pi-ev">${ev}</div>`:''}</li>`;
   const scanOf=p=>D.scan[p];
+
+  // ---------------------------------------------------------------- round 6: PR -> feature -> E2E test -> result on the head commit
+  // Data: D.fe (feature -> tests, next_release.F_E2E, DRAFT), D.wl (workload facts), p.jr (job rows of the PR, pr_trace.py),
+  // p.tp (feature topics of the PR, next_release.TOPICS, DRAFT). One vocabulary for the result of a test on this PR:
+  const TRW={pass:['passed','đạt','pass','check'],flaky:['flaky','flaky','attn','alert'],fail:['failed','thất bại','fail','x'],cancel:['cancelled','đã huỷ','attn','alert'],
+    run:['running','đang chạy','run','clock'],skip:['skipped by the pipeline','pipeline bỏ qua','attn','alert'],old:['ran on an older commit','đã chạy trên commit cũ','attn','alert'],
+    none:['not run','chưa chạy','attn','alert'],nodata:['no result data','không có dữ liệu kết quả','unk','help'],nomap:['no test mapped','chưa có test được ánh xạ','unk','help']};
+  const TRTIP={pass:['every job of this test passed on its first attempt','mọi job của test này đạt ngay lần chạy đầu'],
+    flaky:['failed, then passed on a retry of the same commit; compare the failure line before trusting it','thất bại rồi đạt khi chạy lại trên cùng commit; so dòng lỗi trước khi tin kết quả'],
+    fail:['a job failed or timed out and did not pass afterwards','một job thất bại hoặc quá thời gian và sau đó không đạt'],
+    cancel:['cancelled, or never started because an earlier step failed','bị huỷ, hoặc không bắt đầu vì một bước trước đó thất bại'],
+    run:['running, scheduled or reserved: no result yet','đang chạy, đã xếp lịch hoặc đã giữ chỗ: chưa có kết quả'],
+    skip:['Buildkite state "broken": the step was skipped by its if: rule or by the #6731 bypass','trạng thái Buildkite "broken": bước bị bỏ qua do quy tắc if: hoặc do bypass #6731'],
+    old:['job rows exist for this PR, but not for its head commit','có job của PR này nhưng không phải trên commit head'],
+    none:['the map expects this test; no job row for it on this commit in the export','map kỳ vọng test này; export không có job nào của nó trên commit này'],
+    nodata:['no job of this PR in the export window: it was never built there, or it is outside the window','export không có job nào của PR này: PR chưa từng build trong đó, hoặc nằm ngoài cửa sổ'],
+    nomap:['this feature has no row in the feature → test table (next_release.F_E2E)','feature này chưa có dòng trong bảng feature → test (next_release.F_E2E)']};
+  const trChip=(st,tip)=>{const w=TRW[st]||TRW.nodata;return `<span class="rd-chip ${w[2]}" data-tr="${st}" title="${esc(L(TRTIP[st]||['',''])+(tip?'\n'+tip:''))}">${IC[w[3]]}${esc(T(w[0],w[1]))}</span>`;};
+  const bkUrl=(pipe,b)=>`https://buildkite.com/lmcache/${pipe}/builds/${b}`;
+  const hwWord=w=>{const x=D.wl&&D.wl[w];if(!x||x[0]==null)return `<span class="pi-unk" title="${T('GPU count not in the manifest or the job rows','số GPU không có trong manifest hay trong job')}">?</span>`;
+    return `<span title="${esc(T('source','nguồn')+': '+(x[5]||''))}">${x[0]===0?'CPU':'GPU ×'+x[0]}</span>`;};
+  /** the trace of one PR: features (strong code areas + strong topics) -> mapped tests -> result; plus every job that did not pass */
+  function traceOf(M){const p=M.p||{},jr=p.jr||null,W=(jr&&jr.w)||{},OLD=(jr&&jr.old)||{},FE=D.fe||{},TP=D.topics||{};
+    const codeA=new Set(M.codeF.map(f=>f[6]).filter(Boolean)),sA=M.areas.filter(a=>M.strong.has(a)||codeA.has(a)),via={};
+    sA.forEach(a=>(D.areas[a].F||[]).forEach(f=>(via[f]=via[f]||[]).push({k:'area',a})));
+    Object.entries(p.tp||{}).forEach(([t,v])=>{const f=(TP[t]||[])[0];if(f&&v[0]==='strong'&&!via[f])via[f]=[{k:'topic',t,ev:v[1]}];});
+    const Fs=Object.keys(via).sort(),weakF=[...new Set(M.areas.filter(a=>!sA.includes(a)).flatMap(a=>D.areas[a].F||[]))].filter(f=>!via[f]).sort();
+    const res=(pipe,w)=>{const x=(W[pipe]||{})[w];if(x)return {st:x[0],n:x[1],rt:x[2],b:jr.b[pipe]};
+      const o=(OLD[pipe]||{})[w];if(o)return {st:'old',was:o[0],b:jr.ob[pipe],sha:jr.osha};return {st:jr?'none':'nodata'};};
+    const rows=[],seen=new Set();
+    Fs.forEach(f=>{const ts=FE[f]||[];if(!ts.length){rows.push({f,via:via[f],st:'nomap'});return;}
+      ts.forEach(([pipe,w,conf])=>{seen.add(pipe+'/'+w);rows.push(Object.assign({f,via:via[f],pipe,w,conf},res(pipe,w)));});});
+    let otherPass=0;
+    Object.entries(W).forEach(([pipe,ws])=>Object.entries(ws).forEach(([w,x])=>{if(seen.has(pipe+'/'+w))return;
+      if(w==='unit_tests'||x[0]!=='pass')rows.push({f:null,unit:w==='unit_tests',pipe,w,st:x[0],n:x[1],rt:x[2],b:jr.b[pipe]});else otherPass++;}));
+    const RANK={fail:0,flaky:1,cancel:2,skip:3,old:4,none:5,run:6,nodata:7,nomap:8,pass:9};
+    const cnt={};rows.forEach(r=>{cnt[r.st]=(cnt[r.st]||0)+1;});
+    return {rows,Fs,weakF,via,jr,cnt,otherPass,tests:rows.filter(r=>r.w&&!r.unit).length,RANK,attn:rows.some(r=>r.st!=='pass')};}
+  const stCount=(cnt,keys)=>keys.filter(k=>cnt[k]).map(k=>`${cnt[k]} ${T(TRW[k][0],TRW[k][1])}`);
+  function traceHtml(M){const tr=traceOf(M),jr=tr.jr,p=M.p||{};
+    const viaCell=r=>{if(!r.f)return r.unit?`${T('every ready PR','mọi PR sẵn sàng')}<span class="sub">Buildkite</span>`:`${T('ran on this PR','đã chạy trên PR này')}<span class="sub">Buildkite</span>`;
+      const v=r.via[0];if(v.k==='topic'){const e=v.ev[0]||['',''];return `${T('topic','chủ đề')} ${raw((D.topics[v.t]||[])[1]||v.t)}<span class="sub">${evWord(e)} · ${T('topic table (draft)','bảng chủ đề (nháp)')}</span>`;}
+      const fs=M.codeF.filter(f=>r.via.some(x=>x.a===f[6])).map(f=>f[0]);
+      return `<span title="${esc(fs.slice(0,8).join('\n'))}">code area ${r.via.map(x=>raw(x.a)).join(', ')}</span><span class="sub">${T('path rule · draft map','quy tắc đường dẫn · map nháp')}</span>`;};
+    const fCell=(r,first)=>{if(!r.f)return r.unit?`<span class="pi-why">${T('all code areas','mọi code area')}</span>`:`<span class="pi-unk">${T('no feature mapped','chưa ánh xạ feature')}</span>`;
+      const x=D.F[r.f]||{};return `<span class="rd-tag mono" title="${esc(x.gate?T('Recommended gate (xlsx)','Gate đề xuất (xlsx)')+': '+x.gate:'')}">${esc(r.f)}</span>${first?raw(x.name||''):''}`;};
+    const tCell=r=>{if(!r.w)return '<span class="pi-why">–</span>';const b=r.b?ext(bkUrl(r.pipe,r.b),raw(r.pipe+' #'+r.b)+' ↗'):raw(r.pipe);
+      return `${code(r.w)}<span class="sub" title="${esc(((D.wl||{})[r.w]||[])[2]||'')}">${b}${r.f?' · '+(r.conf?T('confirmed','đã xác nhận'):`<span class="pi-draft" style="margin:0">${T('draft','nháp')}</span>`):''}</span>`;};
+    const rCell=r=>{const wl=(D.wl||{})[r.w]||[],hist=wl[3]!=null&&wl[4]?T(`30-day history of this workload: fails first try ${wl[3]}% of ${wl[4]} runs`,`lịch sử 30 ngày của workload này: lỗi lần đầu ${wl[3]}% trong ${wl[4]} lần chạy`):'';
+      const sub=r.st==='flaky'?T(`failed, passed on retry ${r.rt||1}`,`thất bại, đạt ở lần chạy lại ${r.rt||1}`):r.st==='old'?`${T(TRW[r.was][0],TRW[r.was][1])} ${T('on','trên')} ${code(r.sha)}`:
+        r.unit&&r.st==='pass'?T('job result; per-test results are not collected','kết quả cấp job; chưa thu kết quả từng test'):r.st==='fail'&&r.rt?T(`still failing after ${r.rt} retr${r.rt>1?'ies':'y'}`,`vẫn lỗi sau ${r.rt} lần chạy lại`):'';
+      return trChip(r.st,hist)+(sub?`<span class="sub">${sub}</span>`:'');};
+    const row=(r,i,a)=>`<tr data-tr-row="${r.st}"${r.w?` data-w="${esc(r.w)}"`:''}><td>${fCell(r,!i||a[i-1].f!==r.f)}</td><td>${viaCell(r)}</td><td>${tCell(r)}</td><td>${r.w?hwWord(r.w):'<span class="pi-why">–</span>'}</td><td>${rCell(r)}</td></tr>`;
+    const head=`<thead><tr><th>Feature</th><th>${T('Linked by','Nối qua')}</th><th>${T('Test / job','Test / job')}</th><th>${T('Runs on','Chạy trên')}</th><th>${jr?(jr.hk?T('Result on head','Kết quả trên head'):T('Result on last built commit','Kết quả trên commit build gần nhất'))+' '+code(jr.sha):T('Result','Kết quả')}</th></tr></thead>`;
+    // small table: every row; else the rows that need attention first, the rest folded
+    const all=tr.rows,MAXV=6;let vis=all,rest=[];
+    if(all.length>MAXV){const hot=all.filter(r=>r.st!=='pass'&&r.st!=='nomap').sort((a,b)=>tr.RANK[a.st]-tr.RANK[b.st]);vis=hot.slice(0,MAXV);rest=all.filter(r=>!vis.includes(r));}
+    const nF=tr.Fs.length,scope=nF===1?T('within one feature','trong một feature')+' · '+tr.Fs[0]:nF>1?T(`across ${nF} features`,`xuyên ${nF} feature`):T('no feature mapped','chưa ánh xạ feature');
+    const rc={};rest.forEach(r=>{rc[r.st]=(rc[r.st]||0)+1;});
+    const restSum=[...stCount(rc,['fail','flaky','cancel','skip','old','none','run','nodata','pass']),rc.nomap?T(`${rc.nomap} feature${rc.nomap>1?'s':''} with no test mapped`,`${rc.nomap} feature chưa có test`)+' ('+rest.filter(r=>r.st==='nomap').map(r=>r.f).join(' ')+')':'',
+      tr.otherPass?T(`${tr.otherPass} other job${tr.otherPass>1?'s':''} passed`,`${tr.otherPass} job khác đạt`):''].filter(Boolean);
+    const note=`<p>${T('Expected = the feature → test table (draft, next_release.F_E2E). The MP pipeline runs all of its workloads or none. A job that failed, flaked, was cancelled or was skipped is always listed, also with no feature mapped.','Kỳ vọng = bảng feature → test (nháp, next_release.F_E2E). Pipeline MP chạy tất cả workload hoặc không chạy gì. Job thất bại, flaky, bị huỷ hoặc bị bỏ qua luôn được liệt kê, kể cả khi chưa ánh xạ feature.')} `+
+      `${T('Job results','Kết quả job')}: ${code((D.jr_src||'P1')+'/jobs_all_30d.csv + jobs_extra_30d.csv')}, ${esc(String(D.jr_from||'?').slice(0,10))} → ${esc(String(D.jr_at||'?').slice(0,16).replace('T',' '))} UTC.`+
+      (tr.weakF.length?` ${T('Reached through tests only (not traced)','Chỉ chạm qua test (không truy vết)')}: ${tr.weakF.map(esc).join(' ')}.`:'')+`</p>`;
+    const fold=`<details class="rd-fold pi-more" data-pi-fold="trace"><summary>${restSum.length?esc(restSum.join(' · '))+' · ':''}${T('how to read this table','cách đọc bảng này')}</summary>`+
+      (rest.length?`<table class="rd-table rd-list pi-trace"><tbody>${rest.map(row).join('')}</tbody></table>`:'')+note+`</details>`;
+    const empty=!all.length?`<p class="pi-lead">${!M.files.length&&!M.areas.length?unk(T('no file list and no code area for this PR: nothing to trace','không có danh sách file và code area của PR này: không có gì để truy vết')):
+      jr?T('No feature is mapped for this change, and every job on this commit passed.','Thay đổi này chưa ánh xạ feature nào, và mọi job trên commit này đều đạt.'):trChip('nodata')+' '+T('No feature is mapped for this change.','Thay đổi này chưa ánh xạ feature nào.')}</p>`:'';
+    return `<section class="pi-sec" data-pi-sec="trace" id="piTrace"><h4>${T('Feature → E2E test','Feature → test E2E')} <span class="rd-chip${nF>1?' attn':''}" data-tr-scope="${nF}">${esc(scope)}</span><span class="pi-draft">${T('draft map','map nháp')}</span></h4>`+
+      (vis.length?`<table class="rd-table rd-list pi-trace" data-pi-trace="main">${head}<tbody>${vis.map(row).join('')}</tbody></table>`:empty)+fold+`</section>`;}
+  /** evidence item of a topic ([kind, text]) as words: title, symbol (file:function), home / path / doc / test (a path), tsym (a test name) */
+  const evWord=e=>{const k=e[0],v=String(e[1]||''),fs=v.split(':');
+    return k==='title'?`${T('title','tiêu đề')} “${raw(v)}”`:k==='symbol'?`${T('edits','sửa')} ${code(fs[1]||v)} ${T('in','trong')} ${code(fs[0])}`:k==='tsym'?`${T('test name','tên test')} ${code(fs[1]||v)}`:
+      k==='home'?`${T('edits','sửa')} ${code(short(v))}`:k==='doc'?`${T('doc','tài liệu')} ${code(short(v))}`:k==='test'?`test ${code(short(v))}`:`${T('path','đường dẫn')} ${code(short(v))}`;};
+  /** features of a PR for the trail and the critical path: F-ids of its code areas plus the F of its strong topics */
+  const allF=M=>[...new Set(M.F.concat(Object.entries((M.p&&M.p.tp)||{}).filter(([,v])=>v[0]==='strong').map(([t])=>(D.topics[t]||[])[0]).filter(Boolean)))].sort();
+  function journeyPos(F){const out=[];(D.journeys||[]).forEach(j=>{const st=[];j.f.forEach((s,i)=>{if((s||[]).some(f=>F.includes(f)))st.push(i+1);});if(st.length)out.push([j.id,st,j.name]);});return out;}
+  // Impact, first element: the path through the three views. Each step = the question it answers + this PR's answer.
+  function trailHtml(M){const tr=traceOf(M),F=allF(M),jp=journeyPos(F),nA=M.areas.length;
+    const a1=F.length?`${F.slice(0,3).join(' ')}${F.length>3?' +'+(F.length-3):''} · ${T(`${nA} code area${nA===1?'':'s'}`,`${nA} code area`)}`:T('no feature mapped','chưa ánh xạ feature');
+    const SH={skip:['skipped','bị bỏ qua'],old:['on an older commit','trên commit cũ'],nodata:['no result data','không có dữ liệu']};   // short words: the answer stays on one line
+    const extra=[...['fail','flaky','cancel','skip','old','none','run','nodata'].filter(k=>tr.cnt[k]).map(k=>`${tr.cnt[k]} ${SH[k]?T(SH[k][0],SH[k][1]):T(TRW[k][0],TRW[k][1])}`),tr.cnt.nomap?T(`${tr.cnt.nomap} without a test`,`${tr.cnt.nomap} chưa có test`):''].filter(Boolean);
+    const a2=[T(`${tr.tests} test${tr.tests===1?'':'s'}`,`${tr.tests} test`),...extra.slice(0,2),extra.length>2?'+'+(extra.length-2):''].filter(Boolean).join(' · ');
+    const a3=!jp.length?T('not on a critical-path journey','không nằm trên hành trình critical path'):jp.length===1?T(`journey ${jp[0][0]} · step${jp[0][1].length>1?'s':''} ${jp[0][1].join(', ')}`,`hành trình ${jp[0][0]} · bước ${jp[0][1].join(', ')}`):
+      jp.length===2?T('journeys ','hành trình ')+jp.map(x=>`${x[0]} (${x[1].join(', ')})`).join(' · '):T(`journeys ${jp.map(x=>x[0]).join(', ')} · ${jp.reduce((n,x)=>n+x[1].length,0)} steps`,`hành trình ${jp.map(x=>x[0]).join(', ')} · ${jp.reduce((n,x)=>n+x[1].length,0)} bước`);
+    const hot2=tr.rows.some(r=>r.st!=='pass');
+    const step=(i,k,name,q,a,attn,cur_)=>`<button type="button" class="pi-step${attn?' attn':''}" data-pi-step="${k}"${cur_?' aria-current="step"':''}><span class="k"><b>${i}</b>${name}${IC.arrow}</span><span class="q">${q}</span><span class="a">${attn?'⚠ ':''}${esc(a)}</span></button>`;
+    return `<nav class="pi-trail" id="piTrail" aria-label="${T('Path through the views','Lối đi qua các view')}">`+
+      step(1,'map','Features',T('Which features does it affect?','PR này ảnh hưởng feature nào?'),a1,false,!hot2)+
+      step(2,'trace','Feature matrix',T('Which tests cover them?','Test nào bao phủ chúng?'),a2,hot2,hot2)+
+      step(3,'cp','Critical path',T('What must pass before release?','Phải đạt gì trước khi release?'),a3,false,false)+`</nav>`;}
+  // Risk lens 2: related PRs with the reason. code = shared file / function (p.oc); feature = same topic (p.fr, no shared
+  // file needed); build = one PR names a CI build of the other (p.bx). Weak signals are folded.
+  function relatedOf(M){const p=M.p||{},R=new Map(),me=+M.n;
+    const get=m=>{m=+m;let r=R.get(m);if(!r){r={m,code:null,feat:[],bx:[]};R.set(m,r);}return r;};
+    (p.oc||[]).forEach(c=>{get(c.m).code=c;});(p.fr||[]).forEach(([m,t])=>get(m).feat.push(t));(p.bx||[]).forEach(b=>get(b[1]).bx.push(b));
+    const rk=r=>r.bx.length?0:r.code&&r.code.funcs.length?1:r.code&&r.feat.length?2:r.code?4:3;
+    const L0=[...R.values()].filter(r=>r.m!==me).map((r,i)=>Object.assign(r,{i})).sort((a,b)=>rk(a)-rk(b)||a.i-b.i);
+    // a cited build, the same function, code + feature first; then feature-only and same-file-only rows take turns: the
+    // same-file rows are also in the Semantic conflict lens, a feature relation is shown nowhere else
+    const top=L0.filter(r=>rk(r)<3),fe_=L0.filter(r=>rk(r)===3),co=L0.filter(r=>rk(r)===4),rows=top.slice();
+    for(let i=0;i<Math.max(fe_.length,co.length);i++){if(fe_[i])rows.push(fe_[i]);if(co[i])rows.push(co[i]);}
+    const inR=new Set(rows.map(r=>r.m)),weak=(p.fw||[]).filter(x=>!inR.has(x[0])),wk=new Set(weak.map(x=>x[0]));
+    const area=[...new Set(M.areas.flatMap(a=>D.areas[a].open||[]))].filter(m=>m!==me&&!inR.has(m)&&!wk.has(m));
+    const areaN=M.areas.reduce((s,a)=>s+Math.max(0,(D.areas[a].nopen||0)-(D.areas[a].open||[]).length),0);
+    return {rows,weak,area,areaN,more:Math.max(0,(p.ocn||0)-(p.oc||[]).length)+Math.max(0,(p.frn||0)-(p.fr||[]).length)};}
+  function relatedHtml(M){const p=M.p||{},R=relatedOf(M),SHOW=5,TP=D.topics||{};
+    const prT=m=>{const o=D.prs[m]||{};return `${prA(m)}${o.st&&o.st!=='open'?` <span class="pi-why">${esc({draft:T('draft','nháp'),merged:T('merged','đã merge'),closed:T('closed','đã đóng')}[o.st]||o.st)}</span>`:''}<span class="t obsraw" title="${esc(o.t||'')}">${esc(o.t||'')}</span>`;};
+    const chips=r=>[r.bx.length?`<span class="pi-g adv" data-rel="build" title="${T('one PR names a CI build of the other','một PR nhắc tới một build CI của PR kia')}">${T('CI build','build CI')}</span>`:'',
+      r.code?`<span class="pi-g req" data-rel="code" title="${T('both edit the same file or function','cả hai sửa cùng file hoặc cùng hàm')}">code</span>`:'',
+      r.feat.length?`<span class="pi-g cond" data-rel="feature" title="${T('same feature topic (topic table, draft)','cùng chủ đề feature (bảng chủ đề, nháp)')}">feature</span>`:''].join('');
+    const evid=r=>{const out=[];
+      r.bx.forEach(b=>{const cited=b[0]==='cited',where=b[6]==='diff'?T('in a line it adds to','trong một dòng nó thêm vào')+' '+code(short(b[7])):b[6]==='message'?T('in its commit message','trong commit message'):T('in its title','trong tiêu đề');
+        out.push((cited?T(`#${r.m} names build`,`#${r.m} nhắc tới build`):T('this PR names build','PR này nhắc tới build'))+' '+ext(bkUrl(b[2],b[3]),raw(b[2]+' #'+b[3])+' ↗')+' '+(cited?T('of this PR','của PR này'):T(`of #${r.m}`,`của #${r.m}`))+' '+where+
+          (b[4]?' · '+code(b[4])+' '+T(`was ${TRW[b[5]][0]} there`,`${TRW[b[5]][1]} ở build đó`):''));});
+      if(r.code){const c=r.code,fn=c.funcs[0],ff=fn&&(M.files.find(f=>c.files.includes(f[0])&&f[4].includes(fn))||[])[0];
+        out.push(fn?T('both edit','cả hai sửa')+' '+code(fn+'()')+' '+T('in','trong')+' '+code(short(ff||c.files[0]))+(c.funcs.length>1?' +'+(c.funcs.length-1):''):T('same file','cùng file')+' '+code(short(c.files[0]))+(c.files.length>1?' +'+(c.files.length-1):''));}
+      r.feat.forEach(t=>{const tp=((D.prs[r.m]||{}).tp||{})[t],ev=tp?tp[1]:[];
+        out.push(raw((TP[t]||[])[1]||t)+' ('+esc((TP[t]||[])[0]||'')+'): '+ev.filter(e=>e[0]!=='tsym').slice(0,2).map(evWord).join(' · ')+(r.code?'':' · '+T('no shared file','không chung file')));});
+      return out.join('<br>');};
+    const row=r=>`<tr data-rel-pr="${r.m}"><td>${prT(r.m)}</td><td>${chips(r)}</td><td class="evd">${evid(r)}</td></tr>`;
+    const vis=R.rows.slice(0,SHOW),rest=R.rows.slice(SHOW),nMore=rest.length+R.more;
+    const links=ms=>ms.map(m=>`<span title="${esc((D.prs[m]||{}).t||'')}">${prA(m)}</span>`).join(' ');
+    const sum=[nMore?T(`${nMore} more`,`${nMore} PR khác`):'',R.weak.length?T(`${R.weak.length} weak feature signal`,`${R.weak.length} tín hiệu feature yếu`):'',
+      R.area.length?T(`${R.area.length}${R.areaN?'+':''} same code area only`,`${R.area.length}${R.areaN?'+':''} chỉ cùng code area`):''].filter(Boolean);
+    const cmp=(D.tpm||{}).compared,ocm=(D.ocm||{}).compared;
+    const fold=`<details class="rd-fold pi-more" data-pi-fold="related"><summary>${sum.length?esc(sum.join(' · '))+' · ':''}${T('how PRs are related','cách xác định liên quan')}</summary>`+
+      (rest.length?`<table class="rd-table rd-list pi-rel"><tbody>${rest.map(row).join('')}</tbody></table>`:'')+
+      (R.more?`<p>${T(`${R.more} more related PRs are not stored (each PR keeps its closest pairs).`,`${R.more} PR liên quan khác không được lưu (mỗi PR giữ các cặp gần nhất).`)}</p>`:'')+
+      (R.weak.length?`<p data-rel-weak><b>${T('Weak feature signal','Tín hiệu feature yếu')}</b> (${T('a test name or one incidental path, not counted as related','tên test hoặc một đường dẫn tình cờ, không tính là liên quan')}): ${R.weak.map(([m,t])=>{const tp=((D.prs[m]||{}).tp||{})[t],e=tp&&tp[1][0];return `<span title="${esc((D.prs[m]||{}).t||'')}">${prA(m)}</span>${e?' '+evWord(e):''}`;}).join(' · ')}</p>`:'')+
+      (R.area.length?`<p data-rel-area><b>${T('Same code area only','Chỉ cùng code area')}</b> (${T('path rule, no shared file, no feature evidence','quy tắc đường dẫn, không chung file, không có bằng chứng feature')}${R.areaN?T(`; ${R.areaN} more not listed`,`; còn ${R.areaN} PR không liệt kê`):''}): ${links(R.area)}</p>`:'')+
+      `<p>${T(`code = same file or function among the ${ocm!=null?ocm:''} open non-draft PRs with a patch. feature = topic table (draft, next_release.TOPICS): title, edited function names, paths; ${cmp!=null?cmp:''} open and draft PRs compared. CI build = a PR names a build of the other in its title, commit message or added lines (PR descriptions and comments are not collected).`,
+        `code = cùng file hoặc cùng hàm trong ${ocm!=null?ocm:''} PR mở không nháp có patch. feature = bảng chủ đề (nháp, next_release.TOPICS): tiêu đề, tên hàm bị sửa, đường dẫn; đã so ${cmp!=null?cmp:''} PR mở và nháp. Build CI = một PR nhắc tới build của PR kia trong tiêu đề, commit message hoặc dòng thêm vào (chưa thu mô tả và bình luận của PR).`)}</p></details>`;
+    const mine=Object.entries(p.tp||{}).filter(([,v])=>v[0]==='strong').map(([t,v])=>`${raw((TP[t]||[])[1]||t)} (${esc((TP[t]||[])[0]||'')}): ${evWord(v[1][0])}`).join(' · ');
+    const hd=T(`Related PRs (${R.rows.length+R.more})`,`PR liên quan (${R.rows.length+R.more})`)+(mine?` <span class="pi-why">· ${T('this PR','PR này')}: ${mine}</span>`:'');
+    const none=p.st==='open'||p.st==='draft'?T(`No related PR among the ${cmp!=null?cmp:''} open and draft PRs compared.`,`Không có PR liên quan trong ${cmp!=null?cmp:''} PR mở và nháp đã so.`):T('No related PR found: only open and draft PRs are compared by code and by feature.','Không thấy PR liên quan: chỉ PR mở và nháp được so theo code và theo feature.');
+    return item(vis.length?hd:none,(vis.length?`<table class="rd-table rd-list pi-rel" data-pi-rel="main"><tbody>${vis.map(row).join('')}</tbody></table>`:'')+fold);}
 
   // ---------------------------------------------------------------- the 5 views: findings (evidence or unknown), checklist, gates
   // Impact tab: what the PR changes, grouped by code area (the findings of the old view 1)
@@ -287,15 +460,14 @@ JS = r"""
     if(!M.areas.length) I.push(item(T('Features touched','Feature bị chạm')+': '+unk(T('no code area for this PR in local data','không có code area cho PR này trong dữ liệu local'))));
     else I.push(item(M.areas.length>1?T(`Touches ${M.areas.length} code areas: a cross-feature change.`,`Chạm ${M.areas.length} code area: thay đổi xuyên feature.`):T('Touches one code area.','Chạm một code area.'),
       M.areas.map(a=>entA('feature:'+a,raw(D.areas[a].t))).join(' · ')));
-    M.F.forEach(f=>{const x=D.F[f]||{};const pos=[];
-      D.journeys.forEach(j=>j.f.forEach((s,i)=>{if((s||[]).includes(f)){const pv=(j.f[i-1]||[]).filter(y=>y!==f),nx=(j.f[i+1]||[]).filter(y=>y!==f);
-        pos.push(T(`journey ${j.id} ${j.name} step ${i+1} "${j.steps[i]||''}"`,`hành trình ${j.id} ${j.name} bước ${i+1} "${j.steps[i]||''}"`)+(pv.length?T(' · after ',' · sau ')+pv.join(', '):'')+(nx.length?T(' · before ',' · trước ')+nx.join(', '):''));}}));
-      I.push(item(`<b>${esc(f)}</b> ${raw(x.name||'')} <span class="pi-draft">${T('draft map','map nháp')}</span>`+(x.dep?`<div class="pi-why">${T('Hands data','Chuyển dữ liệu')}: ${raw(x.dep)}</div>`:''),
-        (pos.length?`<span class="obsraw">${esc(pos.join(' | '))}</span> · `:unk(T('not on a critical-path journey','không nằm trên hành trình critical path'))+' · ')+`<button type="button" class="pi-btn" data-goto="obs/coming">${T('Critical path','Critical path')} →</button> ${code(D.cp_src||'LMCache_CPU_GPU_Feature_Matrix.xlsx')}`));
-      if(x.gate) GS.push(G(x.gate,'cond',T(`${f}: gate named in the feature matrix`,`${f}: gate ghi trong feature matrix`)));
-      if(x.dep) C.push(T(`${f}: does the change alter what it hands on (${x.dep})?`,`${f}: thay đổi có làm khác dữ liệu nó chuyển đi (${x.dep}) không?`));});
-    const others=[...new Set(M.areas.flatMap(a=>D.areas[a].open||[]))].filter(m=>String(m)!==String(M.n));
-    if(M.areas.length) I.push(item(T(`Other open PRs on the same code areas (${others.length})`,`PR mở khác trên cùng code area (${others.length})`),others.length?others.slice(0,12).map(prA).join(' '):T('none in the snapshot','không có trong snapshot')));
+    // round 6: one line for the features (was one item per F with its journey text, and the xlsx gate text as a CI gate row);
+    // the journey positions are step 3 of the trail, the tests are the trace table of Validation
+    if(M.F.length){const tip=f=>{const x=D.F[f]||{},pos=journeyPos([f]).map(j=>`${j[0]} ${j[2]}: ${j[1].join(', ')}`).join(' | ');
+        return [x.name||'',x.dep?T('hands on','chuyển tiếp')+': '+x.dep:'',pos?T('journey steps','bước hành trình')+' '+pos:T('not on a critical-path journey','không nằm trên hành trình critical path')].filter(Boolean).join('\n');};
+      I.push(item(`${T('Features','Feature')} <span class="pi-draft">${T('draft map','map nháp')}</span> `+M.F.map(f=>`<span class="pi-chip" tabindex="0" title="${esc(tip(f))}">${esc(f)}</span>`).join(''),
+        `<button type="button" class="pi-btn" data-pi-step="trace">${T('Feature → E2E test','Feature → test E2E')} →</button> <button type="button" class="pi-btn" data-pi-step="cp">Critical path →</button> ${code(D.cp_src||'LMCache_CPU_GPU_Feature_Matrix.xlsx')}`));
+      M.F.forEach(f=>{const x=D.F[f]||{};if(x.dep) C.push(T(`${f}: does the change alter what it hands on (${x.dep})?`,`${f}: thay đổi có làm khác dữ liệu nó chuyển đi (${x.dep}) không?`));});}
+    I.push(relatedHtml(M));
     I.push(item(T('Import / call links between features','Liên kết import / gọi hàm giữa các feature')+': '+unk(T('no import graph is built from local data yet','chưa dựng đồ thị import từ dữ liệu local'))));
     if(M.areas.length>1) C.push(T('Which feature owns the behaviour change? Split the PR if two features change independently.','Feature nào sở hữu thay đổi hành vi? Tách PR nếu hai feature thay đổi độc lập.'));
     C.push(T('Run the paired CPU / GPU check named for each feature before merge.','Chạy check CPU / GPU đi cặp của từng feature trước khi merge.'));
@@ -346,7 +518,7 @@ JS = r"""
     if(!H.out.length) I.push(item(!M.files.length?unk(T('not scanned: no file list for this PR','chưa quét: không có danh sách file của PR')):H.miss.length&&!H.none.length?T('Locks, threads, asyncio, processes, CUDA streams','Lock, thread, asyncio, process, CUDA stream')+': '+unk(T('files are not in the local clone at HEAD','file không có trong clone local tại HEAD')):
       allAdded(M)?T('No lock, thread, asyncio, process or CUDA stream use in the lines this PR adds (heuristic text match).','Không có lock, thread, asyncio, process hay CUDA stream trong các dòng PR thêm (heuristic so khớp chữ).'):T('No lock, thread, asyncio, process or CUDA stream use found in these files at dev HEAD (heuristic: not the PR\'s own lines).','Không thấy lock, thread, asyncio, process hay CUDA stream trong các file này tại dev HEAD (heuristic: không phải dòng của PR).'),M.files.length?ext(`${GH}/pull/${M.n}/files`,T('Files','File')+' ↗'):''));
     const c24=(M.p&&M.p.c24)||[];
-    if(c24.length) I.push(item(T('Merge race (not thread safety): CI of this PR ran before these overlapping merges landed','Merge race (không phải thread safety): CI của PR này chạy trước khi các merge chồng lấn này vào'),c24.slice(0,6).map(c=>`${prA(c.m)} <span class="pi-why">${esc((c.at||'').slice(0,16).replace('T',' '))} · ${c.sh.length} ${T('shared files','file chung')}</span>`).join('<br>')));
+    if(c24.length) I.push(item(T('Merge race (not thread safety): CI of this PR ran before these overlapping merges landed','Merge race (không phải thread safety): CI của PR này chạy trước khi các merge chồng lấn này vào'),c24.slice(0,6).map(c=>`${prA(c.m)} <span class="pi-why">${esc((c.at||'').slice(0,16).replace('T',' '))} · ${c.sh.length} ${T(c.sh.length===1?'shared file':'shared files','file chung')}</span>`).join('<br>')));
     const ct=[...new Set(M.areas.flatMap(a=>D.areas[a].ct||[]))];
     I.push(item(T(`Concurrency tests on the touched areas (${ct.length})`,`Test đồng thời trên các area bị chạm (${ct.length})`),ct.length?ct.slice(0,8).map(t=>entA('test:'+t,code(short(t)))).join(' '):(M.areas.length?T('none: no test of these areas uses threads, asyncio or processes','không có: không test nào của các area này dùng thread, asyncio hay process'):unk(T('no code area','không có code area')))));
     if(ks.has('lock')) C.push(T('Is every read and write of the changed state under the same lock? Does the change add a new lock order (deadlock)?','Mọi đọc / ghi của trạng thái bị đổi có cùng một lock không? Thay đổi có tạo thứ tự lock mới (deadlock) không?'));
@@ -362,20 +534,26 @@ JS = r"""
     if(!GS.length) GS.push(...baseGates(M));
     return {I,C,G:GS};}
 
-  function v5(M){const I=[],C=[],GS=[];const p=M.p||{},c24=p.c24||[],oc=p.oc||[];
+  /** who acts on a PR: its assignee when GitHub has one, else its author; the word in brackets says which (review round 5, C9) */
+  const ownerOf=p=>{const a=((p||{}).ck||{}).asg||[];return a.length?a.map(x=>'@'+x).join(', ')+' ('+T('assignee','người được giao')+')':'@'+((p||{}).au||'?')+' ('+T('author','tác giả')+')';};
+  function v5(M){const I=[],C=[],GS=[];const p=M.p||{},c24=p.c24||[],oc=p.oc||[],OCM=D.ocm||{},hf=p.hf||[];
     // round 3 (decision 5): the clash first: the function both PRs edit, both diffs, and who rebases. The data has the function
     // name (overlap check), not the hunks, so the hunks are one click away on each diff.
     c24.filter(c=>/p[01]/.test(c.lv||'')).forEach(c=>{const m=String((c.same||[''])[0]).match(/:\s*([^\s:]+):([\w.]+)\(\)/);
       I.push(item(`<b>${T('Clashing function','Hàm xung đột')}:</b> ${m?code(m[2]+'()')+' '+T('in','trong')+' '+code(short(m[1])):esc(L(c.same||['','']))} · ${T('also edited by','cũng bị sửa bởi')} ${prA(c.m)}`,
-        `${ext(`${GH}/pull/${M.n}/files`,T('Diff of this PR','Diff của PR này')+' ↗')} · ${ext(`${GH}/pull/${c.m}/files`,T(`Diff of #${c.m}`,`Diff của #${c.m}`)+' ↗')} · <b>${T('Rebase','Rebase')}: @${esc(p.au||'?')}</b>`,'focus'));});
+        `${ext(`${GH}/pull/${M.n}/files`,T('Diff of this PR','Diff của PR này')+' ↗')} · ${ext(`${GH}/pull/${c.m}/files`,T(`Diff of #${c.m}`,`Diff của #${c.m}`)+' ↗')} · <b>${T('Rebase','Rebase')}: ${esc(ownerOf(p))}</b>`,'focus'));});
     c24.forEach(c=>I.push(item(`<span class="pi-g ${/p[0-2]/.test(c.lv||'')?'risk':'cond'}" title="${esc(L(LV[c.lv]||[c.lv||'','']))}">${esc(c.lv||'')}</span> ${prA(c.m)} ${raw(c.t||'')} <div class="pi-why obsraw">${esc(L(c.same))}</div>`,
       c.sh.slice(0,6).map(f=>`${code(short(f))} ${ext(`${GH}/pull/${M.n}/files`,T('this PR','PR này')+' ↗')} · ${ext(`${GH}/pull/${c.m}/files`,'#'+c.m+' ↗')}`).join('<br>'))));
     const ovH=(Date.now()-Date.parse(String(D.ov_at||'').replace(' ','T')+(/(Z|[+-]\d\d:?\d\d)$/.test(D.ov_at||'')?'':'Z')))/36e5;
     if(!c24.length&&p.st!=='merged'&&!(ovH<=24)) I.push(item(unk(T(`Overlap unknown: the overlap data is ${isFinite(ovH)?Math.round(ovH/24)+' d':'of unknown age'} old.`,`Chưa biết chồng lấn: dữ liệu chồng lấn đã ${isFinite(ovH)?Math.round(ovH/24)+' ngày':'không rõ tuổi'}.`))));
     else if(!c24.length&&p.st!=='open'&&p.st!=='draft'&&p.st!=='merged') I.push(item(unk(T(`PR state ${p.st||'unknown'}: no overlap check.`,`Trạng thái PR ${p.st||'chưa rõ'}: không kiểm tra chồng lấn.`))));
     else if(!c24.length) I.push(item(p.st==='open'||p.st==='draft'?T(`No overlap with the merges of the last 24 h (window from ${D.w0||'?'}).`,`Không chồng lấn với các merge 24 giờ qua (cửa sổ từ ${D.w0||'?'}).`):T('Merged PR: the 24 h overlap check is for open PRs.','PR đã merge: kiểm tra chồng lấn 24 giờ dành cho PR mở.'),code('ops_tabs.json · overlap.groups')));
-    if(oc.length) oc.forEach(c=>I.push(item(T(`Open PR ${'#'}${c.m} edits the same files`,`PR mở #${c.m} sửa cùng file`)+(c.funcs.length?T(' and the same functions ',' và cùng hàm ')+c.funcs.map(code).join(' '):''),prA(c.m)+' · '+c.files.slice(0,4).map(f=>code(short(f))).join(' '),c.funcs.length?'focus':'')));
-    else I.push(item(T('Other open PRs editing the same files','PR mở khác sửa cùng file')+': '+(p.st==='open'&&p.src==='patch'?T('none among the 100 open-PR patches.','không có trong 100 patch PR mở.'):unk(p.st==='open'?T('no patch for this PR','không có patch cho PR này'):T('only open PRs are compared','chỉ so các PR mở'))),p.st==='open'&&p.src==='patch'?ext(`${GH}/pull/${M.n}/files`,T('Files','File')+' ↗'):''));
+    const frOf=m=>(p.fr||[]).filter(x=>x[0]===m).map(x=>` <span class="pi-g cond" title="${T('same feature topic (topic table, draft)','cùng chủ đề feature (bảng chủ đề, nháp)')}">feature · ${raw((D.topics[x[1]]||[])[1]||x[1])}</span>`).join('');
+    if(oc.length) oc.forEach(c=>I.push(item(T(`Open PR ${'#'}${c.m} edits the same files`,`PR mở #${c.m} sửa cùng file`)+(c.funcs.length?T(' and the same functions ',' và cùng hàm ')+c.funcs.map(code).join(' '):'')+frOf(c.m),prA(c.m)+' · '+c.files.slice(0,4).map(f=>code(short(f))).join(' '),c.funcs.length?'focus':'')));
+    // review round 5 (C5): the limits of the open-vs-open comparison are printed with its numbers
+    if(hf.length) I.push(item(T(`Hot files: ${hf.length} file${hf.length===1?'':'s'} of this PR ${hf.length===1?'is':'are'} edited by more than ${OCM.hot_over||12} open PRs. Such a file is paired above only with a PR that edits the same function.`,`File nóng: ${hf.length} file của PR này đang được hơn ${OCM.hot_over||12} PR mở cùng sửa. File như vậy chỉ được ghép cặp ở trên với PR sửa cùng hàm.`),hf.slice(0,6).map(h=>`${code(short(h[0]))} <span class="pi-why">${T(`${h[1]} open PRs edit it`,`${h[1]} PR mở sửa file này`)}</span>`).join('<br>')));
+    if(p.st==='open'&&p.src==='patch') I.push(item(`<span class="pi-why">${(p.ocn||0)>oc.length?T(`Showing ${oc.length} of ${p.ocn} open PRs that share a file with this PR (same function first). `,`Hiện ${oc.length} / ${p.ocn} PR mở có chung file với PR này (cùng hàm xếp trước). `):''}${T(`Compared: ${OCM.compared!=null?OCM.compared:'the'} open non-draft PRs with a patch. Not compared: ${OCM.drafts!=null?OCM.drafts:''} drafts and open PRs older than the snapshot window. A name such as __init__, setup or main is not counted as the same function.`,`Đã so: ${OCM.compared!=null?OCM.compared:'các'} PR mở không nháp có patch. Không so: ${OCM.drafts!=null?OCM.drafts:''} PR nháp và PR mở cũ hơn cửa sổ snapshot. Tên như __init__, setup, main không tính là cùng hàm.`)}</span>`));
+    if(!oc.length) I.push(item(T('Other open PRs editing the same files','PR mở khác sửa cùng file')+': '+(p.st==='open'&&p.src==='patch'?T(`none among the ${OCM.compared!=null?OCM.compared+' ':''}open non-draft PRs compared${hf.length?' (hot files aside)':''}.`,`không có trong ${OCM.compared!=null?OCM.compared+' ':''}PR mở không nháp đã so${hf.length?' (không kể file nóng)':''}.`):unk(p.st==='open'?T('no patch for this PR','không có patch cho PR này'):T('only open PRs are compared','chỉ so các PR mở'))),p.st==='open'&&p.src==='patch'?ext(`${GH}/pull/${M.n}/files`,T('Files','File')+' ↗'):''));
     I.push(item(T('Invariants this PR relies on','Bất biến mà PR này dựa vào')+': '+unk(T('no list of invariants in local data (cache key format, chunk size, KV layout …)','chưa có danh sách bất biến trong dữ liệu local (định dạng cache key, chunk size, KV layout …)'))));
     if(c24.some(c=>/p[01]/.test(c.lv||''))) C.push(T('Rebase on dev, then re-run required checks (p0–p1 overlap).','Rebase lên dev, rồi chạy lại check bắt buộc (chồng lấn p0–p1).'));
     if(c24.length) C.push(T('Does a merged PR change the meaning (default, unit, return value) of a function this PR calls or changes?','PR đã merge có đổi ý nghĩa (mặc định, đơn vị, giá trị trả về) của hàm mà PR này gọi hoặc sửa không?'));
@@ -408,7 +586,7 @@ JS = r"""
   /** required checks of branch protection (D.req) on the head commit: n passed of N; same rule as the merge verdict (bypassed MP needs smoke) */
   function reqCount(M){const req=(D.req&&D.req.length?D.req:['DCO','Check code quality','k3-unit-tests','k3-multiprocess-test']),g=M.p?gstates(M.p):{},smoke=stateNorm(g.smoke);
     const st=req.map(x=>[x,stateNorm(g[GKEY[x]])]),ok=([x,v])=>v==='ok'||(v==='bypass'&&smoke==='ok');
-    return {req,n:st.filter(ok).length,N:req.length,fail:st.some(([x,v])=>v==='fail'||v==='cancel'),known:!!(M.p&&(M.p.ck||M.p.rv))&&M.p.st!=='merged'};}
+    return {req,n:st.filter(ok).length,N:req.length,byp:st.filter(([x,v])=>v==='bypass'&&smoke==='ok').length,fail:st.some(([x,v])=>v==='fail'||v==='cancel'),known:!!(M.p&&(M.p.ck||M.p.rv))&&M.p.st!=='merged'};}
   /** Validation: ONE row per gate (required checks of branch protection + the gates the change class implies + every lens's rows) */
   function checksTable(M,R){const rc=reqCount(M),RANK={req:0,cond:1,adv:2},rows=new Map();
     const add=g=>{const r=rows.get(g.name)||{name:g.name,kind:null,why:[],risk:[]};
@@ -467,14 +645,15 @@ JS = r"""
     if(h&&location.hash!==h)history.replaceState(null,'',h);}
   const xBtn=()=>`<button type="button" class="rd-btn ghost icon pi-x" data-pi-close aria-label="${T('Close','Đóng')}" title="${T('Close (Esc)','Đóng (Esc)')}">${IC.close}</button>`;
   function impactHtml(M){
-    return `<div class="pi-maphd"><span class="label-caps">${T('Impact map','Bản đồ tác động')}</span><span data-pi-slot="anim"></span></div>`+
-      flowHtml(M)+`<h4>${T('Changed code','Code thay đổi')}</h4><ol class="pi-items">${changedItems(M).join('')}</ol><div data-pi-slot="seq"></div>`;}
+    const cut=M.p&&M.p.fcut>M.files.length?`<span class="pi-cut" data-pi-cut title="${T('the file list of a PR is cut in the local data; the rest is on GitHub (Files)','danh sách file của PR bị cắt trong dữ liệu local; phần còn lại xem trên GitHub (File)')}">${T(`${M.files.length} of ${M.p.fcut} files shown`,`hiện ${M.files.length} / ${M.p.fcut} file`)}</span>`:'';
+    return trailHtml(M)+`<div class="pi-maphd"><span class="label-caps">${T('Impact map','Bản đồ tác động')}</span><span data-pi-slot="anim"></span></div>`+
+      flowHtml(M)+`<h4>${T('Changed code','Code thay đổi')}${cut}</h4><ol class="pi-items">${changedItems(M).join('')}</ol><div data-pi-slot="seq"></div>`;}
   function validationHtml(M,R){const rc=reqCount(M),hot=rc.fail||regsOf(M).length>0;
     const fail=`<section class="pi-sec${hot?' pi-failtop':''}" data-pi-sec="failures"><h4>${T('Failures → cause','Lỗi → nguyên nhân')}${hot?` <span class="rd-chip fail">${IC.x}${rc.fail?T('a required check failed','một check bắt buộc thất bại'):T('in a dev regression range','trong khoảng regression dev')}</span>`:''}</h4><ol class="pi-items">${failItems(M).join('')}</ol></section>`;
     const checks=`<section class="pi-sec" data-pi-sec="checks"><h4>${T('CI gates that cover it','Các CI gate bao phủ')}</h4>${checksTable(M,R)}</section>`;
     const tests=`<section class="pi-sec" data-pi-sec="tests"><h4>${T('Tests','Test')}</h4><ol class="pi-items">${testItems(M).join('')}</ol></section>`;
     const start=`<details class="rd-fold pi-sec"><summary>${T('Start from any failure (dev red, top signatures)','Bắt đầu từ một lỗi bất kỳ (dev đỏ, signature hàng đầu)')}</summary>${startHtml()}</details>`;
-    return (hot?fail:'')+`<div data-pi-slot="verdict"></div>`+checks+tests+(hot?'':fail)+start;}
+    return (hot?fail:'')+`<div data-pi-slot="verdict"></div>`+traceHtml(M)+checks+tests+(hot?'':fail)+start;}
   function riskHtml(M,R){const cnt=R.map(lensCount);
     return `<div class="rd-seg pi-lenses" role="group" aria-label="${T('Risk lens','Góc nhìn rủi ro')}">${VIEWS.map((v,i)=>`<button type="button" data-pi-v="${i+1}" aria-pressed="${view===i+1}" aria-controls="piLens${i+1}">${esc(L(v))} <span class="n">${cnt[i]||0}</span></button>`).join('')}</div>`+viewHtml(M,view,R[view-1]);}
   function specCount(n){if(!window.PIKB)return {n:0,props:0};const ds=PIKB.docsFor(n);return {n:ds.filter(x=>x[1]).length,props:ds.reduce((s,x)=>s+(x[1]?x[1].proposals.length:0),0)};}
@@ -496,9 +675,9 @@ JS = r"""
       const rkParts=R.map((r,i)=>[lensCount(r,i),VIEWS[i]]).filter(x=>x[0]),nDoc=1+M.areas.length;
       const rkTip=rk?`${rk} = `+rkParts.map(x=>`${x[0]} ${String(L(x[1])).toLowerCase()}`).join(' + ')+T(' (things to check per risk lens)',' (điểm cần xem theo từng góc nhìn rủi ro)'):T('No risk lens has anything to check','Không góc nhìn rủi ro nào có điểm cần xem');
       const scTip=T(`${sc.n} of ${nDoc} docs exist (PR brief + ${M.areas.length} area guide${M.areas.length===1?'':'s'})`,`có ${sc.n} / ${nDoc} tài liệu (tóm tắt PR + ${M.areas.length} hướng dẫn area)`)+(sc.props?T(` · ${sc.props} update proposal${sc.props===1?'':'s'} (⚑)`,` · ${sc.props} đề xuất cập nhật (⚑)`):'');
-      const cnt={impact:'',validation:rc.known?`<span class="n${rc.fail?' fail':rc.n<rc.N?' attn':''}" title="${esc(T(`${rc.n} of ${rc.N} required checks passed on the head commit`,`${rc.n} / ${rc.N} check bắt buộc đạt trên commit head`))}">${rc.n}/${rc.N}</span>`:'',risk:`<span class="n${rk?' attn':''}" title="${esc(rkTip)}">${rk}</span>`,spec:`<span class="n" title="${esc(scTip)}">${sc.n}${sc.props?' · '+sc.props+' ⚑':''}</span>`};
+      const cnt={impact:'',validation:rc.known?`<span class="n${rc.fail?' fail':rc.n<rc.N||rc.byp?' attn':''}" title="${esc(T(`${rc.n} of ${rc.N} required checks passed on the head commit`,`${rc.n} / ${rc.N} check bắt buộc đạt trên commit head`)+(rc.byp?' · '+T(`${rc.byp} of them bypassed (green without running the suite); the merge queue does not count it as green`,`${rc.byp} trong số đó bị bỏ qua (xanh mà không chạy bộ test); hàng đợi merge không tính là xanh`):''))}">${rc.n}/${rc.N}${rc.byp?' ↷'+rc.byp:''}</span>`:'',risk:`<span class="n${rk?' attn':''}" title="${esc(rkTip)}">${rk}</span>`,spec:`<span class="n" title="${esc(scTip)}">${sc.n}${sc.props?' · '+sc.props+' ⚑':''}</span>`};
       h=`<div class="pi-hd"><div class="pi-row"><h3 id="piTitle">#${esc(n)} ${ttl}</h3>${xBtn()}</div>`+
-        `<div class="pi-meta">${p.st?((p.st==='open'||p.st==='draft')&&(p.rel||[]).length?`<span class="rd-chip pi-st merged" title="${T('a release contains it','một release chứa nó')}">${stW.merged}</span><span class="pi-why">${T(`in ${p.rel.join(', ')}; the PR snapshot of ${(D.snap_at||'?').slice(0,10)} still said ${p.st}`,`có trong ${p.rel.join(', ')}; snapshot PR ngày ${(D.snap_at||'?').slice(0,10)} vẫn ghi ${p.st}`)}</span>`:`<span class="rd-chip pi-st ${esc(p.st)}" title="${T('state in the PR snapshot','trạng thái trong snapshot PR')}">${esc(stW[p.st]||p.st)}</span><span>${T('as of','tính đến')} ${esc((D.snap_at||'?').slice(0,10))}</span>`):noSt}${p.au?`<span class="obsraw">${esc(p.au)}</span>`:''}${p.sha?`<span>${code(p.sha)}</span>`:''}${(p.rel||[]).length?`<span>${T('shipped in','phát hành trong')} ${p.rel.map(r=>entA('release:'+r,raw(r))).join(' ')}</span>`:''}${(p.lab||[]).length?`<span class="obsraw" title="${T('labels','nhãn')}">${esc(p.lab.join(', '))}</span>`:''}${p.rv?`<span class="pi-why" title="${esc(p.rv.sub)}" data-q="${esc(p.rv.sub)}">${T('queue','hàng đợi')}: ${esc(L(QW[p.rv.sub]||[p.rv.sub,p.rv.sub]))}</span>`:''}</div>`+
+        `<div class="pi-meta">${p.st?((p.st==='open'||p.st==='draft')&&(p.rel||[]).length?`<span class="rd-chip pi-st merged" title="${T('a release contains it','một release chứa nó')}">${stW.merged}</span><span class="pi-why">${T(`in ${p.rel.join(', ')}; the PR snapshot of ${(D.snap_at||'?').slice(0,10)} still said ${p.st}`,`có trong ${p.rel.join(', ')}; snapshot PR ngày ${(D.snap_at||'?').slice(0,10)} vẫn ghi ${p.st}`)}</span>`:`<span class="rd-chip pi-st ${esc(p.st)}" title="${T('state in the PR snapshot','trạng thái trong snapshot PR')}">${esc(stW[p.st]||p.st)}</span><span>${T('as of','tính đến')} ${esc((D.snap_at||'?').slice(0,10))}</span>`):noSt}${p.au?`<span class="obsraw">${esc(p.au)}</span>`:''}${p.sha?`<span>${code(p.sha)}</span>`:''}${(p.rel||[]).length?`<span>${T('shipped in','phát hành trong')} ${p.rel.map(r=>entA('release:'+r,raw(r))).join(' ')}</span>`:''}${(p.lab||[]).length?`<span class="obsraw" title="${T('labels','nhãn')}">${esc(p.lab.join(', '))}</span>`:''}${p.rv?`<span class="pi-why" title="${esc(p.rv.sub)}" data-q="${esc(p.rv.sub)}">${T('queue','hàng đợi')}: ${esc(L(QV[p.rv.v]||QW[p.rv.sub]||[p.rv.sub,p.rv.sub]))}</span>`:''}</div>`+
         `<div class="pi-stand" data-pi-slot="standing"></div>`+
         `<div class="pi-bar"><a class="pi-btn" href="${GH}/pull/${esc(n)}" target="_blank" rel="noopener">GitHub ${IC.ext}</a><a class="pi-btn" href="${GH}/pull/${esc(n)}/files" target="_blank" rel="noopener">${T('Files','File')} ${IC.ext}</a><a class="pi-btn" href="${GH}/pull/${esc(n)}/checks" target="_blank" rel="noopener">Checks ${IC.ext}</a></div>`+
         `<div class="pi-tabs" role="tablist" aria-label="${T('PR inspector sections','Các phần của PR inspector')}">${TABS.map(([id,en,vi])=>`<button type="button" role="tab" id="piT-${id}" data-pi-tab="${id}" aria-controls="piP-${id}" aria-selected="${tab===id}"${id==='spec'?` data-kbopen="${esc(n)}"`:''}>${T(en,vi)} ${cnt[id]}</button>`).join('')}</div></div>`;
@@ -522,10 +701,11 @@ JS = r"""
   const WS=window.WSTACK||(window.WSTACK=(function(){const S=[];const z=()=>S.forEach((x,i)=>{x.el.style.zIndex=String(80+i);});const drop=el=>{const i=S.findIndex(x=>x.el===el);if(i>=0)S.splice(i,1);};const live=()=>{for(let i=S.length-1;i>=0;i--){if(S[i].el.isConnected&&S[i].on())return S[i];S.splice(i,1);}return null;};addEventListener('keydown',e=>{if(e.key!=='Escape'||e.defaultPrevented)return;const t=e.target;if(t&&t.closest&&t.closest('input,textarea,select'))return;const top=live();if(!top)return;e.preventDefault();e.stopImmediatePropagation();top.close();},true);return{push(el,close,on){drop(el);S.push({el,close,on:on||(()=>el.classList.contains('on'))});el.inert=false;z();},pop(el){drop(el);el.style.zIndex='';z();},top(){const t=live();return t&&t.el;},has(el){return S.some(x=>x.el===el);}};})());
   // deep links of a state (UX round 1 + slice 3): #e/pr/N/v3 (lens 3 of Risk), /back (old "Failures → cause" = Validation),
   // /docs (old RFC / FRS = Spec), and the tab names /impact /validation /risk /spec
-  const SUFFIX=/^(pr:\d+)\/(v[1-5]|back|docs|impact|validation|risk|spec)$/;
+  const SUFFIX=/^(pr:\d+)\/(v[1-5]|back|docs|impact|validation|trace|risk|spec)$/;
   function open(k,o){o=Object.assign({},o||{});
     const sm=String(k).match(SUFFIX);
     if(sm){k=sm[1];if(/^v[1-5]$/.test(sm[2]))o.view=+sm[2].slice(1);else o.tab=sm[2];}
+    const toTrace=o.tab==='trace';
     if(/^pr:\d+$/.test(k)){}else if(/^bug:/.test(k)){if(!D.bugs[k.slice(4)])return false;}else if(/^reg:\d+$/.test(k)){if(!D.reg[+k.slice(4)])return false;}
     else if(/^doc:/.test(k)){if(!window.PIKB||!PIKB.docs[k.slice(4)])return false;}else return false;
     if(!dr.classList.contains('on'))opener=document.activeElement;
@@ -537,6 +717,7 @@ JS = r"""
     const x=dr.querySelector('[data-pi-close]');if(x)x.focus({preventScroll:true});
     if(focus){const f=dr.querySelector('.pi-panel:not([hidden]) .pi-items>li.focus,.pi-panel:not([hidden]) .pi-chip.focus');if(f)f.scrollIntoView({block:'nearest'});}
     else if(tab==='risk'&&o.view){const s=dr.querySelector('#piLens'+view);if(s)s.scrollIntoView({block:'nearest'});}
+    else if(toTrace){const s=dr.querySelector('#piTrace');if(s)s.scrollIntoView({block:'start'});}
     dispatchEvent(new CustomEvent('piopen',{detail:{key:k,dir,view,tab}}));return true;}
   function close(){if(!dr.classList.contains('on'))return;dr.classList.remove('on');dr.setAttribute('aria-hidden','true');WS.pop(dr);cur=null;dispatchEvent(new Event('piclose'));
     const s=window.vizNav&&vizNav.state;if(s&&/^#e\/(pr|doc)\//.test(location.hash))history.replaceState(null,'','#'+s.v+'/'+s.t);
@@ -548,6 +729,12 @@ JS = r"""
     const d=e.target.closest('[data-pi-dir]');if(d){setTab(d.dataset.piDir==='back'?'validation':'impact');return;}   // old direction buttons (none left in the drawer)
     const v=e.target.closest('[data-pi-v]');if(v){view=+v.dataset.piV;tab='risk';dir='fwd';render();dispatchEvent(new CustomEvent('piopen',{detail:{key:cur,dir,view,tab}}));const b=dr.querySelector(`[data-pi-v="${view}"]`);if(b)b.focus();return;}
     const m=e.target.closest('[data-pi-map]');if(m&&window.openPrMap){openPrMap(m.dataset.piMap);return;}
+    const sp=e.target.closest('[data-pi-step]');if(sp&&cur&&cur.startsWith('pr:')){const k=sp.dataset.piStep;
+      if(k==='map'){setTab('impact',{keep:true});const f=dr.querySelector('#piFlow');if(f)f.scrollIntoView({block:'nearest'});
+        const cs=dr.querySelectorAll('#piFlow [data-pn^="f:"]');cs.forEach(c=>c.classList.add('focus'));setTimeout(()=>cs.forEach(c=>c.classList.remove('focus')),1400);return;}
+      if(k==='trace'){setTab('validation');const t=dr.querySelector('#piTrace');if(t)t.scrollIntoView({block:'start'});const b=tabBtn(tab);if(b)b.focus({preventScroll:true});return;}
+      if(k==='cp'){const n=cur.slice(3),F=allF(model(n));close();   // step 3: Next rc, Critical path, this PR's features lit, a chip to come back
+        if(window.nrShowF)nrShowF(F,n);if(window.vizNav)vizNav.show('obs',window.nrShowF?'cp':'coming');return;}}
     if(e.target.closest('[data-goto]'))close();
   });
   // WAI-ARIA tabs: arrows / Home / End move between the four tabs (automatic activation)
@@ -568,11 +755,11 @@ JS = r"""
   },true);
   document.addEventListener('keydown',e=>{if(e.key==='Escape'&&dr.classList.contains('on')&&WS.top()===dr)close();});   // fallback; WSTACK closes the top window first
   addEventListener('langchange',()=>{if(cur)render();});
-  window.piOpen=open;window.piClose=close;window.PI={open,close,model,data:D,views:VIEWS,tabs:TABS,tab:setTab,state:()=>({key:cur,tab,view,dir}),reqCount,stChip,ic:IC,
-    stateNorm,stateWord,gstates,gkey:GKEY,queueWord:q=>L(QW[q]||[q,q]),levelWord:l=>L(LV[l]||[l,l])};
+  window.piOpen=open;window.piClose=close;window.PI={open,close,model,trace:traceOf,related:relatedOf,features:allF,data:D,views:VIEWS,tabs:TABS,tab:setTab,state:()=>({key:cur,tab,view,dir}),reqCount,stChip,ic:IC,
+    stateNorm,stateWord,gstates,gkey:GKEY,ownerOf,queueWord:q=>L(QW[q]||[q,q]),levelWord:l=>L(LV[l]||[l,l])};
   // a shared #e/pr/N link: the entity card may have opened before this script; the Inspector is the PR view now
   window.PI.check=(M,i)=>VFN[i-1](M).C;   // checklist of a lens (UX: "check first" in the merge verdict)
-  {const m=location.hash.match(/^#e\/(pr\/\d+(?:\/(?:v[1-5]|back|docs|impact|validation|risk|spec))?|doc\/.+)$/);if(m){if(window.closeEntity)closeEntity();setTimeout(()=>open(m[1].replace('/',':')),0);}}
+  {const m=location.hash.match(/^#e\/(pr\/\d+(?:\/(?:v[1-5]|back|docs|impact|validation|trace|risk|spec))?|doc\/.+)$/);if(m){if(window.closeEntity)closeEntity();setTimeout(()=>open(m[1].replace('/',':')),0);}}
 })();
 </script>
 <!-- PI:JS:END -->

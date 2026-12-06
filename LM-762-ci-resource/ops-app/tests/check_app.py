@@ -38,9 +38,11 @@ SHELL = {"": ("obs/today", None), "now": ("obs/today", None), "history": ("obs/r
 HASHES = list(SHELL)
 HARNESS = "check-harness.html"   # no leading "__": the server refuses those names
 MISSING = set()
+WIDTHS = (768, 1024)   # round 5 review G-04: the header must fit between a phone and a wide desktop too (EN and VI)
 HARNESS_HTML = """<!doctype html><html><body style="margin:0"><iframe id="f" style="width:390px;height:1400px;border:0"></iframe><pre id="R"></pre>
 <script>
 const q=new URLSearchParams(location.search),f=document.getElementById('f');
+if(+q.get('w'))f.style.width=(+q.get('w'))+'px';
 try{localStorage.setItem('opsLang',q.get('lang'));localStorage.setItem('ciMapLang',q.get('lang'));}catch(e){}
 f.src=(q.get('p')||'shell.html')+'#'+q.get('h');
 const measure=d=>{const W=d.documentElement.clientWidth,o=[];d.querySelectorAll('body *').forEach(e=>{const b=e.getBoundingClientRect(),cs=d.defaultView.getComputedStyle(e);
@@ -96,12 +98,14 @@ def desktop(base, h, lang, shot, page="shell.html"):
     return errs
 
 
-def mobile(base, h, lang, shot, page="shell.html"):
-    out = chrome(["--window-size=900,1500", "--dump-dom", f"{base}/{HARNESS}?h={h}&lang={lang}&p={page}"])
+def mobile(base, h, lang, shot, page="shell.html", width=390):
+    """The page in an iframe `width` px wide (390 = phone; WIDTHS = tablet / half-width laptop window): overflow + landing."""
+    url = f"{base}/{HARNESS}?h={h}&lang={lang}&p={page}" + ("" if width == 390 else f"&w={width}")
+    size = f"--window-size={max(900, width + 40)},1500"
+    out = chrome([size, "--dump-dom", url])
     m = re.search(r'<pre id="R">(.*?)</pre>', out.stdout, re.S)
     if shot:
-        chrome(["--hide-scrollbars", "--window-size=900,1500", f"--screenshot={Path(shot) / ('m_' + h.replace('/', '_') + '.png')}",
-                f"{base}/{HARNESS}?h={h}&lang={lang}&p={page}"])
+        chrome(["--hide-scrollbars", size, f"--screenshot={Path(shot) / (('m_' if width == 390 else f'w{width}_') + h.replace('/', '_') + '.png')}", url])
     import json
     return json.loads(m.group(1).replace("&quot;", '"')) if m else None
 
@@ -145,6 +149,14 @@ def main():
             x = (mob or {}).get("page")
             if x and x["S"] > x["W"]:
                 over.append(f"page {x['S']}>{x['W']} {x['o']}")
+            # the 11 destinations are also measured at the widths between phone and desktop (old shell links land on the same tabs)
+            wide = {w: mobile(base, h, a.lang, a.shot, page, w) for w in (WIDTHS if page == "index.html" else ())}
+            for w, r in wide.items():
+                y = (r or {}).get("page")
+                if y is None:
+                    over.append(f"{w} px: no result")
+                elif y["S"] > y["W"]:
+                    over.append(f"{w} px: page {y['S']}>{y['W']} {y['o']}")
             if mob and mob["file"] != "index.html":
                 land.append(f"stayed on {mob['file']}")
             if mob and want and mob["hash"] != want:
@@ -155,6 +167,7 @@ def main():
             bad += not ok
             name = ("shell#" if page == "shell.html" else "index#") + h
             print(f"{name:26s} {'OK ' if ok else 'BAD'} console={len(errs)} mobile={'no result' if mob is None else ('overflow ' + '; '.join(over) if over else 'ok')}"
+                  f"{' widths=' + '/'.join(str(w) for w in wide) if wide else ''}"
                   f" lands={'?' if mob is None else '#' + mob['hash']}{' ' + '; '.join(land) if land else ''}")
             for e in errs[:4]:
                 print("    ", e)

@@ -34,6 +34,8 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--db", default=str(HERE.parent / "data" / "ops.db"))
     a = ap.parse_args()
+    # local SqliteTarget: the real D1 daily write budget does not apply (the full ops.db is past 90k rows)
+    os.environ.setdefault("OPS_D1_DAILY_WRITES", "10000000")
     tmp = Path(tempfile.mkdtemp(prefix="d1test-"))
     try:
         db = tmp / "ops.db"

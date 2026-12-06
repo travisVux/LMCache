@@ -812,6 +812,18 @@ def jmin(a, b):
     return max(0.0, v) if v is not None else 0.0  # skipped jobs can have completed < started
 
 
+PY_KEEP = 2   # Python versions a PR would still run in the 'run 2 versions' proposal
+PY_LEG = re.compile(r"\btest: (3\.\d{1,2})\b")   # one leg of the Python-version matrix ('test: 3.12 on ubuntu-24.04', also as 'Test / test: ...')
+HIST_RECENT = 14   # D2: proposals are ranked on the daily samples of the last N calendar days
+
+
+def recent_stat(vals):
+    """D2: median, lowest, highest and count of the daily values a proposal is ranked on (None when there are none)."""
+    import statistics
+    v = [float(x) for x in vals if x is not None]
+    return dict(med=round(statistics.median(v), 1), lo=round(min(v), 1), hi=round(max(v), 1), n=len(v)) if v else None
+
+
 def gh_os(labels):
     s = " ".join(labels or []).lower()
     return "macOS" if "macos" in s else "Linux arm" if "arm" in s else "Linux x64"
@@ -823,7 +835,8 @@ def ci_costs(O):
     if not O:
         return None
     rows = collections.defaultdict(lambda: dict(runs=0, pr=0, push=0, other=0, ok=0.0, failed=0.0, cancelled=0.0, rerun=0.0,
-                                                n_cancel=0, n_fail=0, n_rerun=0, n_action=0, total=0.0, release_rerun=0.0, versions=set(), jobs_per_run=[]))
+                                                n_cancel=0, n_fail=0, n_rerun=0, n_action=0, total=0.0, release_rerun=0.0, versions=set(), jobs_per_run=[],
+                                                leg_min=0.0, leg_runs=0, mx_runs=0, mx_legs=0.0, mx_save=0.0))
     os_min = collections.Counter()
     for r in O.get("gha") or []:
         x = rows[("CPU", "GitHub Actions", r["name"])]
@@ -837,6 +850,7 @@ def ci_costs(O):
         # a re-run of a release (tag push / published release) is a deliberate retry of the publish, not a flaky test
         is_rel = ev == "release" or (ev == "push" and bool(re.match(r"v\d", r.get("head_branch") or "")))
         n_latest = 0
+        legs = []   # (python version, job-min) of the version-matrix legs of this run, latest attempt, not cancelled
         for j in r.get("jobs") or []:
             v = jmin(j.get("started_at"), j.get("completed_at"))
             os_min[gh_os(j.get("labels"))] += v
@@ -850,6 +864,19 @@ def ci_costs(O):
             m = re.search(r"\b3\.(\d{1,2})\b", j.get("name") or "")
             if m:
                 x["versions"].add(m.group(0))
+            lm = PY_LEG.search(j.get("name") or "")
+            if lm and jc not in ("cancelled", "skipped"):
+                legs.append((lm.group(1), v))
+        if legs and ev in ("pull_request", "pull_request_target"):
+            # D1: the 'run PY_KEEP versions' saving comes from the version legs only, and only from PR runs that still
+            # run more than PY_KEEP versions (a run that already runs one version has nothing to drop)
+            n_v, s_v = len({a for a, _ in legs}), sum(b for _, b in legs)
+            x["leg_min"] += s_v
+            x["leg_runs"] += 1
+            if n_v > PY_KEEP:
+                x["mx_runs"] += 1
+                x["mx_legs"] += s_v
+                x["mx_save"] += s_v * (n_v - PY_KEEP) / n_v
         x["n_rerun"] += (r.get("run_attempt") or 1) > 1 and not is_rel
         x["jobs_per_run"].append(n_latest)
     for b in O.get("bk") or []:
@@ -984,9 +1011,11 @@ def stage_costs_30d():
                 continue
             st, v = (r["started"] or "")[:10], float(r["exec_min"] or 0)
             cells["created|CPU"][st] += v
-            m = re.match(r"test: (3\.\d+)", r["job"] or "")
-            if r["workflow"] == "Test" and m:
-                runs[r["run_url"]].append((st, m.group(1), v))
+            # D1: keyed on the job pattern, not the workflow name (the matrix moved from 'Test' into 'Code Quality' with #6730);
+            # cancelled legs are left out, as in the 24 h sample (ok + failed job time)
+            m = PY_LEG.search(r["job"] or "")
+            if m and (r.get("conclusion") or "").upper() not in ("CANCELLED", "SKIPPED"):
+                runs[r["run_url"]].append((st, m.group(1), v, r["workflow"]))
         for r in csv.DictReader(open(os.path.join(base, "jobs_all_30d.csv"), encoding="utf-8")):
             k = ("approve|GPU" if r["pipeline"] == "k3-multiprocess-test" else "created|GPU") if r["is_pr"] == "1" else "merge|GPU"
             cells[k][(r["started_at"] or "")[:10]] += float(r["wall_min"] or 0)
@@ -1001,13 +1030,22 @@ def stage_costs_30d():
         return dict(mean=round(sum(s) / len(s)), median=round(statistics.median(s)), lo=round(min(r7)), hi=round(max(r7)),
                     dmin=round(min(s)), dmax=round(max(s)))
     save, legs, n_legs, vers = collections.Counter(), 0.0, 0, set()
+    n_over, n_run = collections.Counter(), collections.Counter()
     for L in runs.values():
         n = len({x[1] for x in L})
         vers |= {x[1] for x in L}
         legs += sum(x[2] for x in L)
         n_legs += len(L)
-        if n > 2:
-            save[L[0][0]] += sum(x[2] for x in L) * (n - 2) / n
+        if n > PY_KEEP:
+            save[L[0][0]] += sum(x[2] for x in L) * (n - PY_KEEP) / n
+            n_over[L[0][0]] += 1
+        n_run[L[0][0]] += 1
+    # D1 + D2: the proposal is ranked on the recent full days (the last day of the window is still filling): the matrix
+    # rule changed with #6730, so a 30-day mean would mostly describe the old rule
+    rdays = days[:-1][-10:]
+    rec = recent_stat([save.get(d, 0.0) for d in rdays]) or {}
+    wf_n = collections.Counter(x[3] for L in runs.values() for x in L if x[0] in rdays) or collections.Counter(x[3] for L in runs.values() for x in L)
+    wfs = [w for w, _ in sorted(wf_n.items(), key=lambda kv: kv[1])]   # the workflow that holds most of the recent version jobs is last
     cs = {k: summ(c) for k, c in cells.items()}
     for k, c in gcells.items():   # the same day rule in GPU-h/day, one decimal (P1_full has gpu_min per job)
         if sum(c.values()) > 0:
@@ -1017,8 +1055,9 @@ def stage_costs_30d():
     if "created|GPU" in cs:
         cs["created|GPU"]["scope"] = ["k3-unit-tests only; the sample also has the accelerator suites", "chỉ k3-unit-tests; mẫu có thêm các bộ accelerator"]
     out = dict(window=[days[0], days[-1]], n_days=len(days), src=src, cells=cs,
-               matrix=dict(workflow="Test", runs=len(runs), versions=sorted(vers, key=lambda x: int(x.split(".")[1])), leg_min=r1(legs / max(1, n_legs)),
-                           legs_per_run=r1(n_legs / max(1, len(runs))), **summ(save)))
+               matrix=dict(workflow=wfs[-1] if wfs else "Test", workflows=wfs, runs=len(runs), versions=sorted(vers, key=lambda x: int(x.split(".")[1])), leg_min=r1(legs / max(1, n_legs)),
+                           legs_per_run=r1(n_legs / max(1, len(runs))), **summ(save),
+                           recent=dict(rec, d0=rdays[0], d1=rdays[-1], runs=sum(n_run.get(d, 0) for d in rdays), runs_over=sum(n_over.get(d, 0) for d in rdays)) if rec and rdays else None))
     _S30["v"] = out
     return out
 
@@ -1044,21 +1083,23 @@ def opportunities(cost, O, open_prs, files, snap_nodes):
             add(f"sup-{r['name']}", "CPU", "dev push", [f"Stop superseded '{r['name']}' runs on dev", f"Không chạy '{r['name']}' trên dev khi push mới đè lên"],
                 [f"{r['n_cancel']} of {r['runs']} runs cancelled ({r['push']} from dev push / schedule); {round(r['cancelled'])} job-min spent before the cancel.",
                  f"{r['n_cancel']} / {r['runs']} lần chạy bị huỷ ({r['push']} từ push dev / lịch); {round(r['cancelled'])} phút job đã chạy trước khi huỷ."],
-                r["cancelled"] * k, ["= cancelled job-min, scaled to 24 h", "= phút job bị huỷ, quy về 24 giờ"],
+                r["cancelled"] * k, ["upper bound: = job time of the cancelled runs, scaled to 24 h. A cancel-earlier rule frees part of it; only running the workflow less often frees all. Scope: dev pushes, which the Usage total (PR commits only) does not count",
+                                     "mức tối đa: = thời gian job của các lần chạy bị huỷ, quy về 24 giờ. Quy tắc huỷ sớm hơn chỉ giải phóng một phần; chỉ khi chạy workflow ít lần hơn mới giải phóng hết. Phạm vi: push vào dev, phần mà tổng ở tab Tiêu thụ (chỉ commit của PR) không tính"],
                 [f"Every dev push starts it and the next push cancels it after about {round(r['cancelled'] / max(1, r['n_cancel']))} job-min. Running it only on tags / nightly, or a concurrency group that cancels before the heavy jobs start, gives the same result for less.",
                  f"Mỗi push vào dev đều chạy nó và push sau huỷ nó khi đã tốn khoảng {round(r['cancelled'] / max(1, r['n_cancel']))} phút job. Chỉ chạy khi có tag / nightly, hoặc concurrency group huỷ trước khi job nặng chạy, cho cùng kết quả mà rẻ hơn."],
                 "bad" if r["cancelled"] * k >= 1500 else "warn")
     # 2) wide Python matrix on PRs
     for r in cost["rows"]:
-        if r["sys"] == "GitHub Actions" and len(r["versions"]) >= 4 and r["pr"] >= 5:
-            per = (r["ok"] + r["failed"]) / max(1, r["runs"])
-            keep = 2 / len(r["versions"])
-            save = (r["ok"] + r["failed"]) * (r["pr"] / r["runs"]) * (1 - keep) * k
+        if r["sys"] == "GitHub Actions" and len(r["versions"]) >= 4 and r["pr"] >= 5 and r.get("mx_save"):
+            # D1: version legs only (not the lint / CPU-device jobs of the same workflow), and only the PR runs that ran
+            # more than PY_KEEP versions; per run the saving is its leg time x (n - PY_KEEP) / n
+            save = r["mx_save"] * k
             add(f"matrix-{r['name']}", "CPU", "Open PR", [f"Run 2 Python versions of '{r['name']}' on PRs, all {len(r['versions'])} on release",
                                                          f"Chạy 2 phiên bản Python của '{r['name']}' cho PR, đủ {len(r['versions'])} khi release"],
-                [f"{r['pr']} PR runs × {len(r['versions'])} versions ({', '.join(r['versions'])}); about {round(per)} job-min per run.",
-                 f"{r['pr']} lần chạy PR × {len(r['versions'])} phiên bản ({', '.join(r['versions'])}); khoảng {round(per)} phút job mỗi lần."],
-                save, [f"= PR job-min × {len(r['versions']) - 2}/{len(r['versions'])}, scaled to 24 h", f"= phút job PR × {len(r['versions']) - 2}/{len(r['versions'])}, quy về 24 giờ"],
+                [f"{r['mx_runs']} of {r['leg_runs']} PR runs in the sample ran more than {PY_KEEP} Python versions ({', '.join(r['versions'])}); the others already run fewer. On PRs the version jobs took {round(r['leg_min'])} job-min of the {round(r['ok'] + r['failed'])} job-min of this workflow; the rest (lint, CPU device and other jobs) does not depend on the Python version.",
+                 f"{r['mx_runs']} trên {r['leg_runs']} lần chạy PR trong mẫu chạy hơn {PY_KEEP} phiên bản Python ({', '.join(r['versions'])}); các lần còn lại đã chạy ít hơn. Ở PR, các job theo phiên bản chiếm {round(r['leg_min'])} phút job trên {round(r['ok'] + r['failed'])} phút job của workflow này; phần còn lại (lint, CPU device và các job khác) không phụ thuộc phiên bản Python."],
+                save, [f"= version jobs of the {r['mx_runs']} PR runs with more than {PY_KEEP} versions ({round(r['mx_legs'])} job-min) × (versions − {PY_KEEP}) ÷ versions, per run = {round(r['mx_save'])} job-min in the sample",
+                       f"= các job theo phiên bản của {r['mx_runs']} lần chạy PR có hơn {PY_KEEP} phiên bản ({round(r['mx_legs'])} phút job) × (số phiên bản − {PY_KEEP}) ÷ số phiên bản, tính từng lần = {round(r['mx_save'])} phút job trong mẫu"],
                 ["Failures here are not Python-version specific (Release Exploration · CPU tests · Findings, #cpu/findings), so the oldest + newest version catch the same bugs on a PR. The release still runs every version.",
                  "Lỗi ở đây không phụ thuộc phiên bản Python (Khám phá Release · test CPU · Phát hiện, #cpu/findings), nên bản cũ nhất + mới nhất bắt cùng bug ở PR. Khi release vẫn chạy đủ."],
                 "warn")
@@ -1067,10 +1108,15 @@ def opportunities(cost, O, open_prs, files, snap_nodes):
     if rr:
         tot_rr = sum(r["rerun"] for r in rr)
         top = sorted(rr, key=lambda r: -r["rerun"])[:3]
+        # D9: say on the row when these hours sit inside the workflow of the 2-version proposal (the two must not be added)
+        mx_in = [r for r in rr if any(o["id"] == f"matrix-{r['name']}" for o in ops)]
+        mx_rr, mx_nm = sum(r["rerun"] for r in mx_in), ", ".join(f"'{r['name']}'" for r in mx_in)
+        rr_in = [f". Overlap: in the latest sample {round(100 * mx_rr / tot_rr)}% of it is re-run time of {mx_nm}, the workflow of the 2-version proposal; do not add the two",
+                 f". Trùng: trong mẫu mới nhất, {round(100 * mx_rr / tot_rr)}% trong đó là thời gian chạy lại của {mx_nm}, workflow của đề xuất 2 phiên bản; không cộng hai số này"] if mx_rr and tot_rr else ["", ""]
         add("rerun", "CPU+GPU", "PR + nightly" if any(r["push"] for r in top) else "Open PR", ["Cut re-runs of the same commit (PR / nightly retries)", "Giảm chạy lại cùng commit (ở PR / nightly)"],
             ["Re-run job-min: " + ", ".join(f"{r['name']} {round(r['rerun'])}" for r in top) + f" (total {round(tot_rr)}).",
              "Phút job chạy lại: " + ", ".join(f"{r['name']} {round(r['rerun'])}" for r in top) + f" (tổng {round(tot_rr)})."],
-            tot_rr * k, ["= job-min of earlier attempts / retried jobs, scaled to 24 h", "= phút job của các lần thử trước / job retry, quy về 24 giờ"],
+            tot_rr * k, ["= job time of earlier attempts / retried jobs, scaled to 24 h" + rr_in[0], "= thời gian job của các lần thử trước / job retry, quy về 24 giờ" + rr_in[1]],
             ["A re-run tests the same code again; it only shows whether a flaky test passes the second time. Quarantining known flaky tests removes the need.",
              "Chạy lại là test lại cùng code; nó chỉ cho biết test flaky có đạt ở lần hai không. Cách ly test flaky đã biết sẽ bỏ được nhu cầu này."],
             "warn")
@@ -1082,9 +1128,9 @@ def opportunities(cost, O, open_prs, files, snap_nodes):
         gm = sum(jmin(j.get("started_at"), j.get("finished_at")) for b in O.get("bk") or [] if b.get("commit") in shas
                  for j in b.get("jobs") or [] if j.get("type") == "script")
         add("pregate", "GPU", "Open PR", ["Start GPU checks only after DCO and lint pass", "Chỉ chạy check GPU sau khi DCO và lint đạt"],
-            [f"{len(bad_cpu)} open PRs ran GPU checks on a commit whose DCO / lint failed (#" + ", #".join(str(p['num']) for p in bad_cpu) + f"); {round(gm)} job-min on those commits in the window.",
-             f"{len(bad_cpu)} PR mở chạy check GPU trên commit có DCO / lint lỗi (#" + ", #".join(str(p['num']) for p in bad_cpu) + f"); {round(gm)} phút job cho các commit đó trong khung."],
-            gm * k if gm else None, ["= job-min on those commits (only builds inside the window)", "= phút job trên các commit đó (chỉ build trong khung)"],
+            [f"{len(bad_cpu)} open PRs ran GPU checks on a commit whose DCO / lint failed (#" + ", #".join(str(p['num']) for p in bad_cpu) + (f"); {round(gm)} job-min on those commits in the window." if round(gm) else "); none of those GPU builds ran inside the sample window, so no hours are claimed."),
+             f"{len(bad_cpu)} PR mở chạy check GPU trên commit có DCO / lint lỗi (#" + ", #".join(str(p['num']) for p in bad_cpu) + (f"); {round(gm)} phút job cho các commit đó trong khung." if round(gm) else "); không build GPU nào trong số đó chạy trong khung mẫu, nên không nêu số giờ.")],
+            gm * k if round(gm) else None, ["= job time on those commits (only builds inside the window)", "= thời gian job trên các commit đó (chỉ build trong khung)"],
             ["The PR must be pushed again anyway (DCO / lint never pass by retrying), so GPU results on that commit are thrown away.",
              "PR đằng nào cũng phải push lại (DCO / lint không tự đạt), nên kết quả GPU trên commit đó bị bỏ."],
             "warn")
@@ -1099,7 +1145,7 @@ def opportunities(cost, O, open_prs, files, snap_nodes):
         add("docs-gpu", "GPU", "Open PR", ["Skip GPU pipelines for docs-only PRs", "Bỏ pipeline GPU cho PR chỉ đổi docs"],
             [f"{len(dm)} docs-only PRs ran k3 GPU pipelines in the window: " + ", ".join(f"#{n} {round(v)} min" for n, v in dm.most_common(4)) + ".",
              f"{len(dm)} PR chỉ đổi docs đã chạy pipeline GPU k3 trong khung: " + ", ".join(f"#{n} {round(v)} phút" for n, v in dm.most_common(4)) + "."],
-            sum(dm.values()) * k, ["= k3 job-min of those PRs, scaled to 24 h", "= phút job k3 của các PR đó, quy về 24 giờ"],
+            sum(dm.values()) * k, ["= job time of those PRs on the k3 pipelines, scaled to 24 h", "= thời gian job của các PR đó trên các pipeline k3, quy về 24 giờ"],
             ["Docs cannot break a kernel or the engine path; the lint check already covers them.", "Docs không thể làm hỏng kernel hay đường engine; check lint đã đủ cho chúng."],
             "warn")
     # 6) heaviest GPU pipeline per PR (input for splitting PR-smoke and heavy)
@@ -1152,7 +1198,7 @@ def save_hist(cost, extras=None):
         return
     os.makedirs(HIST_DIR, exist_ok=True)
     k = cost["per_day"]
-    rows = {r["name"]: {f: round(r[f] * k, 1) for f in ("total", "cancelled", "failed", "rerun")} for r in cost["rows"]}
+    rows = {r["name"]: {f: round(r[f] * k, 1) for f in ("total", "cancelled", "failed", "rerun", "mx_save") if f in r and (f != "mx_save" or r[f])} for r in cost["rows"]}
     tot = {kk: round(v * k, 1) for kk, v in cost["tot"].items()}
     with open(os.path.join(HIST_DIR, cost["at"][:10] + ".json"), "w", encoding="utf-8") as f:
         json.dump(dict(date=cost["at"][:10], at=cost["at"], span_h=cost["span_h"], rows=rows, tot=tot, extras=extras or {}), f, indent=1)
@@ -1420,28 +1466,58 @@ def optimal_v3(base, prs_a, open_prs, ops, rm, sc, G, coming, cost):
         a["benefit"] = benefit or (o.get("impact") if o.get("impact") else None)
         acts.append(a)
     byid = {o["id"]: o for o in ops}
+    # D2: an hours figure is the median of the recent daily samples (ops_hist + this build's sample), with lowest-highest and
+    # the number of days, not one 24 h sample; the list is ranked on that median
+    at_d = ((cost or {}).get("at") or "")[:10]
+    hist_r = []
+    if at_d:
+        d_lo = str(datetime.fromisoformat(at_d).date() - timedelta(days=HIST_RECENT - 1))
+        hist_r = [h for h in load_hist() if d_lo <= (h.get("date") or "") < at_d]
+
+    def put_stat(a, st, d0, d1, what):
+        if not st:
+            return
+        hh = lambda v: f"{v / 60:,.1f}"  # noqa: E731
+        txt = ([f"one 24 h sample only ({d1}): no range yet", f"mới có một mẫu 24 giờ ({d1}): chưa có khoảng dao động"] if st["n"] == 1 else
+               [f"median of {st['n']} {what[0]}, {d0} → {d1}; lowest to highest day {hh(st['lo'])}–{hh(st['hi'])} CPU-h",
+                f"trung vị của {st['n']} {what[1]}, {d0} → {d1}; ngày thấp nhất tới cao nhất {hh(st['lo'])}–{hh(st['hi'])} giờ CPU"])
+        a["save"] = st["med"]
+        a["save_stat"] = dict(st, d0=d0, d1=d1)
+        a["benefit"] = [f"frees ≈{round(st['med']):,} job-min/day ({txt[0]})", f"giải phóng ≈{round(st['med']):,} phút job/ngày ({txt[1]})"]
+        b0 = a.get("basis") or ["", ""]
+        a["basis"] = [txt[0] + (". " + b0[0] if b0[0] else ""), txt[1] + (". " + b0[1] if b0[1] else "")]
+        a["win"] = [f"{st['n']} {what[0]}, {d0} → {d1}", f"{st['n']} {what[1]}, {d0} → {d1}"]
+
+    def on_recent(a, per_day, today):
+        """per_day(h) = the item's job-min/day in one history file (None = not recorded that day); today = this build's sample."""
+        ser = [(h["date"], per_day(h)) for h in hist_r] + [(at_d, today)]
+        ser = [(d_, v) for d_, v in ser if v is not None]
+        if ser:
+            put_stat(a, recent_stat([v for _, v in ser]), ser[0][0], ser[-1][0], ["daily 24 h samples", "mẫu 24 giờ theo ngày"])
     for o in ops:
         i = o["id"]
         if i.startswith("sup-"):
             wf = i[4:]
             act(o, 1, "B" if wf in PUBLIC_WF else "B*", "dev push",
                 benefit=[f"frees ≈{o['save']} job-min/day", f"giải phóng ≈{o['save']} phút job/ngày"])
+            on_recent(acts[-1], lambda h, wf=wf: (h["rows"].get(wf) or {}).get("cancelled", 0), o["save"])
         elif i.startswith("matrix-"):
             act(o, 1, "A", "create", benefit=[f"frees ≈{o['save']} job-min/day", f"giải phóng ≈{o['save']} phút job/ngày"],
                 guard=["Goal 2 guard: the release and nightly still run every Python version.", "Giữ mục tiêu 2: release và nightly vẫn chạy đủ mọi phiên bản Python."])
             m30 = (s30 or {}).get("matrix")
-            if m30 and i == "matrix-" + m30["workflow"]:
-                # round 2 G2: headline = 30-day range; the 24 h sample stays as a secondary figure
-                w0, w1 = s30["window"]
-                smp = acts[-1]["benefit"]
-                acts[-1]["benefit"] = [f"frees ≈{m30['mean']:,} job-min/day ({s30['n_days']}-day mean {w0} → {w1}; quietest to busiest week {m30['lo']:,}–{m30['hi']:,})",
-                                       f"giải phóng ≈{m30['mean']:,} phút job/ngày (trung bình {s30['n_days']} ngày {w0} → {w1}; tuần vắng nhất tới bận nhất {m30['lo']:,}–{m30['hi']:,})"]
-                acts[-1]["save"] = m30["mean"]
+            rec = (m30 or {}).get("recent")
+            if rec and i[7:] in (m30.get("workflows") or []):
+                # D1 + D2: headline = median of the recent full days of the Usage data (version jobs only, runs with more
+                # than PY_KEEP versions); the 24 h sample stays in the evidence and in the arithmetic
+                put_stat(acts[-1], rec, rec["d0"], rec["d1"], ["full days of the Usage data (gh_jobs)", "ngày trọn của dữ liệu của tab Tiêu thụ (gh_jobs)"])
                 ev = acts[-1].get("evidence") or ["", ""]
-                acts[-1]["evidence"] = [ev[0] + f" {s30['n_days']} d: {m30['runs']:,} PR runs, {m30['legs_per_run']} version legs per run ({', '.join(m30['versions'])}), ≈{m30['leg_min']} job-min per leg.",
-                                        ev[1] + f" {s30['n_days']} ngày: {m30['runs']:,} lần chạy PR, {m30['legs_per_run']} nhánh phiên bản mỗi lần ({', '.join(m30['versions'])}), ≈{m30['leg_min']} phút job mỗi nhánh."]
+                acts[-1]["evidence"] = [ev[0] + f" Over those {rec['n']} days: {rec['runs']:,} PR runs, {rec['runs_over']:,} of them with more than {PY_KEEP} versions.",
+                                        ev[1] + f" Trong {rec['n']} ngày đó: {rec['runs']:,} lần chạy PR, trong đó {rec['runs_over']:,} lần chạy hơn {PY_KEEP} phiên bản."]
+            else:
+                on_recent(acts[-1], lambda h, wf=i[7:]: (h["rows"].get(wf) or {}).get("mx_save"), o["save"])
         elif i == "rerun":
             act(o, 1, "A+B", "create", benefit=[f"frees ≈{o['save']} job-min/day", f"giải phóng ≈{o['save']} phút job/ngày"])
+            on_recent(acts[-1], lambda h: sum((h.get("tot") or {}).get(f"{hw}_rerun", 0) for hw in ("CPU", "GPU", "Accel")), o["save"])
         elif i in ("pregate", "docs-gpu", "create-feedback"):
             act(o, 1, "A", "create")
         elif i == "mp-split":
@@ -1540,19 +1616,19 @@ def optimal_v3(base, prs_a, open_prs, ops, rm, sc, G, coming, cost):
              evidence=["8,981 of the tests in k3-unit-tests need no GPU: 12.5 of the 23.9 min job. A GPU job with only the GPU tests takes about 11 min instead of 24.",
                        "8.981 test trong k3-unit-tests không cần GPU: chiếm 12,5 trên 23,9 phút của job. Job GPU chỉ còn test GPU sẽ mất khoảng 11 phút thay vì 24 phút."],
              basis=["= GPU-h a day of k3-unit-tests × (1 − 11/24)", "= giờ GPU mỗi ngày của k3-unit-tests × (1 − 11/24)"],
-             window=["one build (k3-unit-tests #14829, 2026-11-06) × the Usage window", "một build (k3-unit-tests #14829, 2026-11-06) × khung của Mức dùng"]),
+             window=["one build (k3-unit-tests #14829, 2026-11-06) × the Usage window", "một build (k3-unit-tests #14829, 2026-11-06) × khung của tab Tiêu thụ"]),
         dict(id="x-no-retry", calc="nonretry", unit="GPU", owner_file=".buildkite/k3_tests/multiprocess/pipeline.yml",
              title=["Stop the automatic retry when the log shows a config or test failure", "Tắt tự động chạy lại khi log cho thấy lỗi config hoặc lỗi test"],
              evidence=["A config error or a failing test fails the same way on every try; only infrastructure failures (git, lost agent, network) can pass on a retry.",
                        "Lỗi config hoặc test lỗi thì lần nào cũng lỗi y như vậy; chỉ lỗi hạ tầng (git, mất agent, mạng) mới có thể đạt khi chạy lại."],
              basis=["= GPU-h of work items retried 2+ times that never passed, with a config or test signature, per day", "= giờ GPU của các việc thử 2+ lần không lần nào đạt, có dấu hiệu lỗi config hoặc test, tính mỗi ngày"],
-             window=["the Usage window", "khung của Mức dùng"]),
+             window=["the Usage window", "khung của tab Tiêu thụ"]),
         dict(id="x-sleep-5s", calc="sleep", unit="CPU", owner_file="lmcache/cli/commands/bench/",
              title=["Remove the fixed 5 s sleep from 14 bench tests", "Bỏ lệnh sleep cố định 5 giây trong 14 test bench"],
              evidence=["_EVICTION_SETTLE_SECONDS = 5.0 is slept in warmup(): 14 tests × 5 s = 70 s for each Python version of the Test job.",
                        "_EVICTION_SETTLE_SECONDS = 5.0 được sleep trong warmup(): 14 test × 5 giây = 70 giây cho mỗi phiên bản Python của job Test."],
              basis=["= Test runs a day × 4 Python versions × 70 s (upper bound: a draft PR runs one version)", "= số lượt chạy Test mỗi ngày × 4 phiên bản Python × 70 giây (mức tối đa: PR draft chỉ chạy một phiên bản)"],
-             window=["one job log (commit 05d8eb84) × the Usage window", "một log job (commit 05d8eb84) × khung của Mức dùng"]),
+             window=["one job log (commit 05d8eb84) × the Usage window", "một log job (commit 05d8eb84) × khung của tab Tiêu thụ"]),
         dict(id="x-gate-327", calc=None, unit=None, owner_file=".github/workflows/test.yml",
              title=["Put the 327 vLLM-connector unit tests behind a merge gate", "Đưa 327 unit test của vLLM connector vào một gate merge"],
              evidence=["They need vLLM. k3-unit-tests installs none, so they run only in the GitHub Actions Test job, which does not block a merge.",
@@ -1728,7 +1804,7 @@ def analyze():
     since_rc = dict(tag=_lt, n=sum(1 for p in _rc["prs"] if p["num"]), tag_sha=_rc["tag_sha"]) if _rc else None
     coming = dict(stable=stable, merged=merged, by_type=collections.Counter(m["type"] for m in merged),
                   candidates=cand[:40], n_cand=len(cand), open_ci_fail=sum(1 for p in open_prs if p["sub"] == "ci_fail"),
-                  n_open=len(open_prs), dev_red=dev_red, dev_gate=(GATE or {}).get("dev"), gate_src="gate" if GATE else "snapshot", roadmap=rm,
+                  n_open=len(open_prs), merged_after_snap=merged_after_snap, dev_red=dev_red, dev_gate=(GATE or {}).get("dev"), gate_src="gate" if GATE else "snapshot", roadmap=rm,
                   scope=dict(src="git" if sc else "snapshot", tag_sha=(sc or {}).get("tag_sha"), head=(sc or {}).get("head"),
                              end=(sc or {}).get("end"), shipped_tag=shipped_tag, since_rc=since_rc,
                              head_at=(sc or {}).get("head_at"), repo=(sc or {}).get("repo")))
@@ -2284,7 +2360,14 @@ def analyze():
         o = opt["ops"][0]
         ss = (opt["v3"].get("stage_costs") or {}).get("stamp") or {}
         m30 = (opt["v3"].get("stage_costs_30d") or {}).get("matrix")
-        if m30 and o["id"] == "matrix-" + m30["workflow"]:
+        # D1 + D2: the same figure as the proposals list: the largest median of the recent daily samples
+        top_a = max((a for a in opt["v3"].get("actions") or [] if a.get("save_stat")), key=lambda a: a["save"], default=None)
+        if top_a:
+            st_ = top_a["save_stat"]
+            rule("optimal", "bad" if st_["med"] > 1500 else "warn",
+                 f"Largest saving: {top_a['title'][0]} (≈{st_['med'] / 60:,.1f} job-h/day, median of {st_['n']} days {st_['d0']} → {st_['d1']}; lowest to highest {st_['lo'] / 60:,.1f}–{st_['hi'] / 60:,.1f}).",
+                 f"Tiết kiệm lớn nhất: {top_a['title'][1]} (≈{st_['med'] / 60:,.1f} giờ job/ngày, trung vị của {st_['n']} ngày {st_['d0']} → {st_['d1']}; thấp nhất tới cao nhất {st_['lo'] / 60:,.1f}–{st_['hi'] / 60:,.1f}).")
+        elif m30 and o["id"] == "matrix-" + m30["workflow"]:
             w0, w1 = opt["v3"]["stage_costs_30d"]["window"]
             rule("optimal", "bad" if m30["lo"] > 1500 else "warn", f"Largest saving: {o['title'][0]} (≈{m30['lo']:,}–{m30['hi']:,} job-min/day, 7-day means over 30 d {w0} → {w1}).",
                  f"Tiết kiệm lớn nhất: {o['title'][1]} (≈{m30['lo']:,}–{m30['hi']:,} phút job/ngày, trung bình 7 ngày trong 30 ngày {w0} → {w1}).")
@@ -2501,6 +2584,7 @@ section[data-ops="nr-ck"] .head h2{display:flex;align-items:baseline;flex-wrap:w
 .nr-ph.sel b{text-decoration:underline;text-decoration-color:var(--accent);text-decoration-thickness:2px;text-underline-offset:5px}
 .nr-ph:focus-visible{outline:2px solid var(--focus);outline-offset:2px}
 .nr-grp{margin:0 0 12px}
+.nr-vd{border-top:1px solid var(--divider);padding:10px 0 2px;margin:0 0 10px;font-size:var(--fs-body-sm)}.nr-vd>summary{cursor:pointer;line-height:1.9}.nr-vd>summary:focus-visible{outline:2px solid var(--focus);outline-offset:2px}.nr-vd[open]>summary{margin-bottom:4px}
 .nr-sub{display:flex;align-items:baseline;flex-wrap:wrap;gap:4px 10px;padding:12px 0 4px;border-top:1px solid var(--divider)}
 .nr-sub h3{margin:0}.nr-sub .rd-meta{margin-left:0}.nr-sub .acts{margin-left:auto}
 .nr-it td.nr-id{font:600 var(--fs-code)/20px var(--mono);color:var(--text-2);white-space:nowrap;width:1%}
@@ -2576,6 +2660,7 @@ section[data-ops="nr-cp"] .ent-i{display:none}
 .nr-crit{font-size:var(--fs-label);font-weight:var(--fw-semibold);color:var(--text-1)}
 .nr-dbg{margin:10px 0 0;padding-left:20px;display:flex;flex-direction:column;gap:5px;font-size:var(--fs-body-sm)}.nr-dbg li::marker{font-weight:var(--fw-semibold);color:var(--text-3)}
 .nr-sel{font:inherit;font-size:var(--fs-body-sm);max-width:100%;height:32px;padding:0 8px;border:1px solid var(--border-strong);border-radius:var(--r-ctl);background:var(--surface-1);color:var(--text-primary)}
+.nr-from{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;margin:0 0 8px;font-size:var(--fs-body-sm);color:var(--text-2)}
 .nr-link{all:unset;cursor:pointer;color:var(--accent-text);font-size:var(--fs-body-sm)}.nr-link:hover{text-decoration:underline}
 .nr-strip{display:flex;align-items:flex-end;gap:2px;height:60px;min-width:760px}
 .nr-tick{all:unset;flex:1 1 0;min-width:4px;min-height:24px;height:34%;border-radius:2px 2px 0 0;cursor:pointer;background:var(--border)}
@@ -2787,7 +2872,7 @@ JS = r"""
   // ---------- Optimal CI split by hardware: one sub-tab for CPU (GitHub Actions), one for GPU (Buildkite)
   const HWI={CPU:{p:'oc',n:4,name:['CI cost · GitHub Actions (CPU runners)','Chi phí CI · GitHub Actions (runner CPU)'],unit:['job-min/day','phút job/ngày']},
              GPU:{p:'og',n:5,name:['CI cost · Buildkite (GPU and accelerator agents)','Chi phí CI · Buildkite (agent GPU và accelerator)'],unit:['job-min/day','phút job/ngày']}};
-  const STG3=[['created',['1 · Pre-merge CI (every push)','1 · CI trước merge (mỗi lần push)']],['approve',['2 · Approval gate (full label → MP suite)','2 · Gate duyệt (nhãn full → bộ MP)']],['merge',['3 · Post-merge (dev, nightly, publish)','3 · Sau merge (dev, nightly, publish)']]];
+  const STG3=[['created',['1 · Pre-merge CI (every push)','1 · CI trước merge (mỗi lần push)']],['approve',['2 · Approval gate (full label → MP builds)','2 · Gate duyệt (nhãn full → build MP)']],['merge',['3 · Post-merge (dev, nightly, publish)','3 · Sau merge (dev, nightly, publish)']]];
   const STGWHAT={CPU:{created:['GitHub Actions runs started by a PR push (lint, Test matrix, CPU device, PR build).','Các lần chạy GitHub Actions do push PR (lint, ma trận Test, CPU device, PR build).'],
       approve:['No separate CPU run: each review fix is a new push, counted in stage 1. What slows this stage is the wait for a reviewer.','Không có lần chạy CPU riêng: mỗi lần sửa theo review là push mới, tính ở bước 1. Thứ làm chậm bước này là chờ người review.'],
       merge:['Runs on dev pushes, schedules and tags: publish.yml, docs, nightly, scorecard.','Các lần chạy khi push dev, theo lịch và tag: publish.yml, docs, nightly, scorecard.']},
@@ -3112,38 +3197,43 @@ JS = r"""
     const rows=(V.actions||[]).map(a_=>{const u=/GPU/.test(a_.area||'')&&!/CPU/.test(a_.area||'')?'GPU':(a_.area?'CPU':((a_.cell||[])[1]==='GPU'?'GPU':'CPU'));
         let ev=hoursTxt(L(a_.evidence),u);if(a_.id==='rerun')ev=ev.replace(/^Re-run job-min:/,'Re-run CPU-h in the sample:').replace(/^Phút job chạy lại:/,'Giờ CPU chạy lại trong mẫu:').replace(/\b(\d{2,})\b/g,m=>String(r1(m/60)));
         return {id:a_.id,title:a_.title,h:a_.save!=null?r1(a_.save/60):null,unit:u,basis:MEASURED[a_.id]?T(`merged as #${MEASURED[a_.id]}: its measured change is in Before → after`,`đã merge ở #${MEASURED[a_.id]}: thay đổi đo được nằm ở mục Trước → sau`):a_.basis?hoursTxt(L(a_.basis),u):(a_.benefit?hoursTxt(L(a_.benefit),u):''),ev,
-          win:a_.save!=null?smpTxt(SC):T(`open-PR snapshot of ${String(D.snap_at||'?').slice(0,10)}`,`snapshot PR đang mở ngày ${String(D.snap_at||'?').slice(0,10)}`),owners:a_.owners||[],owner_file:a_.owner_file,lvl:a_.lvl,act:a_};})
+          stat:a_.save_stat||null,win:a_.win?L(a_.win):a_.save!=null?smpTxt(SC):T(`open-PR snapshot of ${String(D.snap_at||'?').slice(0,10)}`,`snapshot PR đang mở ngày ${String(D.snap_at||'?').slice(0,10)}`),owners:a_.owners||[],owner_file:a_.owner_file,lvl:a_.lvl,act:a_};})
       .concat((V.backlog||[]).map(b=>{const c=b.calc&&CALC[b.calc]?CALC[b.calc]():[null,null];return {id:b.id,title:b.title,h:r1(c[0]),unit:b.unit||'CPU',basis:L(b.basis),ev:L(b.evidence)+(c[1]||''),
-          win:b.calc&&X?L(b.window).replace(/the Usage window|khung của Mức dùng/,X.W):L(b.window),owners:b.owners||[],owner_file:b.owner_file,lvl:b.calc?'warn':'info',x:b};}));
+          win:b.calc&&X?L(b.window).replace(/the Usage window|khung của tab Tiêu thụ/,X.W):L(b.window),owners:b.owners||[],owner_file:b.owner_file,lvl:b.calc?'warn':'info',x:b};}));
     rows.sort((p,q)=>((q.h!=null&&q.h>0)-(p.h!=null&&p.h>0))||((q.h||0)-(p.h||0))||((RK[p.lvl]??3)-(RK[q.lvl]??3)));
     const ownS=r=>{const o=(r.owners||[]).map(x=>String(x).replace(/^@/,''));return o.length?'@'+o[0]+(o.length>1?` +${o.length-1}`:''):'';};
     const ownTd=r=>{const o=(r.owners||[]).map(x=>String(x).replace(/^@/,''));return el('td',{class:'oc-own'},o.length?el('span',{title:`${r.owner_file||''} (CODEOWNERS): ${o.join(', ')}`},ownS(r)):el('span',{},T('no owner set','chưa có người phụ trách')),
       el('div',{class:'meta'},o.length?'CODEOWNERS':'',r.act&&r.act.target?` · ${T('target','hạn')}: ${r.act.target}`:''));};
     const markBox=r=>{const box=el('div');const draw=()=>{const lc=applied()[r.id];box.replaceChildren(lc?el('div',{},el('span',{class:'rd-chip run'},T('Marked applied','Đã đánh dấu áp dụng')),` ${lc} `,
         el('button',{type:'button',class:'rd-btn sm',onclick:()=>{const m=applied();delete m[r.id];try{localStorage.setItem('opsApplied',JSON.stringify(m));}catch(x){}draw();}},T('Undo','Bỏ')),
-        el('div',{class:'meta'},T('Marked in this browser. The hours in this row are recomputed from the Usage window at each build.','Đánh dấu trong trình duyệt này. Số giờ của dòng này được tính lại từ khung của Mức dùng ở mỗi lần build.')))
+        el('div',{class:'meta'},T('Marked in this browser. The hours in this row are recomputed from the Usage window at each build.','Đánh dấu trong trình duyệt này. Số giờ của dòng này được tính lại từ khung của tab Tiêu thụ ở mỗi lần build.')))
       :el('button',{type:'button',class:'rd-btn sm ops-applybtn',onclick:()=>{const m=applied();m[r.id]=new Date().toISOString().slice(0,10);try{localStorage.setItem('opsApplied',JSON.stringify(m));}catch(x){}draw();}},T('Mark as applied','Đánh dấu đã áp dụng')));};draw();return box;};
     const stateTd=r=>{const pr=MEASURED[r.id];if(pr)return el('td',{class:'oc-state'},el('span',{class:'rd-chip pass'},T('Applied','Đã áp dụng')),' ',a(GH+pr,'#'+pr),
         el('div',{class:'meta'},el('a',{href:'#obs/impact',class:'ux-ev',onclick:e=>{e.preventDefault();const t=document.getElementById('imGpu');if(t)t.scrollIntoView({block:'start'});}},T('measured: before → after ↑','đã đo: trước → sau ↑'))));
       return el('td',{class:'oc-state'},r.act?applyBox(r.act):markBox(r));};
     const tr=r=>el('tr',{id:'bl-'+r.id.replace(/[^a-z0-9]+/gi,'-'),'data-bl':r.id},
       el('td',{class:'oc-chg'},el('div',{class:'ttl'},L(r.title))),
-      el('td',{class:'oc-gain'},r.h!=null&&r.h>0?el('b',{},`≈ ${fmt(r.h)} ${UN(r.unit)}`):el('span',{class:'meta'},'—'),r.basis?el('div',{class:'meta'},r.basis):null),
+      el('td',{class:'oc-gain','data-stat':statTxt(r)},r.h!=null&&r.h>0?el('b',{},`≈ ${fmt(r.h)} ${UN(r.unit)}`):el('span',{class:'meta'},'—'),r.basis?el('div',{class:'meta'},r.basis):null),
       el('td',{class:'oc-ev'},el('div',{class:'sub'},r.ev),el('div',{class:'meta'},T('Evidence window: ','Khung bằng chứng: '),r.win)),
       ownTd(r),stateTd(r));
     const cols=[[T('Change','Thay đổi')],[T('Frees, a day','Giải phóng, mỗi ngày'),'r'],[T('Evidence','Bằng chứng')],[T('Owner','Phụ trách')],[T('State','Trạng thái')]];
+    const nAp=rows.filter(r=>MEASURED[r.id]).length;
+    const statTxt=r=>{const q=r&&r.stat;return q&&q.n>1?T(` (median of ${q.n} days, lowest to highest ${fmt(r1(q.lo/60))}–${fmt(r1(q.hi/60))})`,` (trung vị của ${q.n} ngày, thấp nhất tới cao nhất ${fmt(r1(q.lo/60))}–${fmt(r1(q.hi/60))})`):q?T(' (one 24 h sample)',' (một mẫu 24 giờ)'):'';};
     const top=rows[0],N=5,nh=rows.filter(r=>r.h!=null&&r.h>0).length,scr=d=>(d.classList.add('dk-scroll'),d.style.maxWidth='100%',d.style.overflowX='auto',d);
     s.classList.add('oc-v2');
     s.replaceChildren(el('div',{class:'head'},el('h2',{},T('Proposals: what to change next','Đề xuất: thay đổi gì tiếp theo'))),
-      el('p',{class:'bl-hl','data-bl':'headline'},T(`${rows.length} proposed CI changes, the one that frees the most hours first. `,`${rows.length} thay đổi CI được đề xuất, thay đổi giải phóng nhiều giờ nhất đứng đầu. `),
-        top&&top.h?el('b',{},T(`Largest: ${L(top.title)}, about ${fmt(top.h)} ${UN(top.unit)} a day.`,`Lớn nhất: ${L(top.title)}, khoảng ${fmt(top.h)} ${UN(top.unit)} mỗi ngày.`)):null),
-      el('p',{class:'meta bl-src','data-ux':'source'},el('b',{},T('Source: ','Nguồn: ')),T(`${smpTxt(SC)} for rows from the CI sample; the Usage window${X?` (${X.W})`:''} for rows computed from it; each row names its own window. The hours are estimates from past runs, not measured results, and do not add up: two changes can free the same hours. ${nh} of ${rows.length} rows have an hours estimate; the others change speed or coverage.`,
-        `${smpTxt(SC)} cho các dòng lấy từ mẫu CI; khung của Mức dùng${X?` (${X.W})`:''} cho các dòng tính từ đó; mỗi dòng ghi khung riêng. Số giờ là ước tính từ các lần chạy đã qua, không phải kết quả đo, và không cộng dồn được: hai thay đổi có thể giải phóng cùng một số giờ. ${nh} trên ${rows.length} dòng có ước tính số giờ; các dòng còn lại thay đổi tốc độ hoặc độ bao phủ.`)),
+      el('p',{class:'bl-hl','data-bl':'headline'},T(`${rows.length} proposed CI changes (${nAp} already applied, ${rows.length-nAp} open), the one that frees the most hours first. `,`${rows.length} thay đổi CI được đề xuất (${nAp} đã áp dụng, ${rows.length-nAp} còn mở), thay đổi giải phóng nhiều giờ nhất đứng đầu. `),
+        top&&top.h?el('b',{},T(`Largest: ${L(top.title)}, about ${fmt(top.h)} ${UN(top.unit)} a day${statTxt(top)}.`,`Lớn nhất: ${L(top.title)}, khoảng ${fmt(top.h)} ${UN(top.unit)} mỗi ngày${statTxt(top)}.`)):null),
+      // D8 / D9: what an hour is, said where the list is read (no price is recorded anywhere, so none is shown)
+      el('p',{class:'meta','data-bl':'units'},T('Hours of machine time, no money. CPU-h (one GitHub runner for one hour) and GPU-h (one GPU for one hour) are different units: the order compares the number of hours only, not their worth. The GPU nodes are a fixed rent (see Usage › GPU cluster in use), so a freed GPU-hour shortens the queue and saves no money unless a node is returned. The figures do not add up: two changes can free the same hours.',
+        'Đây là giờ máy, không phải tiền. Giờ CPU (một runner GitHub chạy một giờ) và giờ GPU (một GPU chạy một giờ) là hai đơn vị khác nhau: thứ tự chỉ so số giờ, không so giá trị. Các node GPU là tiền thuê cố định (xem Tiêu thụ › Mức dùng cụm GPU), nên một giờ GPU được giải phóng chỉ rút ngắn hàng đợi, không tiết kiệm tiền trừ khi trả bớt node. Các số không cộng dồn được: hai thay đổi có thể giải phóng cùng một số giờ.')),
+      el('p',{class:'meta bl-src','data-ux':'source'},el('b',{},T('Source: ','Nguồn: ')),T(`the daily 24 h CI samples (latest: ${smpTxt(SC)}) for rows from the CI sample, as a median over the days each row names; the Usage window${X?` (${X.W})`:''} for rows computed from it; each row names its own window. The hours are estimates from past runs, not measured results, and do not add up: two changes can free the same hours. ${nh} of ${rows.length} rows have an hours estimate; the others change speed or coverage.`,
+        `các mẫu CI 24 giờ theo ngày (mới nhất: ${smpTxt(SC)}) cho các dòng lấy từ mẫu CI, lấy trung vị trên số ngày ghi ở từng dòng; khung của tab Tiêu thụ${X?` (${X.W})`:''} cho các dòng tính từ đó; mỗi dòng ghi khung riêng. Số giờ là ước tính từ các lần chạy đã qua, không phải kết quả đo, và không cộng dồn được: hai thay đổi có thể giải phóng cùng một số giờ. ${nh} trên ${rows.length} dòng có ước tính số giờ; các dòng còn lại thay đổi tốc độ hoặc độ bao phủ.`)),
       scr(rdT(cols,rows.slice(0,N).map(tr))),
       rows.length>N?el('details',{class:'rd-fold bl-more'},el('summary',{},T(`${rows.length-N} more proposals`,`${rows.length-N} đề xuất nữa`)),scr(rdT(cols,rows.slice(N).map(tr)))):null,
       el('details',{class:'rd-fold'},el('summary',{},T('How marking and tracking work','Đánh dấu và theo dõi hoạt động thế nào')),el('p',{class:'ops-why'},T('"Mark as applied" marks the date in this browser and shows one command. Running it writes the change to ','"Đánh dấu đã áp dụng" ghi ngày trong trình duyệt này và hiện một lệnh. Chạy lệnh đó sẽ ghi thay đổi vào '),el('code',{},(D.opt||{}).sol_file||'optimal_solutions.json'),
         T(' with today’s value as the baseline. Keep the collectors running daily; each build then shows before → after.',' với giá trị hôm nay làm baseline. Tiếp tục chạy collector mỗi ngày; mỗi lần build sẽ hiện trước → sau.'))));
-    window.RDBACKLOG={n:rows.length,top:top&&top.h?{id:top.id,title:top.title,h:fmt(top.h),unit:[top.unit==='GPU'?'GPU-h':'CPU-h',top.unit==='GPU'?'giờ GPU':'giờ CPU'],owner:ownS(top)}:null};
+    window.RDBACKLOG={n:rows.length,top:top&&top.h?{id:top.id,title:top.title,h:fmt(top.h),unit:[top.unit==='GPU'?'GPU-h':'CPU-h',top.unit==='GPU'?'giờ GPU':'giờ CPU'],owner:ownS(top),stat:statTxt(top)}:null};
     dispatchEvent(new Event('rdbacklog'));}
   addEventListener('r11range',()=>{try{rBacklog();}catch(_){}});
   function render(){rSummary();rComing();rOptHW('CPU');rOptHW('GPU');rBase();rPub();rOverlap();rBacklog();

@@ -32,6 +32,8 @@ from pathlib import Path
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 import gates  # noqa: E402
+import pr_trace as PT  # noqa: E402  (round 6: job results per PR, feature topics, cited builds; pure functions)
+import next_release as NR  # noqa: E402  (the DRAFT tables F_E2E and TOPICS live beside AREA_F)
 import build_ops_tabs as BOT  # noqa: E402  (src_area, parse_hunks: same rules as tab 6A)
 
 PAGE = str(Path(__file__).resolve().parents[2] / "06_PR_TO_CI_VISUAL.html")
@@ -251,6 +253,104 @@ def scan_file(path, cache):
     return res
 
 
+JOB_COLS = ("pipeline", "build_number", "pr", "commit", "build_created", "label", "workload", "gpus", "state", "retried", "retries_count",
+            "runnable_at", "started_at")
+
+
+def commit_build_lines(shas):
+    """{sha: [[where, path, line]]} for the lines of each commit that name a CI build (commit message, added lines).
+    One `git log --no-walk -p` per batch; a commit with no such line maps to []."""
+    out = {s: [] for s in shas}
+    if not shas:
+        return out
+    txt = git("log", "--no-walk=unsorted", "--format=%x01%H%n%B%x02", "-p", "-U0", "--no-color", "--no-ext-diff", *shas, timeout=300)
+    for chunk in txt.split("\x01")[1:]:
+        full, _, rest = chunk.partition("\n")
+        sha = next((s for s in shas if full.startswith(s)), None)
+        if not sha:
+            continue
+        msg, _, diff = rest.partition("\x02")
+        hits = [["message", "", ln.strip()[:200]] for ln in msg.splitlines() if PT.build_refs(ln)]
+        path = ""
+        for ln in diff.splitlines():
+            if ln.startswith("+++ "):
+                path = ln[6:] if ln.startswith("+++ b/") else ""
+            elif ln.startswith("+") and PT.build_refs(ln):
+                hits.append(["diff", path, ln[1:].strip()[:200]])
+        out[sha] = hits[:8]
+    return out
+
+
+BYPASS_S = 60   # k3-multiprocess-test passed in less than this many seconds = the #6731 bypass (no test jobs), not an MP run
+
+
+def mp_durations(mp=None):
+    """{commit: (build number, state, seconds)} of the newest finished k3-multiprocess-test build per commit.
+    The snapshot keeps no start / finish time of a check, so the timing comes from mp_pr_builds.json."""
+    mp_dur = {}
+    for b in ((mp if mp is not None else load(os.path.join(HERE, "mp_pr_builds.json"), {})) or {}).get("builds") or []:
+        try:
+            s = (datetime.fromisoformat(b["finished_at"].replace("Z", "+00:00")) - datetime.fromisoformat(b["started_at"].replace("Z", "+00:00"))).total_seconds()
+        except Exception:  # noqa: BLE001  (running / not started builds have no times)
+            continue
+        prev = mp_dur.get(b.get("commit"))
+        if not prev or b.get("number", 0) > prev[0]:
+            mp_dur[b.get("commit")] = (b.get("number", 0), b.get("state"), s)
+    return mp_dur
+
+
+def queue_facts(snap=None, mp=None):
+    """What the snapshot knows about each open PR beyond its 4 gate states (review round 5, C1-C3, C8, C9):
+    ({PR number: {mergeable, labels, assignees, updated, mp}}, population counts of the PR snapshot).
+    mp = "bypass" when the head commit's k3-multiprocess-test build passed in under BYPASS_S seconds."""
+    snap = snap if snap is not None else load(os.path.join(HERE, "observe_snapshot.json"), {})
+    gql = ((snap or {}).get("gh") or {}).get("prs_gql") or {}
+    nodes = gql.get("nodes") or []
+    mp_dur = mp_durations(mp)
+    facts = {}
+    for nd in nodes:
+        oid = (((nd.get("commits") or {}).get("nodes") or [{}])[-1].get("commit") or {}).get("oid")
+        bd = mp_dur.get(oid)
+        facts[nd.get("number")] = dict(
+            mergeable=nd.get("mergeable") or "UNKNOWN", updated=nd.get("updatedAt"),
+            labels=[x.get("name") for x in (nd.get("labels") or {}).get("nodes") or []],
+            assignees=[x.get("login") for x in (nd.get("assignees") or {}).get("nodes") or [] if x.get("login")],
+            mp="bypass" if bd and bd[1] == "passed" and bd[2] < BYPASS_S else None)
+    dev = [nd for nd in nodes if nd.get("baseRefName") == "dev"]
+    pop = dict(open=gql.get("totalCount") or len(nodes), days=gql.get("window_days"), analysed=len(nodes),
+               drafts=sum(1 for nd in dev if nd.get("isDraft")), other_base=len(nodes) - len(dev),
+               conflict=sum(1 for nd in dev if not nd.get("isDraft") and nd.get("mergeable") == "CONFLICTING"))
+    return facts, pop
+
+
+def requeue_data(data, snap=None, mp=None):
+    """build_ops_tabs.analyze() output -> the same dict with the Changes queue decided again by decisions.requeue()
+    (mergeable state, bypassed MP, labels, owner) and the generic-name "same function" matches lowered (C7)."""
+    import decisions as DEC
+    ov = (data or {}).get("overlap") or {}
+    rv = ov.get("review")
+    if not rv:
+        return data
+    facts, pop = queue_facts(snap, mp)
+    DEC.requeue(rv, facts, {m.get("num"): m.get("at") for m in ov.get("merged") or []})
+    rv["softened"] = DEC.soften_groups(ov.get("groups"))
+    rv["pop"] = dict(pop, inactive=rv.get("n_inactive"), running=len(rv.get("running") or []), listed=len(rv.get("queue") or []))
+    return data
+
+
+def wrap_analyze(mod):
+    """build_page.py calls this before build_ops_tabs.main(): the page data and ops_tabs.json then carry the queue as
+    decided with the snapshot facts. (build_ops_tabs.py itself calls decisions.pr_waiting() without them.)"""
+    if getattr(mod.analyze, "_requeued", False):
+        return
+    inner = mod.analyze
+
+    def analyze(*a, **kw):
+        return requeue_data(inner(*a, **kw))
+    analyze._requeued = True
+    mod.analyze = analyze
+
+
 def main():
     made = datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M")
     E = load(os.path.join(HERE, "entities.json"), {})
@@ -290,7 +390,7 @@ def main():
     rev_by = {}
     for grp in ("queue", "running"):
         for x in review.get(grp) or []:
-            rev_by[str(x.get("num"))] = dict(sub=x.get("sub") or grp, g=x.get("gates") or {}, level=x.get("level"))
+            rev_by[str(x.get("num"))] = dict(sub=x.get("sub") or grp, g=x.get("gates") or {}, level=x.get("level"), v=x.get("verb"))
 
     # areas: feature nodes, F-ids (DRAFT), change class, tests covering them
     areas, area_open = {}, defaultdict(list)
@@ -318,6 +418,24 @@ def main():
                 if r.get("pr"):
                     retry[r["pr"]].append([r["pipeline"], r["step"], r["cls"], r.get("evidence_line") or r.get("evidence") or "",
                                            r["link"], r.get("lost_gpu_min") or r.get("lost_min"), r.get("then"), d])
+    # round 6: job-level results per PR (same baseline folder as the retries, so one window serves both)
+    job_rows, build_rows, build_pr, wl_gpus = defaultdict(list), defaultdict(list), {}, defaultdict(lambda: defaultdict(int))
+    jr_from = jr_at = ""
+    for name in ("jobs_all_30d.csv", "jobs_extra_30d.csv"):
+        p = os.path.join(HERE, "..", baseline.pick(), name)
+        if not os.path.exists(p):
+            continue
+        with open(p, encoding="utf-8", newline="") as fh:
+            for r in csv.DictReader(fh):
+                r = {k: r.get(k) or "" for k in JOB_COLS}
+                at = r["build_created"]
+                jr_at, jr_from = max(jr_at, at), (min(jr_from, at) if jr_from and at else jr_from or at)
+                key = (r["pipeline"], PT._int(r["build_number"]))
+                build_rows[key].append(r)
+                wl_gpus[r["workload"]][r["gpus"]] += 1
+                if r["pr"]:
+                    job_rows[r["pr"]].append(r)
+                    build_pr[key] = r["pr"]
     groups = {str(g["p"]): g for g in ov.get("groups") or []}
     # required checks on the head commit of open PRs, from the observe snapshot (prs_gql statusCheckRollup)
     snap_ck = {}
@@ -338,7 +456,6 @@ def main():
     SEV = {"fail": 7, "cancel": 6, "running": 5, "missing": 4, "label": 3, "draft": 2, "bypass": 1, "ok": 0}
     MP_TRIGGER = next((v for k, v in BOT.LABEL_TRIGGERED.items() if k.endswith("k3-multiprocess-test")), ("full",))
     MP_TRIGGER = set(MP_TRIGGER if isinstance(MP_TRIGGER, (tuple, list)) else (MP_TRIGGER,))
-    BYPASS_S = 60
 
     def ck_state(c):
         if c.get("__typename") == "StatusContext" or ("context" in c and "name" not in c):
@@ -351,16 +468,7 @@ def main():
             return "running"
         return {"SUCCESS": "ok", "NEUTRAL": "ok", "SKIPPED": "ok", "CANCELLED": "cancel", "STALE": "cancel"}.get(co, "fail")
 
-    # timing of k3-multiprocess-test builds (the snapshot keeps no start / finish time): mp_pr_builds.json, by commit
-    mp_dur = {}
-    for b in (load(os.path.join(HERE, "mp_pr_builds.json"), {}) or {}).get("builds") or []:
-        try:
-            s = (datetime.fromisoformat(b["finished_at"].replace("Z", "+00:00")) - datetime.fromisoformat(b["started_at"].replace("Z", "+00:00"))).total_seconds()
-        except Exception:  # noqa: BLE001  (running / not started builds have no times)
-            continue
-        prev = mp_dur.get(b.get("commit"))
-        if not prev or b.get("number", 0) > prev[0]:
-            mp_dur[b.get("commit")] = (b.get("number", 0), b.get("state"), s)
+    mp_dur = mp_durations()
     for nd in ((SNAP.get("gh") or {}).get("prs_gql") or {}).get("nodes") or []:
         cs = (((nd.get("commits") or {}).get("nodes") or [{}])[-1].get("commit") or {})
         roll = cs.get("statusCheckRollup") or {}
@@ -391,7 +499,8 @@ def main():
         if draft and "smoke" not in g:
             g["smoke"] = "draft"
         snap_ck[str(nd.get("number"))] = dict(g=g, sha=(cs.get("oid") or "")[:8], state=roll.get("state"),
-                                              rd=nd.get("reviewDecision"), mg=nd.get("mergeable"), dr=draft)
+                                              rd=nd.get("reviewDecision"), mg=nd.get("mergeable"), dr=draft,
+                                              asg=[x.get("login") for x in (nd.get("assignees") or {}).get("nodes") or [] if x.get("login")])
     prs, scan, builds_used = {}, {}, set()
     OWN_RULES = codeowners()
     n_git = 0
@@ -422,6 +531,11 @@ def main():
             rec["rv"] = rev_by[num]
         if num in snap_ck:   # both: the review-queue gates and the snapshot check rollup (review decision, mergeable)
             rec["ck"] = snap_ck[num]
+        if len(files) < (n.get("nfiles") or 0) or (num in patches and len(patches[num]) > len(files)):
+            rec["fcut"] = max(n.get("nfiles") or 0, len(patches.get(num) or []))   # the file list is cut at MAX_FILES: the page says "60 of 92"
+        jr = PT.job_results(job_rows.get(num), (snap_ck.get(num) or {}).get("sha") or None)
+        if jr:
+            rec["jr"] = jr
         own = owners_of([f[0] for f in files], OWN_RULES)
         if own:
             rec["own"] = own
@@ -439,25 +553,111 @@ def main():
         if x["st"] == "open" and x["src"] == "patch":
             for f in x["f"]:
                 by_file[f[0]].append(num)
+    # Review round 5 (C4, C5, C7): the limits of this comparison are data, shown where the numbers are shown (ocm):
+    #   - drafts are not compared (st == "open" only);
+    #   - a file edited by more than OC_HOT open PRs gives no file-level pair (lockfiles, changelogs, the hottest modules):
+    #     it is listed as a hot file with its PR count (hf / ocm.hot), and still pairs two PRs that edit the SAME function in it;
+    #   - a function name that most classes have (__init__, setup, main: decisions.generic_fn) is not a "same function" match;
+    #   - each PR keeps its OC_CAP closest pairs; ocn is the count before the cut.
+    import decisions as DEC
+    OC_HOT, OC_CAP = 12, 10
+    real = lambda names: {n for n in names if not DEC.generic_fn(n)}   # noqa: E731
     pair = defaultdict(lambda: dict(files=[], funcs=set()))
+    hot = {}
     for path, nums in by_file.items():
-        if len(nums) < 2 or len(nums) > 12:      # files every PR touches (lockfiles, changelogs) are noise
+        if len(nums) < 2:
             continue
+        is_hot = len(nums) > OC_HOT
+        if is_hot:
+            hot[path] = len(nums)
+            for a in nums:
+                prs[a].setdefault("hf", []).append([path, len(nums)])
         for a in nums:
             for b in nums:
                 if a < b:
                     fa = next(f for f in prs[a]["f"] if f[0] == path)
                     fb = next(f for f in prs[b]["f"] if f[0] == path)
+                    common = real(fa[4]) & real(fb[4])
+                    if is_hot and not common:
+                        continue
                     p_ = pair[(a, b)]
                     p_["files"].append(path)
-                    p_["funcs"] |= set(fa[4]) & set(fb[4])
+                    p_["funcs"] |= common
     for (a, b), v in pair.items():
         for me, other in ((a, b), (b, a)):
             prs[me].setdefault("oc", []).append(dict(m=int(other), files=v["files"][:8], funcs=sorted(v["funcs"])[:8]))
     for x in prs.values():
         if "oc" in x:
             x["oc"].sort(key=lambda c: (-len(c["funcs"]), -len(c["files"])))
-            x["oc"] = x["oc"][:10]
+            x["ocn"] = len(x["oc"])
+            x["oc"] = x["oc"][:OC_CAP]
+        if "hf" in x:
+            x["hf"].sort(key=lambda h: -h[1])
+
+    # round 6: related by FEATURE (no shared file needed). Topic table = next_release.TOPICS (DRAFT). Compared: open and
+    # draft PRs with a patch (drafts are in, unlike the open-vs-open code comparison above).
+    tp_by = {}
+    for num, x in prs.items():
+        if x["st"] in ("open", "draft") and x["src"] == "patch":
+            tps = {}
+            for tid, topic in NR.TOPICS.items():
+                ev = PT.topic_evidence(x["t"], x["f"], x.get("fcut") or x.get("nf") or len(x["f"]), topic, NR.TOPIC_SHARE)
+                if ev:
+                    tps[tid] = ev
+            if tps:
+                tp_by[num] = tps
+                x["tp"] = tps
+    for num, v in PT.feature_related(tp_by).items():
+        prs[num].update(v)
+    topic_meta = dict(compared=sum(1 for x in prs.values() if x["st"] in ("open", "draft") and x["src"] == "patch"), share=NR.TOPIC_SHARE)
+
+    # round 6: a PR that names a CI build of ANOTHER PR ("Build 7326" in its commit message or in a line it adds) is linked
+    # to that PR, with the workload it names when that workload did not pass in that build. PR bodies and comments are not
+    # collected, so only the title, the commit message (merged PRs) and the added lines are read.
+    bref = cache.setdefault("bref", {})
+    todo = [x["sha"] for x in prs.values() if x["st"] == "merged" and x.get("sha") and x["sha"] not in bref]
+    for i in range(0, len(todo), 150):
+        for sha, hits in commit_build_lines(todo[i:i + 150]).items():
+            bref[sha] = hits
+    wl_cache = {}
+
+    def build_wl(pipe, b):
+        if (pipe, b) not in wl_cache:
+            wl_cache[(pipe, b)] = PT.build_states(build_rows.get((pipe, b)) or [])
+        return wl_cache[(pipe, b)]
+    for num, x in prs.items():
+        texts = [("title", "", x["t"] or "")]
+        if x["st"] == "merged" and x.get("sha"):
+            texts += [tuple(h) for h in bref.get(x["sha"]) or []]
+        elif num in patches:
+            for y in patches[num]:
+                for ln in (y.get("p") or "").splitlines():
+                    if ln.startswith("+") and not ln.startswith("+++") and PT.build_refs(ln):
+                        texts.append(("diff", y["f"], ln[1:].strip()[:200]))
+        for c in PT.cited_builds(num, x["t"], texts, build_pr, build_wl):
+            if str(c[0]) not in prs:
+                continue
+            x.setdefault("bx", []).append(["cites"] + c)
+            prs[str(c[0])].setdefault("bx", []).append(["cited", int(num)] + c[1:])
+    # open PRs that edit the same function of the same source file: one group per (file, set of PRs), largest first.
+    # The Changes tab prints them as "merge one, the others rebase" groups (C4); tests and docs are left out.
+    fn_prs = defaultdict(set)
+    for path, nums in by_file.items():
+        if len(nums) < 2 or path.startswith(("tests/", "docs/")):
+            continue
+        for a in nums:
+            for fn in real(next(f for f in prs[a]["f"] if f[0] == path)[4]):
+                fn_prs[(path, fn)].add(a)
+    same_fn = defaultdict(list)
+    for (path, fn), nums in fn_prs.items():
+        if len(nums) >= 2:
+            same_fn[(path, tuple(sorted(nums, key=int)))].append(fn)
+    oc_groups = sorted(([path, sorted(fns), [int(n) for n in nums]] for (path, nums), fns in same_fn.items()),
+                       key=lambda g: (-len(g[2]), g[0], g[1]))
+    oc_meta = dict(hot=sorted(([p, n] for p, n in hot.items()), key=lambda h: (-h[1], h[0])), hot_over=OC_HOT, cap=OC_CAP,
+                   compared=sum(1 for x in prs.values() if x["st"] == "open" and x["src"] == "patch"),
+                   drafts=sum(1 for x in prs.values() if x["st"] == "draft"),
+                   capped=sum(1 for x in prs.values() if x.get("ocn", 0) > OC_CAP), groups=len(oc_groups))
 
     # concurrency tests per area (test file uses threads / asyncio / processes at HEAD, or its name says so)
     area_tests = {a: set(v["tests"]) for a, v in areas.items()}
@@ -470,6 +670,7 @@ def main():
             if (s and any(h[0] == "c" for h in s["h"])) or re.search(r"(?:^|[/_])(?:concurren\w*|thread\w*|async\w*|race|locks?|locking|parallel\w*|multiproc\w*)(?=[_./]|$)", path, re.I):
                 ct.append(path)
         v["ct"] = ct[:12]; v["nct"] = len(ct)
+        v["nopen"] = len(set(area_open.get(a, [])))   # round 6: the count before the cut at 20
         v["open"] = sorted(set(area_open.get(a, [])))[:20]
 
     # bug signatures and builds (backward direction)
@@ -589,10 +790,33 @@ def main():
             continue
         scan_out[path] = dict(h=hs[:24], nh=s["nh"], d={k: v for k, v in s["d"].items() if k in keep})
 
+    # round 6: workload facts for the trace: [GPUs, tier, objective, first-try fail % (30 d), runs (30 d)]
+    cost = {}
+    p = os.path.join(HERE, "..", baseline.pick(), "cost_by_workload.csv")
+    if os.path.exists(p):
+        with open(p, encoding="utf-8", newline="") as fh:
+            cost = {r["workload"]: r for r in csv.DictReader(fh)}
+    wl = {}
+    for w in set(gates.MANIFEST) | {x["name"] for x in gates.WORKLOADS} | set(wl_gpus) | {t[1] for v in NR.F_E2E.values() for t in v}:
+        m, g = gates.MANIFEST.get(w) or {}, next((x for x in gates.WORKLOADS if x["name"] == w), {})
+        gm = re.match(r"(\d+)-GPU", m.get("gpu") or "")
+        seen = max(wl_gpus[w], key=wl_gpus[w].get) if wl_gpus.get(w) else ""
+        gpus = int(gm.group(1)) if gm else PT._int(g.get("gpus")) if str(g.get("gpus") or "").isdigit() else PT._int(seen) if seen != "" else None
+        if gpus is None and not any(w == t[1] for v in NR.F_E2E.values() for t in v):
+            continue   # one-off job labels of other pipelines: the page falls back to "GPU count unknown"
+        c = cost.get(w) or {}
+        num = lambda v: float(v) if re.fullmatch(r"[\d.]+", v or "") else None   # noqa: E731
+        wl[w] = [gpus, m.get("tier") or "", m.get("obj") or "", num(c.get("first_try_fail_pct")), int(num(c.get("runs_30d")) or 0) or None,
+                 "manifest" if gm else "workload table" if g else "job rows" if seen != "" else ""]
+    fe = {f: [[p_, w_, 1 if f in NR.F_E2E_CONFIRMED else 0] for p_, w_ in v] for f, v in NR.F_E2E.items()}
+    topics = {t: [v["F"], v["name"][0], v["name"][1]] for t, v in NR.TOPICS.items()}
+
     data = dict(made=made, head=head, head_ref=ref, head_at=head_at, snap_at=E.get("snap_at"), patches_at=OP.get("at"),
                 ov_at=ov.get("at"), w0=ov.get("w0"), req=REQUIRED, tiers=tiers, classes=classes, tw=gates.TIER_WORKLOADS,
                 areas=areas, F=feats, journeys=journeys, cp_src=cp.get("src"), flaky=ov.get("known_flaky") or [],
-                scan=scan_out, prs=prs, bugs=bugs, builds=builds, reg=reg, seq=seq, ci=ci)
+                scan=scan_out, prs=prs, bugs=bugs, builds=builds, reg=reg, seq=seq, ci=ci,
+                ocg=oc_groups[:120], ocm=oc_meta,
+                fe=fe, wl=wl, topics=topics, tpm=topic_meta, jr_at=jr_at, jr_from=jr_from, jr_src=baseline.pick(), max_files=MAX_FILES)   # open-vs-open: same-function groups + the limits of the comparison (round 5)
     with open(OUT, "w", encoding="utf-8") as f:
         json.dump(data, f, ensure_ascii=False, separators=(",", ":"))
     with open(CACHE, "w", encoding="utf-8") as f:

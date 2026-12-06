@@ -12,6 +12,10 @@ Inputs used below:
   level  = worst clash with a merge of the last 24 h: p0 breaks on rebase · p1 same function · p2 nearby lines
            · p3 same file · p4 no shared code
   review = GitHub reviewDecision (APPROVED / CHANGES_REQUESTED / REVIEW_REQUIRED / None)
+  facts  = what the snapshot knows beyond the 4 gates (review round 5, C1-C3): {"mergeable": MERGEABLE / CONFLICTING /
+           UNKNOWN, "labels": [...]}. gates["mp"] may also be "bypass": k3-multiprocess-test passed in seconds with no
+           test jobs (#6731), which is not a green MP run. build_ops_tabs.py calls pr_waiting() without facts;
+           requeue() below decides every queue row again with them (build_page.py wraps build_ops_tabs.analyze).
 """
 import re
 
@@ -24,6 +28,9 @@ VERBS = {
     "rebase": ("REBASE FIRST", "REBASE TRƯỚC", "do"),
     "merge": ("MERGE", "MERGE", "ok"),
     "full": ("ADD 'full' LABEL", "GẮN NHÃN 'full'", "do"),
+    "mprun": ("RE-RUN MP SUITE", "CHẠY LẠI BỘ MP", "do"),
+    "unknown": ("CHECK MERGE STATE", "KIỂM TRA TRẠNG THÁI MERGE", "do"),
+    "nofull": ("NOT READY FOR 'full'", "CHƯA GẮN 'full' ĐƯỢC", "info"),
     "quarantine": ("QUARANTINE?", "CÁCH LY?", "do"),
     "keep": ("KEEP CI", "GIỮ CI", "info"),
     "review": ("REVIEW", "REVIEW", "info"),
@@ -51,14 +58,20 @@ RULE = {
              "CI đang chạy và không merge nào trong 24 giờ qua sửa cùng hàm: mức chồng lấn P2–P4, thấp."],
     "dco": ["DCO failed on a PR without running CI: the author must sign off before review.",
             "DCO lỗi ở PR không có CI đang chạy: tác giả phải sign-off trước khi review."],
-    "rebase": ["A merge in the last 24 h changed the same code. P0: breaks on rebase. P1: same function.",
-               "Một merge trong 24 giờ qua đã đổi cùng đoạn code. P0: hỏng khi rebase. P1: cùng hàm."],
-    "red": ["Check code quality or k3-unit-tests is red: wait for the author's fix push.",
-            "Check code quality hoặc k3-unit-tests đang đỏ: chờ tác giả push sửa."],
-    "merge": ["All 4 required checks are green, the PR is approved, and there is no P0 or P1 overlap.",
-              "Đủ 4 check bắt buộc xanh, PR đã duyệt, và không có chồng lấn P0 hoặc P1."],
-    "full": ["The PR is approved and the MP suite has not run because the 'full' label is missing.",
-             "PR đã duyệt và bộ MP chưa chạy vì thiếu nhãn 'full'."],
+    "rebase": ["GitHub reports a conflict with dev, or a merge in the last 24 h changed the same code. P0: breaks on rebase. P1: same function.",
+               "GitHub báo xung đột với dev, hoặc một merge trong 24 giờ qua đã đổi cùng đoạn code. P0: hỏng khi rebase. P1: cùng hàm."],
+    "red": ["Check code quality or k3-unit-tests is red or cancelled: wait for the author's fix push or a re-run.",
+            "Check code quality hoặc k3-unit-tests đang đỏ hoặc bị huỷ: chờ tác giả push sửa hoặc chạy lại."],
+    "merge": ["All 4 required checks ran and are green (a bypassed MP run does not count), GitHub says mergeable, the PR is approved, and there is no P0 or P1 overlap.",
+              "Đủ 4 check bắt buộc đã chạy và xanh (MP được bỏ qua thì không tính), GitHub báo merge được, PR đã duyệt, và không có chồng lấn P0 hoặc P1."],
+    "full": ["The PR is approved, GitHub says mergeable, DCO, code quality and k3-unit-tests are green, and the MP suite has not run because the 'full' label is missing.",
+             "PR đã duyệt, GitHub báo merge được, DCO, code quality và k3-unit-tests xanh, và bộ MP chưa chạy vì thiếu nhãn 'full'."],
+    "mprun": ["The PR is approved and mergeable and carries the 'full' label, but its k3-multiprocess-test build was bypassed (passed in seconds, no test jobs): start the MP suite again.",
+              "PR đã duyệt, merge được và có nhãn 'full', nhưng build k3-multiprocess-test được bỏ qua (đạt sau vài giây, không có job test): chạy lại bộ MP."],
+    "unknown": ["The PR would be in Merge, Re-run MP or Add the full label, but GitHub had not said whether it merges at snapshot time: check on GitHub first.",
+                "PR lẽ ra thuộc nhóm Merge, Chạy lại MP hoặc Gắn nhãn full, nhưng lúc chụp snapshot GitHub chưa cho biết có merge được không: xem trên GitHub trước."],
+    "nofull": ["The PR is approved, but a required check has not reported on the head commit or the PR carries 'skip expensive ci': do not add 'full' yet.",
+             "PR đã duyệt, nhưng một check bắt buộc chưa báo kết quả trên commit head hoặc PR có nhãn 'skip expensive ci': chưa gắn 'full'."],
     "author": ["A reviewer requested changes: the author acts next.",
                "Reviewer đã yêu cầu sửa: tác giả làm tiếp."],
     "review": ["No rule above applies: the PR waits for a review.",
@@ -135,24 +148,49 @@ def dco_fail(gates):
     return gates.get("dco") == "fail"
 
 
-def rebase_first(level):
-    """A merge in the last 24 h changed the same code. P0: breaks on rebase. P1: same function."""
-    return level in ("p0", "p1")
+def rebase_first(level, mergeable=None):
+    """GitHub reports a conflict with dev, or a merge in the last 24 h changed the same code. P0: breaks on rebase. P1: same function."""
+    return mergeable == "CONFLICTING" or level in ("p0", "p1")
 
 
 def wait_fix(gates):
-    """Check code quality or k3-unit-tests is red: wait for the author's fix push."""
-    return gates.get("quality") == "fail" or gates.get("unit") == "fail"
+    """Check code quality or k3-unit-tests is red or cancelled: wait for the author's fix push or a re-run."""
+    return gates.get("quality") in ("fail", "cancel") or gates.get("unit") in ("fail", "cancel")
 
 
-def merge(gates, level, review):
-    """All 4 required checks are green, the PR is approved, and there is no P0 or P1 overlap."""
-    return review == "APPROVED" and all(v == "ok" for v in gates.values()) and level not in ("p0", "p1")
+# review round 5 (C1-C3). Labels that start the full k3-multiprocess-test run (build_ops_tabs.LABEL_TRIGGERED, #6731), and the
+# label that switches the expensive suites off on purpose. gates["mp"] == "bypass": the build passed in seconds with no test jobs.
+MP_LABELS = ("full", "force-ci", "mp")
+SKIP_LABEL = "skip expensive ci"
+CPU_UNIT = ("dco", "quality", "unit")
 
 
-def add_full(gates, review):
-    """The PR is approved and the MP suite has not run because the 'full' label is missing."""
-    return review == "APPROVED" and gates.get("mp") == "label"
+def merge(gates, level, review, mergeable="MERGEABLE"):
+    """All 4 required checks ran and are green (a bypassed MP run does not count), GitHub says mergeable, the PR is approved, and there is no P0 or P1 overlap."""
+    return review == "APPROVED" and all(v == "ok" for v in gates.values()) and level not in ("p0", "p1") and mergeable == "MERGEABLE"
+
+
+def add_full(gates, review, mergeable="MERGEABLE", labels=()):
+    """The PR is approved, GitHub says mergeable, DCO, code quality and k3-unit-tests are green, and the MP suite has not run because the 'full' label is missing."""
+    return (review == "APPROVED" and mergeable == "MERGEABLE" and all(gates.get(k) == "ok" for k in CPU_UNIT)
+            and gates.get("mp") in ("label", "bypass") and not set(MP_LABELS) & set(labels) and SKIP_LABEL not in labels)
+
+
+def mp_rerun(gates, review, mergeable="MERGEABLE", labels=()):
+    """The PR is approved and mergeable and carries the 'full' label, but its k3-multiprocess-test build was bypassed (passed in seconds, no test jobs): start the MP suite again."""
+    return (review == "APPROVED" and mergeable == "MERGEABLE" and all(gates.get(k) == "ok" for k in CPU_UNIT)
+            and gates.get("mp") == "bypass" and bool(set(MP_LABELS) & set(labels)) and SKIP_LABEL not in labels)
+
+
+def merge_unknown(gates, level, review, mergeable, labels=()):
+    """The PR would be in Merge, Re-run MP or Add the full label, but GitHub had not said whether it merges at snapshot time: check on GitHub first."""
+    return mergeable not in ("MERGEABLE", "CONFLICTING") and (merge(gates, level, review) or mp_rerun(gates, review, labels=labels)
+                                                              or add_full(gates, review, labels=labels))
+
+
+def hold_full(gates, review, labels=()):
+    """The PR is approved, but a required check has not reported on the head commit or the PR carries 'skip expensive ci': do not add 'full' yet."""
+    return review == "APPROVED" and (any(v == "missing" for v in gates.values()) or (SKIP_LABEL in labels and gates.get("mp") != "ok"))
 
 
 def wait_author(review):
@@ -160,28 +198,59 @@ def wait_author(review):
     return review == "CHANGES_REQUESTED"
 
 
-def pr_waiting(gates, level, review, clash=()):
+GATE_NAME = {"dco": "DCO", "quality": "Check code quality", "unit": "k3-unit-tests", "mp": "k3-multiprocess-test"}
+
+
+def pr_waiting(gates, level, review, clash=(), facts=None):
     """Decision for an open PR without running CI, first match wins:
-    dco_fail → rebase_first → wait_fix → merge → add_full → wait_author → review."""
+    dco_fail → rebase_first → wait_fix → merge_unknown → merge → mp_rerun → add_full → hold_full (verb nofull) → wait_author → review.
+    facts=None (a caller without the snapshot): mergeable and labels are not tested, as before round 5."""
     near = level in ("p2", "p3")
+    f = facts or {}
+    mg, labels = (f.get("mergeable") or "UNKNOWN", f.get("labels") or ()) if facts is not None else ("MERGEABLE", ())
     if dco_fail(gates):
         return _d("dco", ["DCO sign-off missing. Ask the author to sign off the commits before review.", "Thiếu chữ ký DCO. Nhờ tác giả ký (sign-off) các commit trước khi review."],
                   ["DCO sign-off missing; author signs off", "Thiếu chữ ký DCO; tác giả ký lại"])
-    if rebase_first(level):
+    if rebase_first(level, mg):
+        if level not in ("p0", "p1"):   # GitHub's own conflict flag outranks the diff rules
+            return _d("rebase", ["GitHub reports a conflict with dev. Rebase and resolve it before review / 'full'.", "GitHub báo xung đột với dev. Rebase và gỡ xung đột trước khi review / gắn 'full'."],
+                      ["Conflict with dev (GitHub): rebase first", "Xung đột với dev (GitHub): rebase trước"])
         m, L = _clash_m(clash), level.upper()
         return _d("rebase", ["A merge changed the same code. Rebase before review / 'full'.", "Một merge đã đổi cùng đoạn code. Rebase trước khi review / gắn 'full'."],
                   [f"{LVW[level][0]} {m} ({L}): rebase first", f"{LVW[level][1]} {m} ({L}): rebase trước"])
     if wait_fix(gates):
+        if "fail" not in (gates.get("quality"), gates.get("unit")):   # cancelled is not failed: a re-run may be enough
+            return _d("red", ["A required check was cancelled. Re-run it, or wait for the next push.", "Một check bắt buộc đã bị huỷ. Chạy lại, hoặc chờ lần push tới."],
+                      ["Required check cancelled; re-run it", "Check bắt buộc bị huỷ; chạy lại"])
         return _d("red", ["A required check is red. Wait for a fix push.", "Một check bắt buộc đang đỏ. Chờ push sửa."],
                   ["Required check red; wait for fix", "Check bắt buộc đỏ; chờ bản sửa"])
-    if merge(gates, level, review):
+    if merge_unknown(gates, level, review, mg, labels):
+        return _d("unknown", ["Approved and its checks allow the next step, but GitHub had not said whether it merges with dev when the snapshot was taken. Open the PR on GitHub and read the merge box first.",
+                              "Đã duyệt và các check cho phép bước tiếp, nhưng lúc chụp snapshot GitHub chưa cho biết PR có merge được với dev không. Mở PR trên GitHub và xem ô merge trước."],
+                  ["Mergeability not known at snapshot; check GitHub", "Chưa rõ merge được lúc snapshot; xem GitHub"])
+    if merge(gates, level, review, mg):
         return _d("merge", ["All 4 checks green and approved. Rebase once first (nearby edits)." if near else "All 4 checks green and approved.",
                             "Đủ 4 check xanh và đã duyệt. Rebase một lần trước (sửa gần nhau)." if near else "Đủ 4 check xanh và đã duyệt."],
                   ["4 checks green, approved; rebase once" if near else "4 checks green, approved, no clash",
                    "4 check xanh, đã duyệt; rebase một lần" if near else "4 check xanh, đã duyệt, không đụng"])
-    if add_full(gates, review):
-        return _d("full", ["Approved; MP suite has not run. Add 'full' to start it.", "Đã duyệt; bộ MP chưa chạy. Gắn 'full' để chạy."],
+    if mp_rerun(gates, review, mg, labels):
+        return _d("mprun", ["Approved, 3 of 4 checks green. k3-multiprocess-test was bypassed (passed in seconds, no test jobs) although a 'full' label is on: start the MP suite again before merge.",
+                            "Đã duyệt, 3 / 4 check xanh. k3-multiprocess-test được bỏ qua (đạt sau vài giây, không có job test) dù đã có nhãn 'full': chạy lại bộ MP trước khi merge."],
+                  ["MP bypassed with 'full' on; re-run MP", "MP được bỏ qua dù có 'full'; chạy lại MP"])
+    if add_full(gates, review, mg, labels):
+        by = gates.get("mp") == "bypass"
+        return _d("full", ["Approved; the MP suite was bypassed, not run. Add 'full' to start it." if by else "Approved; MP suite has not run. Add 'full' to start it.",
+                           "Đã duyệt; bộ MP được bỏ qua, chưa chạy. Gắn 'full' để chạy." if by else "Đã duyệt; bộ MP chưa chạy. Gắn 'full' để chạy."],
                   ["Approved; MP suite not run yet", "Đã duyệt; bộ MP chưa chạy"])
+    if hold_full(gates, review, labels):
+        miss = [GATE_NAME[k] for k in ("dco", "quality", "unit", "mp") if gates.get(k) == "missing"]
+        if SKIP_LABEL in labels:
+            return _d("nofull", [f"Approved, but the PR carries the label '{SKIP_LABEL}'" + (f" and {', '.join(miss)} did not report on the head commit" if miss else "") + ". Do not add 'full' while that label is on.",
+                               f"Đã duyệt, nhưng PR có nhãn '{SKIP_LABEL}'" + (f" và {', '.join(miss)} chưa báo kết quả trên commit head" if miss else "") + ". Chưa gắn 'full' khi còn nhãn đó."],
+                      ["Approved; 'skip expensive ci' label is on", "Đã duyệt; đang có nhãn 'skip expensive ci'"])
+        return _d("nofull", [f"Approved, but {', '.join(miss)} did not report on the head commit. Push or re-run it before 'full' or merge.",
+                           f"Đã duyệt, nhưng {', '.join(miss)} chưa báo kết quả trên commit head. Push hoặc chạy lại trước khi gắn 'full' hoặc merge."],
+                  ["Approved; a required check not reported", "Đã duyệt; một check bắt buộc chưa báo"])
     if wait_author(review):
         return _d("author", ["Changes requested: waiting for the author.", "Đã yêu cầu sửa: chờ tác giả."],
                   ["Changes requested; waiting for author", "Đã yêu cầu sửa; chờ tác giả"])
@@ -192,6 +261,137 @@ def pr_waiting(gates, level, review, clash=()):
         why = [why[0] + " Rebase once before merge.", why[1] + " Rebase một lần trước merge."]
     return _d("review", why, ["CPU checks green; review now" if cpu_ok else "Checks still running; review after",
                               "Check CPU xanh; review ngay" if cpu_ok else "Check còn chạy; review sau"])
+
+
+# ---------------------------------------------------------------- review round 5: the queue decided again with the snapshot facts
+# A "same function" match is a NAME match inside one file. These names exist in most classes and test files, so a match on
+# them alone says "same file", not "same function" (C7): dunder methods and the usual entry / fixture names.
+GENERIC_FN = re.compile(r"^(__\w+__|main|setup|teardown|setUp|tearDown|setup_(method|class|module)|teardown_(method|class|module)|wrapper|inner|decorator)$")
+QUEUE_ORDER = {"merge": 0, "mprun": 1, "full": 2, "unknown": 3, "nofull": 4, "review": 5, "rebase": 6, "red": 7, "dco": 8, "author": 9}
+_SAME_FN = re.compile(r"([\w.\-]+):(\w+)\(\)")
+
+
+def generic_fn(name):
+    """True for a function name that is too common to mean "the same function" (__init__, main, setup, ...)."""
+    return bool(GENERIC_FN.match(name or ""))
+
+
+def soften_clash(item):
+    """One overlap item {level, same: [en, vi]} of the 24 h comparison, corrected in place (C7). Returns True when it changed.
+    p1 whose every matched function name is generic -> p3 (same file). A 'file.py:fn()' printed twice (same basename in
+    two folders) is printed once with the count."""
+    same = item.get("same")
+    if not (isinstance(same, list) and len(same) == 2 and isinstance(same[0], str)):
+        return False
+    changed = False
+    if item.get("level") == "p1" and same[0].startswith("Same function:"):
+        hits = _SAME_FN.findall(same[0].split(". ")[0])
+        src = [(f, fn) for f, fn in hits if not f.startswith("test_")]
+        if src and all(generic_fn(fn) for _, fn in src):
+            files = ", ".join(sorted({f for f, _ in src}))
+            names = ", ".join(sorted({fn for _, fn in src}))
+            item["level"] = "p3"
+            item["same"] = same = [f"Same file: {files}. Only a common method name matches ({names}), which is not counted as the same function.",
+                                   f"Cùng file: {files}. Chỉ trùng tên method phổ biến ({names}), không tính là cùng hàm."]
+            changed = True
+    for i in (0, 1):
+        seen = {}
+        for m in _SAME_FN.finditer(same[i]):
+            seen[m.group(0)] = seen.get(m.group(0), 0) + 1
+        for k, n in seen.items():
+            if n > 1:
+                note = f"{k} (in {n} files of that name)" if i == 0 else f"{k} (trong {n} file cùng tên)"
+                txt = re.sub(r"(?:(?<![\w.\-])" + re.escape(k) + r"(?:, )?){2,}", lambda m_, note=note: note + (", " if m_.group(0).endswith(", ") else ""), same[i])
+                if txt != same[i]:
+                    same[i] = txt
+                    changed = True
+    return changed
+
+
+def soften_groups(groups):
+    """The same correction for the overlap groups (ops_tabs.json overlap.groups: the drawer and the PR map read them)."""
+    n = 0
+    for g in groups or []:
+        hit = [soften_clash(i) for i in g.get("items") or []]
+        if any(hit):
+            n += 1
+            g["level"] = min((i.get("level", "p4") for i in g["items"]), key=lambda l: LVN.get(l, 9), default="p4")
+            g["items"].sort(key=lambda i: LVN.get(i.get("level"), 9))
+            g["verb"], g["decision"] = clash_action(g["level"], g.get("p_sub"), bool(g.get("inactive")))
+            g["stop_now"] = g["level"] in ("p0", "p1") and g.get("p_sub") == "ci_run" and not g.get("inactive")
+    return n
+
+
+def requeue(review, facts, merged_at=None):
+    """Decide every row of the Changes queue again with the snapshot facts; build_ops_tabs.py decides without them.
+    review    = ops_tabs.json overlap.review ({"queue", "running", "by_merged", "verbs"}), changed in place and returned.
+    facts     = {PR number: {"mergeable", "labels", "mp" (gate state override, e.g. "bypass"), "assignees", "updated"}}.
+    merged_at = {merged PR number: ISO time}: a PR updated after the merge is told to check before it rebases (C7c).
+    Each row gets mg / labels / owner / owner_by, so the page can print what the decision used. No I/O."""
+    LV = LVN
+    for grp in ("queue", "running"):
+        for x in review.get(grp) or []:
+            f = facts.get(x.get("num")) or facts.get(str(x.get("num")))
+            for c in x.get("clash") or []:
+                soften_clash(c)
+            if x.get("clash") is not None:
+                x["clash"] = [c for c in x["clash"] if c.get("level") != "p4"]
+                x["level"] = min((c["level"] for c in x["clash"]), key=lambda l: LV.get(l, 9), default="p4")
+            who = (f or {}).get("assignees") or []
+            x["owner"], x["owner_by"] = (", ".join(who), "assignee") if who else (x.get("author"), "author")
+            if f is None:      # not in the snapshot: nothing to add, the first decision stays
+                continue
+            x["mg"], x["labels"] = f.get("mergeable") or "UNKNOWN", list(f.get("labels") or [])
+            if f.get("mp") and (x.get("gates") or {}).get("mp") == "ok":
+                x["gates"] = dict(x["gates"], mp=f["mp"])
+            d = pr_running(x.get("gates") or {}, x["level"], x.get("clash") or ()) if grp == "running" else \
+                pr_waiting(x.get("gates") or {}, x["level"], x.get("review"), x.get("clash") or (), facts=f)
+            if grp == "running" and d["verb"] != "cancel":
+                x["save"] = 0
+            x["verb"], x["why"], x["short"] = d["verb"], list(d["why"]), list(d["short"])
+            if d["verb"] == "rebase" and merged_at and f.get("updated"):
+                later = [c["m"] for c in x.get("clash") or [] if c.get("level") in ("p0", "p1") and _after(f["updated"], merged_at.get(c["m"]))]
+                if later:
+                    ms = ", ".join(f"#{m}" for m in later)
+                    x["why"] = [x["why"][0] + f" The PR was updated after {ms} merged (a push or a comment: the snapshot does not say which). If the branch already contains it, no rebase is needed for it.",
+                                x["why"][1] + f" PR được cập nhật sau khi {ms} merge (push hoặc bình luận: snapshot không cho biết). Nếu nhánh đã chứa merge đó thì không cần rebase vì nó."]
+                    x["after"] = later
+    if review.get("queue"):
+        review["queue"].sort(key=lambda x: (QUEUE_ORDER.get(x["verb"], 9), LV.get(x["level"], 9), -(x.get("age_d") or 0)))
+    if review.get("running"):
+        review["running"].sort(key=lambda x: (x["verb"] != "cancel", LV.get(x["level"], 9)))
+    rows = {x["num"]: x for grp in ("queue", "running") for x in review.get(grp) or []}
+    for m in review.get("by_merged") or []:
+        for side in ("ready", "running"):
+            keep = []
+            for r in m.get(side) or []:
+                x = rows.get(r.get("num"))
+                c = next((c for c in (x or {}).get("clash") or [] if c.get("m") == m.get("num")), None)
+                if x is None:
+                    keep.append(r)
+                elif c is not None:
+                    keep.append(dict(r, level=c["level"], verb=x["verb"]))
+            m[side] = keep
+    verbs = {}
+    for x in rows.values():
+        verbs[x["verb"]] = verbs.get(x["verb"], 0) + 1
+    review["verbs"] = verbs
+    review["save"] = sum(x.get("save") or 0 for x in review.get("running") or [])
+    review["mg"] = {}
+    for x in review.get("queue") or []:
+        review["mg"][x.get("mg") or "UNKNOWN"] = review["mg"].get(x.get("mg") or "UNKNOWN", 0) + 1
+    return review
+
+
+def _after(a, b):
+    """True when ISO time a is later than ISO time b (any UTC offset); False when either is missing or unreadable."""
+    from datetime import datetime, timezone
+    try:
+        ta, tb = (datetime.fromisoformat(str(t).replace("Z", "+00:00")) for t in (a, b))
+        ta, tb = (t if t.tzinfo else t.replace(tzinfo=timezone.utc) for t in (ta, tb))
+        return ta > tb
+    except (TypeError, ValueError):
+        return False
 
 
 # ---------------------------------------------------------------- Rebase risk section A: action per (clash level × PR state)
@@ -380,7 +580,7 @@ def release_verdict(run, blockers, pending=None):
 def check():
     """Keep the tooltip text and the code in step: every rule function's first docstring line is a RULE text."""
     fns = {"cancel": cancel_ci, "keep": keep_ci, "dco": dco_fail, "rebase": rebase_first, "red": wait_fix, "merge": merge,
-           "full": add_full, "author": wait_author, "triage": new_red, "watch": known_red, "quarantine": quarantine,
+           "full": add_full, "mprun": mp_rerun, "unknown": merge_unknown, "nofull": hold_full, "author": wait_author, "triage": new_red, "watch": known_red, "quarantine": quarantine,
            "block": block_release, "fix": fix_carry_over, "out": item_out, "needs_test": item_needs_test, "in": item_in,
            "blocked": release_blocked, "no_data": release_no_data, "shipped": release_shipped, "shipped_fail": release_with_failures,
            "publishing": release_publishing}

@@ -507,7 +507,7 @@ VI = {
     "Evidence": "Bằng chứng",
 
     # ---- CPU 9 explorer ----
-    "9 · Test explorer": "9 · Khám phá test",
+    "9 · Test explorer": "9 · Tra cứu test",
     "All feature areas": "Tất cả nhóm feature",
     "with skips": "có skip",
     "By area": "Theo nhóm",
@@ -1009,7 +1009,7 @@ VI = {
     '5 · CPU-excluded suites': '5 · Suite bị loại khỏi CPU',
     '6 · Time: same unit tests, two runners': '6 · Thời gian: cùng unit test, hai runner',
     '7 · Fail-fast findings': '7 · Phát hiện về fail-fast',
-    '8 · Test explorer': '8 · Khám phá test',
+    '8 · Test explorer': '8 · Tra cứu test',
     '9 · Gate-critical tests (hand-written)': '9 · Test chặn PR (viết tay)',
     '3 · E2E workload matrix': '3 · Ma trận workload E2E',
     '4 · CPU E2E: one script, two runners': '4 · CPU E2E: một script, hai runner',
@@ -1077,7 +1077,7 @@ RULES = [
     [r"^(GHA only|both runners|k3 GPU only) · ([\d,]+)$", "§T($1) · $2"],
     [r"^(GHA only|both runners|k3 GPU only): ([\d,]+) \(([\d.]+)%\)$", "§T($1): $2 ($3%)"],
     [r"^(\d+\.\d+) · (.+)$", "$1 · §T($2)"],
-    [r"^See all (\d+) files and ([\d,]+) tests in the Test explorer →$", "Xem cả $1 file và $2 test trong phần Khám phá test →"],
+    [r"^See all (\d+) files and ([\d,]+) tests in the Test explorer →$", "Xem cả $1 file và $2 test trong phần Tra cứu test →"],
     [r"^([\d,]+) files · ([\d,]+) tests passed · showing (\d+)$", "$1 file · $2 test đạt · đang hiện $3"],
     [r"^([\d,]+) files · ([\d,]+) tests passed$", "$1 file · $2 test đạt"],
     [r"^(\d+) test files \(\+(\d+) helper files\): deselected by an accelerator marker or skipped at module level\. (\d+) are CPU-portable: excluded only by a device guard, no GPU tensors in the body\.$",
@@ -1384,4 +1384,39 @@ VI.update({
 })
 RULES += [
     [r"^(\d+) test files in (\d+) feature areas\. Search a path, a test name or a word from a docstring\.$", "$1 file test trong $2 feature area. Tìm theo đường dẫn, tên test hoặc một từ trong docstring."],
+]
+
+# ---- review round 5, Reference tabs (E1–E7, E12, E14): static HTML of build_gates.py / section9_html.py and the EN strings the
+#      explorer script of build_page.py writes. Old keys above stay for pages built before this change.
+VI.update({
+    "The word gate means three different things on this page. Each one is defined here: what runs, when, whether it blocks, and where it is enforced.":
+        "Từ gate trên trang này có ba nghĩa khác nhau. Mỗi nghĩa được định nghĩa ở đây: chạy gì, khi nào, có chặn hay không, và được thực thi ở đâu.",
+    "The three kinds of gate on this page: merge gate, dev gates of the release verdict, rc gates": "Ba loại gate trên trang này: gate merge, gate dev của kết luận release, gate rc",
+    "Kind of gate": "Loại gate",
+    "What runs": "Chạy gì",
+    "When": "Khi nào",
+    "Blocking or advisory": "Chặn hay tham khảo",
+    "Where it is enforced": "Thực thi ở đâu",
+    "PR labels: what the two multiprocess pipelines do": "Nhãn của PR: hai pipeline multiprocess làm gì",
+    "k3-multiprocess-test is a required check, but on an ordinary PR its heavy tier is bypassed and the check reports green in about 5 s. The heavy suite gates a merge only in the cases of this table.":
+        "k3-multiprocess-test là check bắt buộc, nhưng trên PR thường tầng nặng của nó được bỏ qua và check báo xanh sau khoảng 5 s. Bộ nặng chỉ thật sự chặn merge trong các trường hợp của bảng này.",
+    "PR labels": "Nhãn của PR",
+    "k3-multiprocess-test (heavy tier)": "k3-multiprocess-test (tầng nặng)",
+    "Merge gate (PR → dev): every check on a PR": "Gate merge (PR → dev): mọi check trên một PR",
+    "A draft PR runs DCO and the CPU tests on Python 3.12 only: Check code quality, CPU device and every GPU job are skipped. A ready PR must pass the required checks. Every check on dev, grouped by what it blocks:":
+        "PR nháp chỉ chạy DCO và test CPU trên Python 3.12: Check code quality, CPU device và mọi job GPU đều bị bỏ qua. PR ready phải đạt các check bắt buộc. Mọi check trên dev, nhóm theo thứ nó chặn:",
+    "One row per multiprocess workload: where it runs, what it checks, what only it catches, its GPUs and its GPU hours.":
+        "Mỗi workload multiprocess một dòng: nó chạy ở đâu, kiểm tra gì, chỉ nó bắt được gì, số GPU và số giờ GPU của nó.",
+    "Runs in": "Chạy ở",
+    "8 · Unit test explorer (CPU job)": "8 · Tra cứu unit test (job CPU)",
+    "CPU only: this tab lists the unit tests of the GitHub Actions Test job. GPU-only unit tests are listed by file under “CPU-excluded suites” on this tab, without their test names. End-to-end GPU workloads are in Gates & tests.":
+        "Chỉ CPU: tab này liệt kê unit test của job Test trên GitHub Actions. Unit test chỉ chạy trên GPU được liệt kê theo file trong “Suite bị loại khỏi CPU” ở tab này, không kèm tên test. Workload GPU end-to-end nằm ở Gate & test.",
+    "The bar counts test ids: 327 + 8,994 = 9,321 on the CPU job. The job total of 9,326 counts result lines: 5 results share an id with another result, because the log hides part of some parameter ids.":
+        "Thanh này đếm theo id của test: 327 + 8,994 = 9,321 trên job CPU. Tổng 9,326 của job đếm theo dòng kết quả: 5 kết quả trùng id với kết quả khác, vì log che một phần id tham số.",
+    "all files moved or deleted on dev": "mọi file đã chuyển chỗ hoặc bị xoá trên dev",
+})
+RULES += [
+    [r"^(\d+) test files of the CPU unit-test job in (\d+) feature areas\. Search a path, a test name, a word from a docstring, or the name of a CI job or workload\.$",
+     "$1 file test của job unit test CPU trong $2 feature area. Tìm theo đường dẫn, tên test, một từ trong docstring, hoặc tên một job CI hay workload."],
+    [r"^(\d+) of (\d+) files moved or deleted on dev$", "$1 trên $2 file đã chuyển chỗ hoặc bị xoá trên dev"],
 ]

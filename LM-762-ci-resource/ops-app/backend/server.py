@@ -19,8 +19,12 @@ Endpoints (all GET/HEAD, nothing writes):
   /outputs/...                 relative links of the page (path traversal refused)
   /api/overview  /api/history  /api/release/<tag>  /api/sql?view=v_...   from SQLite opened read-only
   /healthz                     ok / stale / data age per source; build details only to loopback clients.
-                               "ok" is false when a source is stale (HTTP 200); /healthz?strict=1 answers 503 then,
-                               for an uptime monitor. A broken DB is always 503.
+                               "ok" is false when the last refresh failed or an automatically refreshed source is
+                               older than 48 h or missing (HTTP 200); /healthz?strict=1 answers 503 then, for an
+                               uptime monitor. Sources refreshed by hand are listed in "known_limits" and never
+                               change "ok". A broken DB is always 503.
+Text responses (html, json, js, css, ...) are sent gzip-compressed when the client accepts it; the compressed bytes of
+a file are kept in memory per file + mtime.
 
 Hardening: idle connections time out after 15 s; only GET/HEAD; Host must be a loopback name or OPS_DOMAIN /
 OPS_ALLOWED_HOSTS / OPS_TUNNEL_HOSTNAME (comma separated) - stops DNS rebinding; X-Forwarded-For and
@@ -33,6 +37,7 @@ dotfiles and NTFS stream names (':') are refused; CR/LF never reach the access l
 import argparse
 import subprocess
 import email.utils
+import gzip
 import hashlib
 import json
 import logging
@@ -65,7 +70,7 @@ LOOPBACK = {"127.0.0.1", "::1", "::ffff:127.0.0.1"}
 
 
 def allowed_hosts():
-    hs = {"localhost", "127.0.0.1", "[::1]", "::1"}
+    hs = {"localhost", "127.0.0.1", "[::1]", "::1", "192.168.1.11"}
     for v in (os.environ.get("OPS_DOMAIN", ""), os.environ.get("OPS_ALLOWED_HOSTS", ""), os.environ.get("OPS_TUNNEL_HOSTNAME", "")):
         hs |= {h.strip().lower() for h in v.split(",") if h.strip()}
     return hs
@@ -79,7 +84,7 @@ EDGE_HEADERS = {
     "X-Frame-Options": "SAMEORIGIN",
     "Referrer-Policy": "same-origin",
     "Content-Security-Policy": "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; "
-                               "img-src 'self' data: https:; connect-src 'self' https://api.github.com https://api.buildkite.com; "
+                               "img-src 'self' data: https:; connect-src 'self'; "   # round 5 F8: the page calls no outside API (no token in the browser)
                                "frame-ancestors 'self'; base-uri 'self'; form-action 'none'; object-src 'none'",
     "Permissions-Policy": "camera=(), microphone=(), geolocation=(), payment=(), usb=()",
 }
@@ -158,6 +163,63 @@ def api(db, path, query):
         con.close()
 
 
+# ───────────── health (round 5 F2) ─────────────
+# Sources no scheduled job refreshes. They are reported (age, "known_limits") but never decide `ok`: before this,
+# trace_agent (a paid run started by hand) kept /healthz red for weeks, so it could not signal a real failure.
+MANUAL_SOURCES = {
+    "trace_agent": "refreshed by hand (a paid Trace Agent run); not part of the scheduled refresh",
+    "release_prep": "written by hand, once per release line",
+}
+
+
+def _health_sources(sources):
+    """model.source_ages rows + manual / missing marks. report1130: `until` is an exclusive window end (tomorrow), so
+    its age was negative and it could not go stale for ~72 h (round 5 D13): use the last real data point when the
+    file names one. The same change belongs in model.source_ages, so the page's age chips agree."""
+    out = []
+    for s in sources:
+        s = dict(s)
+        if s.get("key") == "report1130":
+            try:
+                end = (model._jget("report1130.json", "cap") or {}).get("data_end") or model._jget("report1130.json", "made")
+                age = model._age_h(end)
+                if end and age is not None:
+                    s.update(at=end, age_h=age, stale=age > model.STALE_H, label="report1130.json (last data point)")
+            except Exception:  # noqa: BLE001 - keep the row as model.py gave it
+                pass
+        s["manual"] = s.get("key") in MANUAL_SOURCES
+        s["missing"] = s.get("age_h") is None      # no file / no date: before, this read as stale:false
+        out.append(s)
+    return out
+
+
+def health_verdict(sources, last_refresh, db_exists=True):
+    """Pure: -> dict(ok, status, stale, missing, known_limits).
+    ok = the database file is there AND the last refresh did not fail AND every automatically refreshed source has a
+    date younger than 48 h. Manual sources that are old or missing go to known_limits and do not change ok.
+    A `warn` refresh (local build live, web copy or an optional source not updated) keeps ok true; status says "warn"."""
+    auto = [s for s in sources if not s.get("manual")]
+    stale = [s["key"] for s in auto if s.get("stale")]
+    missing = [s["key"] for s in sources if s.get("missing")]
+    limits = [dict(key=s["key"], why=MANUAL_SOURCES.get(s["key"], "refreshed by hand"), age_h=s.get("age_h"),
+                   state="missing" if s.get("missing") else "old")
+              for s in sources if s.get("manual") and (s.get("stale") or s.get("missing"))]
+    auto_missing = [s["key"] for s in auto if s.get("missing")]
+    lrs = (last_refresh or {}).get("status")
+    status = ("no database" if not db_exists else "refresh failed" if lrs == "failed" else "stale" if stale else
+              "source missing" if auto_missing else "warn" if lrs == "warn" else "ok")
+    return dict(ok=status in ("ok", "warn"), status=status, stale=stale, missing=missing, known_limits=limits)
+
+
+def _last_alert():
+    """Last line of logs/ALERTS.log and how many lines it has (refresh.ps1 adds one per run that is not ok)."""
+    try:
+        lines = [ln for ln in (APP / "logs" / "ALERTS.log").read_text(encoding="utf-8-sig", errors="replace").splitlines() if ln.strip()]
+    except OSError:
+        return None
+    return dict(count=len(lines), last=lines[-1][:400]) if lines else None
+
+
 def healthz(src, full=True):
     site, db, name = src.current()
     try:   # never show local paths (user names) to the web: relative to ops-app/
@@ -171,26 +233,24 @@ def healthz(src, full=True):
         out["build"] = json.loads(meta.read_text(encoding="utf-8"))
     page = (site / "index.html") if site else legacy.PAGE
     out["page_built"] = time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime(page.stat().st_mtime)) if page.is_file() else None
-    try:
-        con = connect_ro(db)
-        try:
-            out["sources"] = model.source_ages(con)
-            out["stale"] = [s["key"] for s in out["sources"] if s["stale"]]
-            if out["stale"]:
-                out.update(ok=False, status="stale")
-        finally:
-            con.close()
-    except Exception as e:  # noqa: BLE001 - health must answer even when the DB is broken
-        out.update(ok=False, status="db error", error=f"{type(e).__name__}: {e}".replace(str(APP), "<app>").replace(str(Path.home()), "<home>"))
-    out.setdefault("status", "ok" if out["ok"] else "error")
     lr = APP / "logs" / "last-refresh.json"     # outcome of the last scheduled refresh (refresh.ps1)
     try:
         r = json.loads(lr.read_text(encoding="utf-8-sig")) if lr.is_file() else None
         out["last_refresh"] = r and {k: r.get(k) for k in ("status", "at", "text")}
-        if r and r.get("status") == "failed":
-            out.update(ok=False)
     except (OSError, ValueError):
         out["last_refresh"] = None
+    try:
+        con = connect_ro(db)
+        try:
+            out["sources"] = _health_sources(model.source_ages(con))
+        finally:
+            con.close()
+        out.update(health_verdict(out["sources"], out["last_refresh"], out["db_exists"]))
+    except Exception as e:  # noqa: BLE001 - health must answer even when the DB is broken
+        out.update(ok=False, status="db error", error=f"{type(e).__name__}: {e}".replace(str(APP), "<app>").replace(str(Path.home()), "<home>"))
+    al = _last_alert()
+    if al and full:   # logs/ALERTS.log (refresh.ps1): the last run that was not ok, and whether anyone was told
+        out["alerts"] = al
     if not full:   # through the proxy: no versions, git sha or build host
         out.pop("python", None)
         b = out.get("build") or {}
@@ -242,21 +302,78 @@ def _progress():
         return None
 
 
+# ───────────── gzip (round 5 G-02; stdlib only) ─────────────
+GZ_MIN = 1024                     # smaller bodies are not worth a header
+GZ_CACHE_MAX = 96 * 2**20         # compressed bytes kept in memory (one build's data files are about 3 MB compressed)
+_GZ, _GZ_LOCK = {}, threading.Lock()   # (path, mtime_ns, size) -> gzip bytes; dict order = oldest first
+
+
+def compressible(ctype):
+    c = (ctype or "").split(";")[0].strip().lower()
+    return c.startswith("text/") or c in ("application/json", "application/x-ndjson", "image/svg+xml", "application/javascript",
+                                          "application/xml", "application/manifest+json")
+
+
+def accepts_gzip(header):
+    """True when Accept-Encoding lists gzip with a quality above 0."""
+    for part in (header or "").split(","):
+        name, _, params = part.strip().partition(";")
+        if name.strip().lower() in ("gzip", "x-gzip"):
+            q = params.strip().lower()
+            try:
+                return float(q[2:]) > 0 if q.startswith("q=") else True
+            except ValueError:
+                return False
+    return False
+
+
+def gzip_bytes(body, key=None):
+    """gzip of body. With key (a file: path, mtime_ns, size) the result is kept, so a file is compressed once per
+    version and not once per request; API answers (no key) are compressed each time, at a faster level."""
+    if key is None:
+        return gzip.compress(body, 4, mtime=0)
+    with _GZ_LOCK:
+        z = _GZ.get(key)
+    if z is not None:
+        return z
+    z = gzip.compress(body, 6, mtime=0)
+    with _GZ_LOCK:
+        for old in [k for k in _GZ if k[0] == key[0] and k != key]:    # an older version of the same file
+            del _GZ[old]
+        _GZ[key] = z
+        while len(_GZ) > 1 and sum(len(v) for v in _GZ.values()) > GZ_CACHE_MAX:
+            del _GZ[next(iter(_GZ))]
+    return z
+
+
 class H(BaseHTTPRequestHandler):
     server_version = "ops-app"
     sys_version = ""
     src: Source = None
     timeout = 15   # idle keep-alive / slow clients do not hold a thread forever
 
-    def _send(self, code, body, ctype, cache="no-cache", mtime=None, extra=None):
-        etag = '"' + hashlib.blake2b(body, digest_size=12).hexdigest() + '"'
+    def _send(self, code, body, ctype, cache="no-cache", mtime=None, extra=None, gzkey=None):
+        tag = hashlib.blake2b(body, digest_size=12).hexdigest()
+        # round 5 G-02: gzip for text bodies when the client accepts it. The gzip form has its own ETag ("...-gz");
+        # a conditional request with either tag still gets 304. Vary is sent on every compressible 200 / 304.
+        can_gz = code == 200 and len(body) >= GZ_MIN and compressible(ctype)
+        gz = gzip_bytes(body, gzkey) if can_gz and accepts_gzip(self.headers.get("Accept-Encoding")) else None
+        if gz is not None and len(gz) >= len(body):
+            gz = None
+        etag = '"' + tag + ('-gz"' if gz is not None else '"')
         inm = self.headers.get("If-None-Match")
-        if code == 200 and inm and etag in [x.strip() for x in inm.split(",")]:
-            code, body = 304, b""
+        if code == 200 and inm and {'"' + tag + '"', '"' + tag + '-gz"', 'W/"' + tag + '-gz"'} & {x.strip() for x in inm.split(",")}:
+            code, body, gz = 304, b"", None
+        elif gz is not None:
+            body = gz
         self.send_response(code)
         if code != 304:
             self.send_header("Content-Type", ctype)
             self.send_header("Content-Length", str(len(body)))
+            if gz is not None:
+                self.send_header("Content-Encoding", "gzip")
+        if can_gz:
+            self.send_header("Vary", "Accept-Encoding")
         self.send_header("Cache-Control", cache)
         self.send_header("X-Content-Type-Options", "nosniff")
         if code in (200, 304):
@@ -273,7 +390,8 @@ class H(BaseHTTPRequestHandler):
         ctype = mimetypes.guess_type(f.name)[0] or "application/octet-stream"
         if ctype.startswith(TEXTY) or ctype.endswith("javascript"):
             ctype += "; charset=utf-8"
-        return self._send(200, f.read_bytes(), ctype, cache, f.stat().st_mtime)
+        st = f.stat()
+        return self._send(200, f.read_bytes(), ctype, cache, st.st_mtime, gzkey=(str(f), st.st_mtime_ns, st.st_size))
 
     def _json(self, data, code=200, cache="no-cache", extra=None):
         return self._send(code, json.dumps(data, ensure_ascii=False, default=str).encode(), "application/json; charset=utf-8", cache,

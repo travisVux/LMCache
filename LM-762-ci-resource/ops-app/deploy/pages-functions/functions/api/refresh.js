@@ -17,14 +17,28 @@ export async function onRequestPost({ request, env }) {
   if (o && new URL(o).host !== new URL(request.url).host) return J({ error: "forbidden" }, 403);
   const st = await env.RD_CTL.get("status", "json");
   if (st && st.state === "running") return J({ queued: false, status: st }, 409);
-  // review S7: one run per COOLDOWN_MIN after the last one ended (each run costs ~2k GitHub calls and D1 writes)
-  const COOLDOWN_MIN = 15;
-  const ago = st && st.at ? (Date.now() - Date.parse(st.at)) / 60000 : Infinity;
-  if (st && (st.state === "done" || st.state === "failed") && ago < COOLDOWN_MIN)
-    return J({ queued: false, status: st, retry_after_min: Math.ceil(COOLDOWN_MIN - ago) }, 429);
   const req = await env.RD_CTL.get("request", "json");
   if (req) return J({ queued: true, request: req, status: st }, 202);
+  // Cool-down (review S7, raised in round 5 F7): each run costs about 1,800 GitHub calls on one account (5,000 an hour)
+  // and D1 writes; 4 runs within an hour used the quota up on 2026-12-03. Two clocks, the later one counts:
+  //   * "accepted": written HERE each time a request is queued, so the limit holds whatever the release PC reports
+  //     (status missing, expired, or in a state this code does not know);
+  //   * the end of the last run (status done / failed, written by the release PC).
+  const wait = cooldownLeft(st, await env.RD_CTL.get("accepted", "json"), Date.now());
+  if (wait > 0) return J({ queued: false, status: st, retry_after_min: wait, cooldown_min: COOLDOWN_MIN }, 429);
   const r = { at: new Date().toISOString() };
+  await env.RD_CTL.put("accepted", JSON.stringify(r), { expirationTtl: 86400 });
   await env.RD_CTL.put("request", JSON.stringify(r), { expirationTtl: 3600 });   // an hour without the PC = dropped
   return J({ queued: true, request: r, status: st }, 202);
+}
+
+const COOLDOWN_MIN = 60;
+
+// Whole minutes until the next web request may be queued (0 = now).
+function cooldownLeft(st, accepted, now) {
+  const ended = st && (st.state === "done" || st.state === "failed") ? Date.parse(st.at) : NaN;
+  const asked = accepted && accepted.at ? Date.parse(accepted.at) : NaN;
+  const last = Math.max(Number.isFinite(ended) ? ended : -Infinity, Number.isFinite(asked) ? asked : -Infinity);
+  if (!Number.isFinite(last) || last > now + 5 * 60000) return 0;   // no record, or a clock far in the future: do not lock the button
+  return Math.max(0, Math.ceil(COOLDOWN_MIN - (now - last) / 60000));
 }

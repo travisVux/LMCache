@@ -413,10 +413,12 @@ JS = r"""
   const save=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v));}catch(e){}};
 
   // ---------- tokens (stay in this browser) ----------
+  // round 5 F8: a token is never written to localStorage. Published builds (CFG.local_only) take no token at all and
+  // delete one that an older build of this page left in the browser; a build with live refresh keeps it for the tab only.
   let tok={gh:'',bk:''};
-  try{tok=JSON.parse(localStorage.getItem('obsTok')||sessionStorage.getItem('obsTok')||'{"gh":"","bk":""}');}catch(e){}
-  let remember=store('obsTokRemember',false);
-  function saveTok(){const s=JSON.stringify(tok);try{if(remember){localStorage.setItem('obsTok',s);sessionStorage.removeItem('obsTok');}else{sessionStorage.setItem('obsTok',s);localStorage.removeItem('obsTok');}}catch(e){}save('obsTokRemember',remember);}
+  try{localStorage.removeItem('obsTok');localStorage.removeItem('obsTokRemember');
+    if(CFG.local_only)sessionStorage.removeItem('obsTok');else tok=JSON.parse(sessionStorage.getItem('obsTok')||'{"gh":"","bk":""}');}catch(e){}
+  function saveTok(){if(CFG.local_only)return;try{sessionStorage.setItem('obsTok',JSON.stringify(tok));}catch(e){}}
 
   // ---------- transport ----------
   const net={calls:0,rate:null,bkRate:null};
@@ -592,14 +594,12 @@ JS = r"""
     const errs=lastErr.length?lastErr:(S&&S.errors)||[];if(errs.length)b.append(el('div',{class:'obs-errs'},'⚠ '+errs.slice(0,4).map(e=>/^buildkite: no token/i.test(e)?T('Buildkite: no token. Set BUILDKITE_API_TOKEN','Buildkite: thiếu token. Đặt BUILDKITE_API_TOKEN'):e).join(' · ')+(errs.length>4?` (+${errs.length-4})`:'')));
     if(showSet&&!CFG.local_only){const box=el('div',{class:'obs-set'});
       const inp=(k,label,ph)=>{const i=el('input',{type:'password',value:tok[k]||'',placeholder:ph,autocomplete:'off',spellcheck:'false',onchange:e=>{tok[k]=e.target.value.trim();saveTok();}});return el('label',{},label,i);};
-      const rem=el('input',{type:'checkbox',onchange:e=>{remember=e.target.checked;saveTok();}});rem.checked=remember;
       const oo=el('input',{type:'checkbox',onchange:e=>{onOpen=e.target.checked;save('obsOnOpen',onOpen);}});oo.checked=onOpen;
       box.append(inp('gh',T('GitHub token (read-only, public repo access is enough)','GitHub token (chỉ đọc, quyền repo public là đủ)'),'github_pat_… / gho_…'),
         inp('bk',T('Buildkite API token (read_builds, read_pipelines)','Buildkite API token (read_builds, read_pipelines)'),'bkua_…'),
-        el('label',{style:'display:flex;gap:6px;align-items:center'},rem,T('Remember tokens in this browser','Nhớ token trong trình duyệt này')),
         el('label',{style:'display:flex;gap:6px;align-items:center'},oo,T(`Refresh when this view opens and data is older than ${CFG.th.open_refresh_min} min`,`Tự làm mới khi mở view này và dữ liệu cũ hơn ${CFG.th.open_refresh_min} phút`)),
-        el('div',{class:'hint'},T('Tokens never leave this browser: they are sent only to api.github.com and api.buildkite.com. Without "remember" they are dropped when the tab closes. Without a GitHub token: 60 requests/hour (≈3 refreshes) and no PR check data. Team snapshot: run observe_collect.py.',
-          'Token không rời khỏi trình duyệt này: chỉ gửi tới api.github.com và api.buildkite.com. Không chọn "nhớ" thì token mất khi đóng tab. Không có GitHub token: 60 request/giờ (≈3 lần làm mới) và không có dữ liệu check của PR. Snapshot cho team: chạy observe_collect.py.')));
+        el('div',{class:'hint'},T('Tokens never leave this browser: they are sent only to api.github.com and api.buildkite.com. They are kept for this tab only and dropped when it closes. Without a GitHub token: 60 requests/hour (≈3 refreshes) and no PR check data. Team snapshot: run observe_collect.py.',
+          'Token không rời khỏi trình duyệt này: chỉ gửi tới api.github.com và api.buildkite.com. Token chỉ giữ trong tab này và mất khi đóng tab. Không có GitHub token: 60 request/giờ (≈3 lần làm mới) và không có dữ liệu check của PR. Snapshot cho team: chạy observe_collect.py.')));
       b.append(box);}
   }
 

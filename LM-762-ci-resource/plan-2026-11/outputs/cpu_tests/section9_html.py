@@ -3,9 +3,10 @@
 HTML = r"""
 <!-- CPU-TESTS:START -->
 <section class="card" data-view="cpu" data-tab="explore" id="cpu">
-  <div class="head"><h2>8 · Test explorer</h2>
+  <div class="head"><h2>8 · Unit test explorer (CPU job)</h2>
   <p class="sub" id="exSrc" data-ux="lead">Which tests cover a file or a feature area. Search a path, a test name or a word from a docstring.</p>
-  <p class="note" id="exSrcL">Source: one GitHub Actions Test job on commit 05d8eb84 (job log of 2026-11-06). Tests added later and GPU-only tests are not listed.</p></div>
+  <p class="note" id="exSrcL">CPU only: this tab lists the unit tests of the GitHub Actions Test job. GPU-only unit tests are listed by file under “CPU-excluded suites” on this tab, without their test names. End-to-end GPU workloads are in Gates &amp; tests.</p>
+  <p class="note" data-snap="inv"></p></div>
   <div class="ex-bar">
     <input type="search" id="exQ" placeholder="Search: eviction, lora, shm, restart, quota…">
     <select id="exA"><option value="">All feature areas</option></select>
@@ -31,11 +32,14 @@ HTML = r"""
   <div class="legend" id="ovlLegend"></div>
   <p class="callout">327 vLLM-connector and lazy-offload tests run only in the GitHub Actions Test job: k3 has no vLLM, so no merge gate covers them. <a class="xlink" data-goto="obs/impact">Proposal: put them behind a gate →</a></p>
   <p class="note no-ent">Source: build #14829 of the GPU unit pod and GitHub Actions run 42189301949, both on commit 05d8eb84, 2026-11-06.</p>
+  <p class="note">The bar counts test ids: 327 + 8,994 = 9,321 on the CPU job. The job total of 9,326 counts result lines: 5 results share an id with another result, because the log hides part of some parameter ids.</p>
+  <p class="note" data-snap="inv"></p>
 </section>
 
 <section class="card" data-view="cpu" data-tab="tiers">
   <div class="head"><h2>3 · Feature matrix</h2>
-  <p class="sub">One row per feature area: tests, time and files on the CPU job.</p></div>
+  <p class="sub">One row per feature area: tests, time and files on the CPU job.</p>
+  <p class="note" data-snap="inv"></p></div>
   <div class="fm-tools"><button type="button" class="chip" id="fmOpen">Expand all</button><button type="button" class="chip" id="fmClose">Collapse all</button></div>
   <table class="fm" id="fm">
     <thead><tr><th>Feature area</th><th>Tests passed</th><th>Time in job</th><th class="num">Files</th><th class="num">Skipped</th><th class="num">CPU-excluded</th></tr></thead>
@@ -46,14 +50,16 @@ HTML = r"""
 
 <section class="card" data-view="cpu" data-tab="tiers">
   <div class="head"><h2>4 · Setup matrix</h2>
-  <p class="sub">Files per area using each setup technique (mock, asyncio, subprocess, socket …).</p></div>
+  <p class="sub">Files per area using each setup technique (mock, asyncio, subprocess, socket …).</p>
+  <p class="note" data-snap="inv"></p></div>
   <div style="overflow-x:auto;padding-right:80px"><table class="hm" id="hm"></table></div>
   <div class="legend" id="hmLegend"></div>
 </section>
 
 <section class="card" data-view="cpu" data-tab="tiers">
   <div class="head"><h2>5 · CPU-excluded suites</h2>
-  <p class="sub" id="nrSub"></p></div>
+  <p class="sub" id="nrSub"></p>
+  <p class="note" data-snap="inv"></p></div>
   <div class="ex-bar"><label><input type="checkbox" id="nrCand"> CPU-portable only</label><label><input type="checkbox" id="nrHelp"> include helper files</label></div>
   <div style="max-height:480px;overflow:auto"><table class="nr" id="nr"><thead><tr><th>File</th><th>Area</th><th>Why</th><th>CPU-portable</th><th class="r">Lines</th></tr></thead><tbody></tbody></table></div>
 </section>
@@ -125,6 +131,12 @@ body.nodesc .sdesc{display:none}
 .ffc .a{margin-top:6px;color:var(--text-primary)}
 .ffc .a::before{content:"→ ";color:var(--series-3);font-weight:700}
 .nr td.cd{white-space:nowrap}
+/* review round 5 (E3 / E6): snapshot note, files that left dev, job-name answers in the explorer */
+p[data-snap].snap-warn{color:var(--warning);font-weight:600}
+.tag.gone,details.tf.gone>summary .p{color:var(--warning)}
+.fm td.nm .tag.gone{margin-left:8px;font-weight:400}
+.tf-src{margin:4px 0 6px;font-size:12px;color:var(--text-secondary)}
+.ex-job{margin:0 0 8px}
 @media (max-width:980px){.flow{grid-template-columns:repeat(4,1fr)}.runners{grid-template-columns:1fr}}
 """
 

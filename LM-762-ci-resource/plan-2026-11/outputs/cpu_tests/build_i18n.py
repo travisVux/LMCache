@@ -33,7 +33,7 @@ JS = r"""
 (function(){
   const D=JSON.parse(document.getElementById('i18nData').textContent);
   const VI=D.vi, RULES=D.rules.map(([p,r])=>[new RegExp(p),r]);
-  const SKIP='code,pre,script,style,#mm,.p,.det-files,#slow .l,.tf-body .doc,.tt td,#nr td.p,.lang,.obsraw,.obs-set input';
+  const SKIP='code,pre,script,style,#mm,.p,.no,.det-files,#slow .l,.tf-body .doc,.tt td,#nr td.p,.lang,.obsraw,.obs-set input';
   let lang='en';
   try{ lang=localStorage.getItem('ciMapLang') || ((navigator.language||'').toLowerCase().startsWith('vi')?'vi':'en'); }catch(e){}
   function tr(k){
@@ -56,7 +56,9 @@ JS = r"""
   function applyNode(n){
     const p=n.parentElement; if(!p||p.closest(SKIP)) return;
     let o=orig.get(n); if(o===undefined){ o=n.nodeValue; orig.set(n,o); }
-    const nv=t(o); if(n.nodeValue!==nv) n.nodeValue=nv;
+    // E12: a feature-area id ("1.1 · vLLM MP connector" in a dropdown) is a label, not a decimal: it never becomes "1,1"
+    const am=p.tagName==='OPTION'&&/^(\s*\d{1,2}\.\d{1,2} · )([\s\S]*)$/.exec(o);
+    const nv=am?am[1]+t(am[2]):t(o); if(n.nodeValue!==nv) n.nodeValue=nv;
   }
   function apply(root){
     if(root.nodeType===3){ applyNode(root); return; }

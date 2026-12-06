@@ -39,6 +39,51 @@ AREA_F = {
     "build": ["F15", "F16", "F17"],
 }
 
+# ======================================================================================================================
+# FEATURE -> E2E TEST MAP. DRAFT, FOR REVIEW BY THE RELEASE LEAD. The PR drawer (Validation, "Feature -> E2E test")
+# reads this table and nothing else to decide which E2E job is expected for a feature.
+#   F-id -> [(Buildkite pipeline, workload)]. The workload names are those of
+#   .buildkite/k3_tests/multiprocess/split_manifest.yaml and .buildkite/k3_tests/blend/pipeline.yml.
+# Only the rows listed in F_E2E_CONFIRMED are certain. Every other row is a first reading of the manifest objectives
+# against the F names of the xlsx and is shown on the page with the word "draft".
+# An F-id with no row prints "no test mapped" on the page: a missing row is safer than a wrong one.
+# ======================================================================================================================
+F_E2E = {
+    "F13": [("k3-blend-test", "blend_compat"), ("k3-blend-test", "blend_coordinator_match")],                # CacheBlend matching (CONFIRMED)
+    "F01": [("k3-multiprocess-smoke", "cpu_e2e_validation"), ("k3-multiprocess-smoke", "lm_eval"),
+            ("k3-multiprocess-smoke", "client_wheel")],                                                      # vLLM integration and request control
+    "F03": [("k3-multiprocess-test", "long_doc_qa")],                                                        # cache hit/miss + prefix match
+    "F05": [("k3-multiprocess-smoke", "lazy_offload"), ("k3-multiprocess-smoke", "restart_recovery")],       # GPU<->CPU DRAM offload / reload
+    "F07": [("k3-multiprocess-test", "long_doc_qa_l2"), ("k3-multiprocess-test", "gds_smoke")],              # disk / remote L2 adapters
+    "F08": [("k3-multiprocess-test", "p2p")],                                                                # peer L2 adapter / P2P
+    "F12": [("k3-multiprocess-test", "kimi_linear_tp"), ("k3-multiprocess-test", "hma_dsv4_correctness")],   # KV layout, dtype, hybrid / MLA
+    "F14": [("k3-multiprocess-smoke", "cache_stats"), ("k3-multiprocess-test", "vllm_bench")],               # hit metrics, TTFT, throughput
+    # F02, F04, F06, F09, F10, F11, F15, F16, F17: no row yet -> the page prints "no test mapped"
+}
+F_E2E_CONFIRMED = {"F13"}   # owner, 2026-12-06: CacheBlend is validated by k3-blend-test
+# Workloads with no F row today: fault_tolerance, deadlock, preemption_correctness, lm_eval_preemption, mp_autostart_tp2,
+# multi_chunk_size, http_api. They still appear in the trace of a PR when they fail, flake, are cancelled or are skipped.
+
+# ======================================================================================================================
+# FEATURE TOPICS: which PRs belong to the same feature even when they share no file. DRAFT, same reviewer.
+#   title   regex on the PR title (tags such as [CB], the feature name)
+#   symbol  regex on the names of the functions and classes the PR edits
+#   home    regex on paths: the feature's own module (a source file there is the feature's code)
+#   path    regex on paths: any other file whose name mentions the feature (tests, docs, benchmarks, operators)
+# Strength (build_pr_inspector.topic_evidence): strong = the title matches, or the PR edits the feature's own module or
+# a function named after it (outside tests) AND at least TOPIC_SHARE of its files carry a signal. Anything else is weak:
+# a test name, one incidental path, docs only. Two PRs are related by feature when both are strong on the same topic.
+# ======================================================================================================================
+TOPICS = {
+    "cacheblend": dict(F="F13", name=("CacheBlend", "CacheBlend"),
+                       title=r"\[(?:CB|Blend)\]|cache\s*-?\s*blend|\bblend\b|fingerprint match|token[- ]match|re-?rope",
+                       symbol=r"blend|re_?rope",
+                       home=r"(^|/)modules/blend/|(^|/)mp_coordinator/blend_",
+                       path=r"(^|/)blend/|cacheblend|blend_|test_cb_|rerope"),
+    # next topics (matching tags, lazy offload, P2P, preemption ...): one entry each, added when a reviewer asks for it
+}
+TOPIC_SHARE = 0.25
+
 
 def xlsx_rows(path):
     """Rows of every sheet as {column letter: text}. The file uses x:-prefixed XML with inline <x:v> strings."""

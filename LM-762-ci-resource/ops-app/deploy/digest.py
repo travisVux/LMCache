@@ -31,6 +31,26 @@ def age_h(at):
         return float("nan")
 
 
+def ops_line(logs=None, now=None):
+    """Round 5 F1 / F12: refresh runs that were not ok in the last 7 days (logs/ALERTS.log, one line per such run,
+    written by refresh.ps1 before this run's own outcome is known) and whether an alert channel is set."""
+    now = now or dt.datetime.now(dt.timezone.utc)
+    n = {}
+    try:
+        for ln in ((logs or APP / "logs") / "ALERTS.log").read_text(encoding="utf-8-sig", errors="replace").splitlines():
+            p = ln.split(" ", 2)
+            try:
+                at = dt.datetime.fromisoformat(p[0].replace("Z", "+00:00"))
+            except ValueError:
+                continue
+            if len(p) > 2 and (now - at).days < 7 and p[1] in ("failed", "warn", "busy") and "ALERT POST FAILED" not in ln:
+                n[p[1]] = n.get(p[1], 0) + 1
+    except OSError:
+        pass
+    runs = ", ".join(f"{v} {k}" for k, v in sorted(n.items())) or "none"
+    return f"Refresh runs not ok, last 7 days: {runs} · alert channel: " + ("set" if os.environ.get("OPS_ALERT_URL") else "NOT SET (OPS_ALERT_URL)")
+
+
 def main():
     con = sqlite3.connect(f"{(APP / 'data' / 'ops.db').resolve().as_uri()}?mode=ro", uri=True)
     con.row_factory = sqlite3.Row
@@ -62,6 +82,7 @@ def main():
     ages = sorted(((a.get("label", "").split(" (")[0], age_h(a.get("at"))) for a in O.get("ages") or []), key=lambda x: -x[1] if x[1] == x[1] else 0)
     if ages:
         lines.append(f"Oldest data source: {ages[0][0]} ({ages[0][1] / 24:.1f} d)")
+    lines.append(ops_line())
     lines.append("Page: #now (verdict) · #obs/overlap (rebase) · #obs/coming (cockpit)")
     text = "\n".join(lines) + "\n"
     out = APP / "logs" / f"digest-{day}.md"

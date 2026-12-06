@@ -303,7 +303,7 @@ JS = r"""
   }
   const WS=window.WSTACK||(window.WSTACK=(function(){const S=[];const z=()=>S.forEach((x,i)=>{x.el.style.zIndex=String(80+i);});const drop=el=>{const i=S.findIndex(x=>x.el===el);if(i>=0)S.splice(i,1);};const live=()=>{for(let i=S.length-1;i>=0;i--){if(S[i].el.isConnected&&S[i].on())return S[i];S.splice(i,1);}return null;};addEventListener('keydown',e=>{if(e.key!=='Escape'||e.defaultPrevented)return;const t=e.target;if(t&&t.closest&&t.closest('input,textarea,select'))return;const top=live();if(!top)return;e.preventDefault();e.stopImmediatePropagation();top.close();},true);return{push(el,close,on){drop(el);S.push({el,close,on:on||(()=>el.classList.contains('on'))});el.inert=false;z();},pop(el){drop(el);el.style.zIndex='';z();},top(){const t=live();return t&&t.el;},has(el){return S.some(x=>x.el===el);}};})());
   function open(k,push){
-    if(/^(pr:\d+(\/(v[1-5]|back|docs|impact|validation|risk|spec))?|doc:.+)$/.test(k)&&window.piOpen&&window.piOpen(k)) return true;   // PR Inspector (build_pr_inspector.py) is the one place for PR detail
+    if(/^(pr:\d+(\/(v[1-5]|back|docs|impact|validation|trace|risk|spec))?|doc:.+)$/.test(k)&&window.piOpen&&window.piOpen(k)) return true;   // PR Inspector (build_pr_inspector.py) is the one place for PR detail
     if(!N[k]) return false;
     if(!drawer.classList.contains('on')){opener=document.activeElement;stack=[];}
     else if(push!==false&&cur&&cur!==k) stack.push(cur);
@@ -364,7 +364,7 @@ JS = r"""
     const H=D.health,num=x=>Number(x).toLocaleString('en-US');
     const tbl=(h1,rows)=>`<table><thead><tr><th>${h1}</th><th class="r">${T('Count','Số lượng')}</th></tr></thead><tbody>${rows.map(([a,b])=>`<tr><td>${a}</td><td class="r">${num(b)}</td></tr>`).join('')}</tbody></table>`;
     const tot=o=>Object.values(o).reduce((a,b)=>a+b,0);
-    box.innerHTML=`<h3>${T('Links','Liên kết')}</h3><p>${T('Entity index of the page','Chỉ mục thực thể của trang')}: ${num(tot(H.nodes))} ${T('nodes','node')}, ${num(tot(H.edges))} ${T('links','liên kết')}. ${T('Built','Dựng lúc')} ${esc(D.made)} UTC. ${T('Oldest input','Input cũ nhất')}: <code>${esc(H.oldest_input.path)}</code> (${esc(H.oldest_input.made)} UTC).</p>`+
+    box.innerHTML=`<h3>${T('Links','Liên kết')}</h3><p>${T('Entity index of the page','Chỉ mục thực thể của trang')}: ${num(tot(H.nodes))} ${T('nodes','node')}, ${num(tot(H.edges))} ${T('links','liên kết')}. ${T('Built','Dựng lúc')} ${esc(D.made)} UTC. ${T('Oldest input file, by the time the file was written (not the date of its data: see Sources and freshness above)','File input cũ nhất, tính theo giờ ghi file (không phải ngày của dữ liệu: xem Nguồn và độ mới ở trên)')}: <code>${esc(H.oldest_input.path)}</code> (${esc(H.oldest_input.made)} UTC).</p>`+
       `<details class="rd-fold"><summary>${T('Nodes, links and missing links (tables)','Node, liên kết và liên kết còn thiếu (bảng)')}</summary><div class="cols"><div>${tbl(T('Nodes per kind','Node theo loại'),Object.entries(H.nodes).sort((a,b)=>LEVEL[a[0]]-LEVEL[b[0]]).map(([k,v])=>[T(...KINDS[k]),v]))}</div>`+
       `<div>${tbl(T('Links per relation','Liên kết theo quan hệ'),Object.entries(H.edges).map(([k,v])=>[`${T(...KIND[D.rels[k].frm])} → ${T(...KIND[D.rels[k].to])} <span class="ent-none">${esc(k)}</span>`,v]))}</div>`+
       `<div>${tbl(T('Missing links','Liên kết còn thiếu'),Object.entries(H.missing).sort((a,b)=>b[1]-a[1]).map(([k,v])=>[MISS[k]?T(...MISS[k]):esc(k),v]))}</div></div></details>`;   // WP-C (content plan 4.11): tables folded
