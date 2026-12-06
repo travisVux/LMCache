@@ -4,7 +4,7 @@
 # Standard
 from dataclasses import dataclass
 from types import SimpleNamespace
-from typing import Any, cast
+from typing import cast
 from unittest.mock import MagicMock
 
 # Third Party
@@ -13,7 +13,7 @@ import pytest
 pytest.importorskip("vllm", reason="MP connector imports vLLM at module top")
 
 # Third Party
-from vllm.config import CacheConfig, KVTransferConfig, VllmConfig  # noqa: E402
+from vllm.config import KVTransferConfig, VllmConfig  # noqa: E402
 from vllm.distributed.kv_transfer.kv_connector.v1.base import (  # noqa: E402
     KVConnectorRole,
 )
@@ -44,30 +44,30 @@ GROUP_TOKENS_PER_BLOCK = [16, CHUNK]
 MAMBA_BLOCKS = [500, 501, 502]
 BOUNDARY_STATE_BLOCK = 900
 
-# vllm-project/vllm#63830 removed ``mamba_cache_mode``: a prefix-cached Mamba
-# group is always in align mode, so all mode cannot be configured.
+# All-mode Mamba exists only on older vLLM: vllm-project/vllm#63830 removed
+# ``mamba_cache_mode``. The hybrid doubles below model that vLLM's cache
+# groups, which vllm-project/vllm#61452 replaced.
 needs_all_mode_mamba = pytest.mark.skipif(
-    "mamba_cache_mode" not in CacheConfig.__dataclass_fields__,
-    reason="vLLM after vllm-project/vllm#63830 has no all-mode Mamba",
+    not hasattr(kv_cache_interface, "get_kv_cache_spec_kind"),
+    reason="all-mode Mamba needs vLLM before vllm-project/vllm#61452",
 )
 
 
 # Doubles for vLLM KV cache specs, which LMCache detects by class name; they
-# keep the hybrid constructor tests independent of vLLM's spec API. Frozen,
-# because vLLM's ``KVCacheGroup`` hashes the specs of its layers.
+# keep the hybrid constructor tests independent of vLLM's spec API.
 
 
-@dataclass(frozen=True)
+@dataclass
 class AttentionSpec:
     block_size: int
 
 
-@dataclass(frozen=True)
+@dataclass
 class FullAttentionSpec(AttentionSpec):
     pass
 
 
-@dataclass(frozen=True)
+@dataclass
 class MambaSpec:
     block_size: int
     mamba_cache_mode: str
@@ -579,7 +579,18 @@ def _construct_scheduler(
         cache_config.mamba_cache_mode = mamba_cache_mode
         kv_cache_config = SimpleNamespace(
             has_mamba_layers=True,
-            kv_cache_groups=_hybrid_groups(mamba_cache_mode),
+            kv_cache_groups=[
+                SimpleNamespace(
+                    layer_names=["attn"],
+                    kv_cache_spec=FullAttentionSpec(block_size=GRID),
+                ),
+                SimpleNamespace(
+                    layer_names=["mamba"],
+                    kv_cache_spec=MambaSpec(
+                        block_size=CHUNK, mamba_cache_mode=mamba_cache_mode
+                    ),
+                ),
+            ],
         )
     vllm_config = SimpleNamespace(
         model_config=SimpleNamespace(model="test-model", use_mla=False),
@@ -602,42 +613,6 @@ def _construct_scheduler(
         KVConnectorRole.SCHEDULER,
         kv_cache_config,  # type: ignore[arg-type]
     )
-
-
-def _hybrid_groups(mamba_cache_mode: str) -> list[Any]:
-    """Build an attention group and a Mamba group in ``mamba_cache_mode``,
-    using the cache-group API of the installed vLLM."""
-    attn_spec: Any = FullAttentionSpec(block_size=GRID)
-    mamba_spec: Any = MambaSpec(block_size=CHUNK, mamba_cache_mode=mamba_cache_mode)
-    if not hasattr(kv_cache_interface, "KVCacheGroup"):
-        return [
-            SimpleNamespace(layer_names=["attn"], kv_cache_spec=attn_spec),
-            SimpleNamespace(layer_names=["mamba"], kv_cache_spec=mamba_spec),
-        ]
-    # Third Party
-    from vllm.v1.core.single_type_kv_cache_manager import (
-        FullAttentionManager,
-        MambaManager,
-    )
-
-    # vllm-project/vllm#61452 moved a group's kind and its Mamba cache mode
-    # from the spec to the group's manager config.
-    return [
-        kv_cache_interface.KVCacheGroup(
-            kv_cache_specs={"attn": attn_spec},
-            manager_config=kv_cache_interface.ManagerConfig(
-                FullAttentionManager, FullAttentionManager.Params()
-            ),
-            block_size=GRID,
-        ),
-        kv_cache_interface.KVCacheGroup(
-            kv_cache_specs={"mamba": mamba_spec},
-            manager_config=kv_cache_interface.ManagerConfig(
-                MambaManager, MambaManager.Params(mamba_cache_mode=mamba_cache_mode)
-            ),
-            block_size=CHUNK,
-        ),
-    ]
 
 
 def _connector(lookup_hit: int) -> tuple[LMCacheMPConnector, MagicMock]:
