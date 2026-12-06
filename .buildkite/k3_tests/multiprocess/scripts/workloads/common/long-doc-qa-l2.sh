@@ -31,6 +31,7 @@ REPEAT_COUNT="${REPEAT_COUNT:-2}"
 REPEAT_MODE="${REPEAT_MODE:-tile}"
 SHUFFLE_SEED="${SHUFFLE_SEED:-0}"
 MAX_INFLIGHT_REQUESTS="${MAX_INFLIGHT_REQUESTS:-5}"
+TRIM_FRACTION="${TRIM_FRACTION:-0.1}"
 
 # Mock L2 config
 L2_MAX_SIZE_GB="${L2_MAX_SIZE_GB:-80}"
@@ -186,6 +187,7 @@ run_long_doc_qa() {
         --repeat-mode "$REPEAT_MODE" \
         --shuffle-seed "$SHUFFLE_SEED" \
         --max-inflight-requests "$MAX_INFLIGHT_REQUESTS" \
+        --trim-fraction "$TRIM_FRACTION" \
         --output "$output_file" \
         --json-output \
         2>>"$output_file" | tee "$result_file"
@@ -198,9 +200,9 @@ run_long_doc_qa() {
 # Step 2: Run benchmarks
 # ---------------------------------------------------------------------------
 
-# Phase 1: Baseline -- reuse results from step 5 (same port, same params)
+# Phase 1: Baseline -- reuse results from step 5 only when trim fraction matches (0.0)
 STEP5_BASELINE="$RESULTS_DIR/long_doc_qa/baseline_result.json"
-if [ -f "$STEP5_BASELINE" ]; then
+if [ -f "$STEP5_BASELINE" ] && [[ "$TRIM_FRACTION" == "0" || "$TRIM_FRACTION" == "0.0" ]]; then
     echo "============================================"
     echo "=== Phase 1: Reusing baseline from step 5 ==="
     echo "============================================"
