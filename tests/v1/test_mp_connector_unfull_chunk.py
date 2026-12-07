@@ -17,6 +17,7 @@ from vllm.config import KVTransferConfig, VllmConfig  # noqa: E402
 from vllm.distributed.kv_transfer.kv_connector.v1.base import (  # noqa: E402
     KVConnectorRole,
 )
+from vllm.v1 import kv_cache_interface  # noqa: E402
 from vllm.v1.request import RequestStatus  # noqa: E402
 from vllm.v1.utils import ConstantList  # noqa: E402
 
@@ -42,6 +43,14 @@ TAIL_BOUNDARY = (PROMPT - 1) // GRID * GRID
 GROUP_TOKENS_PER_BLOCK = [16, CHUNK]
 MAMBA_BLOCKS = [500, 501, 502]
 BOUNDARY_STATE_BLOCK = 900
+
+# All-mode Mamba exists only on older vLLM: vllm-project/vllm#63830 removed
+# ``mamba_cache_mode``. The hybrid doubles below model that vLLM's cache
+# groups, which vllm-project/vllm#61452 replaced.
+needs_all_mode_mamba = pytest.mark.skipif(
+    not hasattr(kv_cache_interface, "get_kv_cache_spec_kind"),
+    reason="all-mode Mamba needs vLLM before vllm-project/vllm#61452",
+)
 
 
 # Doubles for vLLM KV cache specs, which LMCache detects by class name; they
@@ -136,6 +145,7 @@ def test_speculative_decoding_does_not_block_unfull_chunks(
     _construct_scheduler(monkeypatch, num_speculative_tokens=2)
 
 
+@needs_all_mode_mamba
 def test_unfull_chunk_rejects_draft_tokens_for_all_mode_mamba(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
@@ -147,6 +157,7 @@ def test_unfull_chunk_rejects_draft_tokens_for_all_mode_mamba(
         )
 
 
+@needs_all_mode_mamba
 def test_unfull_chunk_accepts_all_mode_mamba_without_draft_tokens(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:

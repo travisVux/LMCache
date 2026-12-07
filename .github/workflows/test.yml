@@ -139,13 +139,23 @@ jobs:
   test:
     needs: changes
     if: needs.changes.outputs.lmcache == 'true'
-    name: "test: ${{ matrix.python }} on ${{ matrix.platform }}"
+    name: "test: ${{ matrix.python }} on ${{ matrix.platform }}${{ matrix.vllm == 'nightly' && ' (vLLM nightly)' || '' }}"
     runs-on: "${{ matrix.platform }}"
     strategy:
       matrix:
         python: ${{ fromJSON(needs.changes.outputs.python_versions) }}
         platform:
           - "ubuntu-24.04"
+        # The latest vLLM release on PyPI, which trails vLLM main by weeks.
+        vllm:
+          - "release"
+        include:
+          # One more leg on the vLLM nightly that the nightly verification
+          # last confirmed, so a test written against an outdated vLLM API
+          # fails on its own PR. The CPU nightly wheel is Python 3.12 only.
+          - python: "3.12"
+            platform: "ubuntu-24.04"
+            vllm: "nightly"
 
     steps:
       - name: "Harden Runner"
@@ -181,12 +191,28 @@ jobs:
           node-version: "22"
 
       - name: Install dependencies
+        if: matrix.vllm == 'release'
         run: |
           python -m pip install --upgrade pip
           python -m pip install vllm
           python -m pip install -r requirements/test.txt
           python -m pip install -r requirements/common.txt
           NO_GPU_EXT=1 python -m pip install -e . --no-build-isolation
+
+      # Same pin and install scripts as cpu_device.yml. A missing pin file
+      # leaves PINNED_VLLM_VERSION empty and installs the newest nightly.
+      - name: Install dependencies (verified vLLM CPU nightly)
+        if: matrix.vllm == 'nightly'
+        env:
+          LMCACHE_VLLM_PIN_URL: >-
+            https://raw.githubusercontent.com/LMCache/LMCache/github_nightly_tested_vllm/latest_tested_vllm_ubuntu-22.04.txt
+        run: |
+          python -m pip install --upgrade pip
+          source .buildkite/k3_harness/resolve-pinned-vllm.sh
+          VLLM_CPU_NIGHTLY_SPEC="vllm-cpu-nightly${PINNED_VLLM_VERSION:+==${PINNED_VLLM_VERSION}}" \
+            bash .github/scripts/install_vllm_cpu.sh
+          bash .github/scripts/install_lmcache_cpu.sh
+          python -m pip install -r requirements/test.txt
 
       - name: "CPU only unit tests"
         env:
