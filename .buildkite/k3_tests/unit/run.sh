@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Unit test entrypoint for K8s pods.
-# Installs LMCache (no vLLM) + test deps, then runs pytest with coverage.
+# Installs pinned vLLM nightly + LMCache + test deps, then runs pytest with coverage.
 set -euo pipefail
 
 SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
@@ -9,11 +9,10 @@ REPO_ROOT="$(cd "${SCRIPT_DIR}/../../.." && pwd)"
 cd "${REPO_ROOT}"
 
 # ── Environment setup ────────────────────────────────────────
-source .buildkite/k3_harness/setup-lmcache-only-env.sh
+source .buildkite/k3_harness/setup-env.sh
 uv pip install -r requirements/test.txt
-# Generated gRPC bindings are intentionally not tracked. Generate them only
-# after the test dependencies have installed grpcio-tools.
-python lmcache/v1/transport/grpc/_proto_gen/_generate.py
+probe_vllm_cli
+uv pip check
 
 # ── Run unit tests with coverage ─────────────────────────────
 # PR builds stop at the first failure for fast feedback. The weekly full build
