@@ -17,7 +17,7 @@ source "${REPO_ROOT}/.buildkite/k3_tests/common_scripts/helpers.sh"
 VLLM_PORT="${VLLM_PORT:-8000}"
 MODEL="${MODEL:-Qwen/Qwen3-14B}"
 BUILD_ID="${BUILD_ID:-local_$$}"
-LMCACHE_LOG="/tmp/build_${BUILD_ID}_lmcache.log"
+LMCACHE_LOG="${LMCACHE_LOG:-/tmp/build_${BUILD_ID}_lmcache.log}"
 N_PROMPTS="${GDS_SMOKE_PROMPTS:-4}"
 OUT_DIR="$(mktemp -d)"
 trap 'rm -rf "$OUT_DIR"' EXIT
@@ -31,7 +31,8 @@ build_prompt() {  # $1 = unique id
 }
 
 # Send N_PROMPTS completions; capture each generated text to
-# $OUT_DIR/<label>_<i>.txt and require every request to return HTTP 200.
+# $OUT_DIR/<label>_<i>.txt and require every request to return HTTP 200
+# with a non-empty completion string.
 send_batch() {  # $1 = phase label (cold|warm)
     local label="$1" ok=0 i prompt payload resp http body
     for i in $(seq 1 "$N_PROMPTS"); do
@@ -42,14 +43,26 @@ send_batch() {  # $1 = phase label (cold|warm)
             -H "Content-Type: application/json" -d "$payload")
         http="${resp##*$'\n'}"
         body="${resp%$'\n'*}"
-        printf '%s' "$body" \
-            | python3 -c 'import json,sys; print(json.load(sys.stdin)["choices"][0]["text"])' \
-            > "${OUT_DIR}/${label}_${i}.txt" 2>/dev/null \
-            || echo "<no-output>" > "${OUT_DIR}/${label}_${i}.txt"
-        echo "  [$label] req $i -> HTTP $http"
-        [ "$http" = "200" ] && ok=$((ok + 1))
+        if [ "$http" = "200" ] && printf '%s' "$body" \
+            | python3 -c '
+import json, sys
+data = json.load(sys.stdin)
+choices = data.get("choices") if isinstance(data, dict) else None
+if not isinstance(choices, list) or not choices or not isinstance(choices[0], dict):
+    sys.exit(1)
+text = choices[0].get("text")
+if not isinstance(text, str) or not text.strip():
+    sys.exit(1)
+sys.stdout.write(text)
+' > "${OUT_DIR}/${label}_${i}.txt" 2>/dev/null; then
+            echo "  [$label] req $i -> HTTP $http"
+            ok=$((ok + 1))
+        else
+            rm -f "${OUT_DIR}/${label}_${i}.txt"
+            echo "  [$label] req $i -> HTTP $http (missing or invalid completion text)"
+        fi
     done
-    [ "$ok" -eq "$N_PROMPTS" ] || { echo "[$label] only $ok/$N_PROMPTS returned HTTP 200"; return 1; }
+    [ "$ok" -eq "$N_PROMPTS" ] || { echo "[$label] only $ok/$N_PROMPTS returned HTTP 200 with non-empty text"; return 1; }
 }
 
 # Count completed LMCache retrieves recorded in the server log (0 if no log yet).
