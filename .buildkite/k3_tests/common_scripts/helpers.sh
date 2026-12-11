@@ -263,8 +263,11 @@ _dump_log_tail() {
 # loaded, use its readiness URLs; otherwise fall back to /v1/models.
 # Usage: wait_for_server <port> [timeout_secs] [log_file] [expected_pid]
 # If expected_pid is provided, abort immediately when that process exits
-# instead of waiting for the full startup timeout. Each HTTP probe is also
-# bounded against the monotonic startup deadline.
+# before or during a readiness probe instead of waiting out the full startup
+# timeout (note: PID liveness alone cannot prove an HTTP 200 originated from
+# that PID if another server already occupies the port while the PID is alive).
+# Each HTTP probe recalculates the remaining budget against the monotonic
+# startup deadline before probing and before accepting a response.
 # If log_file is provided, its tail is dumped to stderr on early exit or
 # timeout so the real failure is visible inline in the job output.
 wait_for_server() {
@@ -287,26 +290,26 @@ wait_for_server() {
     local deadline=$((start_secs + timeout))
     echo "Waiting for ${server_name} on port $port (timeout=${timeout}s)..."
     while true; do
-        if [[ -n "$expected_pid" ]] && ! kill -0 "$expected_pid" 2>/dev/null; then
-            local exit_code=0
-            wait "$expected_pid" 2>/dev/null || exit_code=$?
-            local elapsed=$((SECONDS - start_secs))
-            echo "${server_name} (PID=${expected_pid}) exited before becoming ready on port $port (exit=${exit_code}, ${elapsed}s)" >&2
-            _dump_log_tail "$log_file"
-            return 1
-        fi
-
-        local remaining=$((deadline - SECONDS))
-        local probe_timeout=5
-        if (( remaining < probe_timeout )); then
-            probe_timeout=$remaining
-        fi
-        if (( probe_timeout < 1 )); then
-            probe_timeout=1
-        fi
-
         local ready_url
         for ready_url in "${ready_urls[@]}"; do
+            if [[ -n "$expected_pid" ]] && ! kill -0 "$expected_pid" 2>/dev/null; then
+                local exit_code=0
+                wait "$expected_pid" 2>/dev/null || exit_code=$?
+                local elapsed=$((SECONDS - start_secs))
+                echo "${server_name} (PID=${expected_pid}) exited before becoming ready on port $port (exit=${exit_code}, ${elapsed}s)" >&2
+                _dump_log_tail "$log_file"
+                return 1
+            fi
+
+            local remaining=$((deadline - SECONDS))
+            if (( remaining <= 0 )); then
+                break 2
+            fi
+            local probe_timeout=5
+            if (( remaining < probe_timeout )); then
+                probe_timeout=$remaining
+            fi
+
             if curl --noproxy '*' --connect-timeout "$probe_timeout" --max-time "$probe_timeout" -sf "$ready_url" >/dev/null 2>&1; then
                 if [[ -n "$expected_pid" ]] && ! kill -0 "$expected_pid" 2>/dev/null; then
                     local exit_code=0
@@ -315,6 +318,9 @@ wait_for_server() {
                     echo "${server_name} (PID=${expected_pid}) exited during readiness check on port $port (exit=${exit_code}, ${elapsed}s)" >&2
                     _dump_log_tail "$log_file"
                     return 1
+                fi
+                if (( SECONDS > deadline )); then
+                    break 2
                 fi
                 local elapsed=$((SECONDS - start_secs))
                 echo "${server_name} ready on port $port (${elapsed}s)"

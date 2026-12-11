@@ -192,6 +192,60 @@ wait_for_server "{port}" 2 "{log_file}" "$child"
         sock.close()
 
 
+def test_two_url_stalled_first_url_does_not_exceed_deadline(
+    tmp_path: Path,
+) -> None:
+    """When URL #1 consumes the full deadline, URL #2 must not run or pass."""
+    log_file = _to_bash_path(tmp_path / "two_url.log")
+    second_url_hits = 0
+
+    class Handler(BaseHTTPRequestHandler):
+        def log_message(self, format: str, *args: Any) -> None:  # noqa: A002
+            return
+
+        def do_GET(self) -> None:  # noqa: N802
+            nonlocal second_url_hits
+            if self.path == "/health":
+                time.sleep(5.0)
+                return
+            if self.path == "/v1/models":
+                second_url_hits += 1
+                time.sleep(1.0)
+                self.send_response(200)
+                self.end_headers()
+                self.wfile.write(b"ok")
+                return
+            self.send_response(404)
+            self.end_headers()
+
+    server = ThreadingHTTPServer(("127.0.0.1", 0), Handler)
+    port = server.server_address[1]
+    threading.Thread(target=server.serve_forever, daemon=True).start()
+    try:
+        script = f"""
+engine_ready_urls() {{
+    echo "http://127.0.0.1:$1/health"
+    echo "http://127.0.0.1:$1/v1/models"
+}}
+echo "TWO_URL_DEADLINE_MARKER" > "{log_file}"
+sleep 30 &
+child=$!
+trap 'kill "$child" 2>/dev/null || true' EXIT
+wait_for_server "{port}" 2 "{log_file}" "$child"
+"""
+        start = time.monotonic()
+        res = _run_bash(script)
+        elapsed = time.monotonic() - start
+        assert res.returncode != 0, res.stdout + res.stderr
+        assert elapsed < 6.0, f"two-URL wait exceeded deadline: {elapsed:.1f}s"
+        assert second_url_hits == 0
+        assert "failed to start" in res.stderr
+        assert "TWO_URL_DEADLINE_MARKER" in res.stderr
+    finally:
+        server.shutdown()
+        server.server_close()
+
+
 def test_legacy_three_arg_call_still_works(tmp_path: Path) -> None:
     server, port = _start_http_server(path="/v1/models")
     log_file = _to_bash_path(tmp_path / "legacy.log")
