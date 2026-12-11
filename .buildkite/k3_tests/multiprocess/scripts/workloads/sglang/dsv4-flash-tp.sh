@@ -99,7 +99,7 @@ SGLANG_PID=$!
 echo "$SGLANG_PID" >> "$PID_FILE"
 echo "SGLang started (PID=$SGLANG_PID)"
 
-if ! wait_for_server "$SGLANG_PORT" "$SGLANG_READY_TIMEOUT" "$SGLANG_LOG"; then
+if ! wait_for_server "$SGLANG_PORT" "$SGLANG_READY_TIMEOUT" "$SGLANG_LOG" "$SGLANG_PID"; then
     echo "SGLang failed to start."
     exit 1
 fi
