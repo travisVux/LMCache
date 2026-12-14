@@ -70,7 +70,10 @@ def main():
     fl = lambda v: float(v) if v not in ("", None) else None              # noqa: E731
     inw = lambda t: bool(t) and a <= t[:10] <= b                          # noqa: E731
     jobs = [r for r in rd("jobs_all_30d.csv") if r["is_pr"] == "1" and r["pipeline"] in GPU_PIPES and inw(r["build_created"])]
-    first = [r for r in jobs if not r["retry_source"] and r["state"] in ("passed", "failed", "timed_out")]
+    # A first try = a job that started. Since 2026-12-09 Buildkite also reports jobs that end "failed" (exit -1) without
+    # ever starting (no agent took them): they used no GPU and the page (build_report1130.py: `ran`) leaves them out,
+    # so the count here must leave them out too. Counting them made n.passG differ by 4-5 and blocked every refresh.
+    first = [r for r in jobs if r["started_at"] and not r["retry_source"] and r["state"] in ("passed", "failed", "timed_out")]
     q = [fl(r["queue_wait_min"]) for r in jobs if r["started_at"] and fl(r["queue_wait_min"]) is not None]
     gh = [r for r in rd("gh_jobs_30d.csv") if inw(r["suite_created"])]
     merged = [r for r in rd("pr_30d.csv") if inw(r["merged"])]
@@ -88,11 +91,13 @@ def main():
     counts = {"passG": len(first), "q90": len(q), "ttg": len(green)}
     # tolerance: relative, for rounding in the embedded per-day data (tenths of a minute); counts must be exact
     tol = {"gpuH": .005, "cpuH": .005, "merged": 0, "passG": .002, "q50": .02, "q90": .02, "ttg": .02, "ttg90": .02, "ngN": 0}
+    # minutes are shown to one decimal: a half-tenth of rounding is always allowed (2.352 shows as 2.4: 2% relative, but only 0.048 min)
+    tol_abs = {"q50": .05, "q90": .05, "ttg": .05, "ttg90": .05}
     bad = []
     print(f"check_data: window {a} → {b} · raw tables {p1.name}")
     for k, v in mine.items():
         pv = pg.get(k)
-        ok = v is not None and pv is not None and abs(pv - v) <= tol[k] * max(abs(v), 1e-9) + 1e-9
+        ok = v is not None and pv is not None and abs(pv - v) <= max(tol[k] * max(abs(v), 1e-9), tol_abs.get(k, 0)) + 1e-9
         print(f"  {'OK  ' if ok else 'FAIL'} {k:7} page {pv!r:>22}  raw {v!r}")
         if not ok:
             bad.append(k)
