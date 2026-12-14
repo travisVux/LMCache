@@ -1,0 +1,10 @@
+{
+ "since": "2026-11-13T00:00:00Z",
+ "until": "2026-12-13T00:00:00Z",
+ "note": "Baseline C: last 30 days at 2026-12-13, fetched with the P1 scripts (fetch_builds.py, fetch_gh_checks.py). Older baselines kept in P1/ and P1_2026-10-17/.",
+ "pipelines": [
+  "k3-multiprocess-test",
+  "k3-unit-tests"
+ ],
+ "repo": "LMCache/LMCache"
+}

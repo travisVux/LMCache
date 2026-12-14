@@ -24,8 +24,9 @@ from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-# data folder of the baseline window: P1_2026-10-17 = last 30 days at 2026-11-16 (baseline B); R1130_P1=P1 rebuilds the first baseline (2026-10-05 .. 11-04)
-P1_NAME = os.environ.get("R1130_P1", "P1_2026-10-17")
+# data folder of the baseline window: P1_2026-11-13 = last 30 days at 2026-12-13 (baseline C, fetched 2026-12-13);
+# R1130_P1=P1_2026-10-17 rebuilds baseline B (last 30 days at 2026-11-16), R1130_P1=P1 the first baseline (2026-10-05 .. 11-04)
+P1_NAME = os.environ.get("R1130_P1", "P1_2026-11-13")
 P1 = os.path.normpath(os.path.join(HERE, "..", P1_NAME))
 sys.path.insert(0, P1)
 from build_jobs_table import GPU as GPU_MAP, parse_label  # noqa: E402  (same GPU-per-workload map as the baseline)
