@@ -1,7 +1,10 @@
 # Multiprocess tests — one step per test, run in parallel.
 # Each step gets its own K8s pod with the exact GPU count it needs.
-# Tests are grouped by GPU requirement; the 2-GPU group is listed first so
-# these heavier jobs get scheduled before 1-GPU jobs.
+# The fast group (key mp-fast) runs first: the 0/1-GPU workloads that fail
+# quickly on a broken change. Every other group on the same builds depends on
+# it, so a hard failure there leaves the multi-GPU and long jobs unrun instead
+# of holding GPUs for hours; a soft-failed or retried-then-passed fast job still
+# lets them start. The remaining groups are split by GPU requirement.
 #   2-GPU: LMCache+engine on GPU 0 and a baseline or second engine on GPU 1
 #          (or TP=2 across both).
 #   1-GPU: LMCache+vLLM on GPU 0 only (no baseline server).
@@ -118,8 +121,185 @@ steps:
                   - { name: dshm, emptyDir: { medium: Memory, sizeLimit: 8Gi } }
         artifact_paths: ["*.log", "ci_results_*/dsv4_flash_tp/**/*"]
 
+  - group: ":zap: Multiprocess fast (1-GPU / CPU)"
+    key: "mp-fast"
+    if: build.env("VERIFY_AND_PIN_VLLM") !~ /true/ && build.env("VERIFY_AND_PIN_SGLANG") !~ /true/
+    steps:
+      # lm_eval comes first: it defines the &pod-1gpu-dshm anchor used below.
+      # Correctness coverage for both transfer modes. engine_driven requires
+      # SHM transport, so both matrix jobs use the existing dshm pod spec.
+      - label: ":compression: {{matrix.inference_engine}} / lm_eval_{{matrix.mode}} / {{matrix.request_transport}}"
+        command: |
+          case "{{matrix.mode}}" in
+            lmcache_driven) ;;
+            engine_driven)
+              export LMCACHE_MP_TRANSFER_MODE="engine_driven"
+              export L1_USE_LAZY="false"
+              export CPU_BUFFER_SIZE="80"
+              ;;
+          esac
+          .buildkite/k3_tests/multiprocess/run.sh lm_eval
+        matrix:
+          setup:
+            inference_engine: *common-inference-engines
+            mode:
+              - "lmcache_driven"
+              - "engine_driven"
+            request_transport:
+              - "grpc"
+        env:
+          INFERENCE_ENGINE: "{{matrix.inference_engine}}"
+          LMCACHE_REQUEST_TRANSPORT: "{{matrix.request_transport}}"
+        timeout_in_minutes: 30
+        retry: *flaky-retry
+        agents: { queue: "k8s" }
+        plugins:
+          - kubernetes:
+              podSpec: &pod-1gpu-dshm
+                containers:
+                  - name: container-0
+                    image: lmcache/ci-base:latest
+                    imagePullPolicy: Never
+                    resources: { limits: { "nvidia.com/gpu": "1" } }
+                    volumeMounts:
+                      - { name: hf-cache, mountPath: /root/.cache/huggingface }
+                      - { name: dshm, mountPath: /dev/shm }
+                volumes:
+                  - { name: hf-cache, hostPath: { path: /data/huggingface, type: DirectoryOrCreate } }
+                  - { name: dshm, emptyDir: { medium: Memory, sizeLimit: 128Gi } }
+        artifact_paths: ["*.log"]
+
+      # vLLM on the lmcache-client wheel from its own venv, against a server
+      # from the full lmcache. engine_driven is soft until it has passed on GPU:
+      # the CPU client wheel has no lmcache.cuda_ops, so the worker falls back
+      # to the torch kernels. client-wheel.sh exits 42 when only it fails; an
+      # lmcache_driven failure fails the build.
+      - label: ":compression: vllm / client_wheel / grpc"
+        command: .buildkite/k3_tests/multiprocess/run.sh client_wheel
+        env:
+          INFERENCE_ENGINE: "vllm"
+          LMCACHE_REQUEST_TRANSPORT: "grpc"
+        timeout_in_minutes: 45
+        soft_fail:
+          - exit_status: 42
+        agents: { queue: "k8s" }
+        plugins: [{ kubernetes: { podSpec: *pod-1gpu-dshm } }]
+        artifact_paths: ["*.log", "ci_results_*/client_wheel/*.txt"]
+
+      # SGLang on the lmcache-client wheel, against a server from the full
+      # lmcache wheel. SGLang itself comes from the CPython 3.12 nightly wheel
+      # pinned in latest_tested_sglang.txt (setup-sglang-client-wheel-env.sh).
+      # No soft_fail: a failure here, including one from that wheel, blocks
+      # the merge.
+      - label: ":compression: sglang / client_wheel / grpc"
+        command: .buildkite/k3_tests/multiprocess/run.sh client_wheel
+        env:
+          INFERENCE_ENGINE: "sglang"
+          BK_SETUP_ENV_SCRIPT: ".buildkite/k3_harness/setup-sglang-client-wheel-env.sh"
+          LMCACHE_REQUEST_TRANSPORT: "grpc"
+          LMCACHE_MP_TRANSFER_MODE: "lmcache_driven"
+          MAX_WAIT_SECONDS: "900"
+        timeout_in_minutes: 45
+        agents: { queue: "k8s" }
+        plugins: [{ kubernetes: { podSpec: *pod-1gpu } }]
+        artifact_paths: ["*.log", "ci_results_*/client_wheel/*"]
+
+      - label: ":compression: {{matrix.inference_engine}} / restart_recovery / {{matrix.request_transport}}"
+        command: .buildkite/k3_tests/multiprocess/run.sh restart_recovery
+        matrix: *common-matrix
+        env:
+          INFERENCE_ENGINE: "{{matrix.inference_engine}}"
+          LMCACHE_REQUEST_TRANSPORT: "{{matrix.request_transport}}"
+        timeout_in_minutes: 30
+        agents: { queue: "k8s" }
+        plugins: [{ kubernetes: { podSpec: *pod-1gpu } }]
+        artifact_paths: ["*.log"]
+
+      - label: ":compression: {{matrix.inference_engine}} / cache_stats / {{matrix.request_transport}}"
+        command: .buildkite/k3_tests/multiprocess/run.sh cache_stats
+        matrix: *vllm-matrix
+        env:
+          INFERENCE_ENGINE: "{{matrix.inference_engine}}"
+          LMCACHE_REQUEST_TRANSPORT: "{{matrix.request_transport}}"
+        timeout_in_minutes: 30
+        agents: { queue: "k8s" }
+        plugins: [{ kubernetes: { podSpec: *pod-1gpu } }]
+        artifact_paths: ["*.log"]
+
+      # Real GPU MP integration: vLLM is launched with FIFO lazy offload
+      # (threshold=2, select_count=1). Three requests verify that the first
+      # two remain pending and the third drains the first request.
+      - label: ":compression: {{matrix.inference_engine}} / lazy_offload / {{matrix.request_transport}}"
+        command: .buildkite/k3_tests/multiprocess/run.sh lazy_offload
+        matrix: *vllm-matrix
+        env:
+          INFERENCE_ENGINE: "{{matrix.inference_engine}}"
+          LMCACHE_REQUEST_TRANSPORT: "{{matrix.request_transport}}"
+        timeout_in_minutes: 30
+        agents: { queue: "k8s" }
+        plugins: [{ kubernetes: { podSpec: *pod-1gpu } }]
+        artifact_paths: ["*.log"]
+
+      - label: ":compression: {{matrix.inference_engine}} / http_api / {{matrix.request_transport}}"
+        command: .buildkite/k3_tests/multiprocess/run.sh http_api
+        matrix: *common-matrix
+        env:
+          INFERENCE_ENGINE: "{{matrix.inference_engine}}"
+          LMCACHE_REQUEST_TRANSPORT: "{{matrix.request_transport}}"
+        timeout_in_minutes: 30
+        agents: { queue: "k8s" }
+        plugins: [{ kubernetes: { podSpec: *pod-1gpu } }]
+        artifact_paths: ["*.log"]
+
+      # Note: LMCACHE_SHM_NAME uses `${VAR-default}` (not `:-`) in the
+      # runner script, so an empty string ("") is meaningful and differs
+      # from unset. `__default__` is the sentinel meaning "shm mode".
+      - label: ":compression: cpu_e2e_validation ({{matrix.mode}} / {{matrix.request_transport}})"
+        # matrix.adjustments does not support `env:` in Buildkite. Instead
+        # we branch on {{matrix.mode}} inside the command to set the
+        # per-mode env before invoking the shared runner script.
+        command: |
+          case "{{matrix.mode}}" in
+            shm) ;;  # rely on script defaults (engine-driven + shm transport)
+            inline) export LMCACHE_SHM_NAME="" ;;
+            server_copy) export LMCACHE_MP_TRANSFER_MODE="lmcache_driven" ;;
+          esac
+          bash .github/scripts/run-cpu-e2e-validation.sh
+        matrix:
+          setup:
+            mode:
+              - "shm"
+              - "inline"
+              - "server_copy"
+            request_transport:
+              - "grpc"
+        env: { LMCACHE_REQUEST_TRANSPORT: "{{matrix.request_transport}}" }
+        timeout_in_minutes: 30
+        agents: { queue: "k8s" }
+        plugins:
+          - kubernetes:
+              podSpec:
+                containers:
+                  - name: container-0
+                    image: lmcache/ci-base:latest
+                    imagePullPolicy: Never
+                    resources:
+                      requests:
+                        cpu: "8"
+                        memory: "256Gi"
+                      limits:
+                        cpu: "8"
+                        memory: "256Gi"
+                    volumeMounts:
+                      - { name: hf-cache, mountPath: /root/.cache/huggingface }
+                      - { name: dshm, mountPath: /dev/shm }
+                volumes:
+                  - { name: hf-cache, hostPath: { path: /data/huggingface, type: DirectoryOrCreate } }
+                  - { name: dshm, emptyDir: { medium: Memory, sizeLimit: 4Gi } }
+
   - group: ":compression: DSV4 (1-GPU)"
     if: build.env("VERIFY_AND_PIN_VLLM") !~ /true/ && build.env("VERIFY_AND_PIN_SGLANG") !~ /true/
+    depends_on: "mp-fast"
     steps:
       # Retain uncompressed, 4x, and 128x KV paths without loading the full model.
       - label: ":compression: vllm / hma_dsv4_correctness / grpc"
@@ -215,6 +395,7 @@ steps:
 
   - group: ":compression: Multiprocess (2-GPU)"
     if: build.env("VERIFY_AND_PIN_VLLM") !~ /true/ && build.env("VERIFY_AND_PIN_SGLANG") !~ /true/
+    depends_on: "mp-fast"
     steps:
       - label: ":compression: {{matrix.inference_engine}} / vllm_bench / {{matrix.request_transport}}"
         command: .buildkite/k3_tests/multiprocess/run.sh vllm_bench
@@ -349,50 +530,8 @@ steps:
 
   - group: ":compression: Multiprocess (1-GPU)"
     if: build.env("VERIFY_AND_PIN_VLLM") !~ /true/ && build.env("VERIFY_AND_PIN_SGLANG") !~ /true/
+    depends_on: "mp-fast"
     steps:
-      # Correctness coverage for both transfer modes. engine_driven requires
-      # SHM transport, so both matrix jobs use the existing dshm pod spec.
-      - label: ":compression: {{matrix.inference_engine}} / lm_eval_{{matrix.mode}} / {{matrix.request_transport}}"
-        command: |
-          case "{{matrix.mode}}" in
-            lmcache_driven) ;;
-            engine_driven)
-              export LMCACHE_MP_TRANSFER_MODE="engine_driven"
-              export L1_USE_LAZY="false"
-              export CPU_BUFFER_SIZE="80"
-              ;;
-          esac
-          .buildkite/k3_tests/multiprocess/run.sh lm_eval
-        matrix:
-          setup:
-            inference_engine: *common-inference-engines
-            mode:
-              - "lmcache_driven"
-              - "engine_driven"
-            request_transport:
-              - "grpc"
-        env:
-          INFERENCE_ENGINE: "{{matrix.inference_engine}}"
-          LMCACHE_REQUEST_TRANSPORT: "{{matrix.request_transport}}"
-        timeout_in_minutes: 30
-        retry: *flaky-retry
-        agents: { queue: "k8s" }
-        plugins:
-          - kubernetes:
-              podSpec: &pod-1gpu-dshm
-                containers:
-                  - name: container-0
-                    image: lmcache/ci-base:latest
-                    imagePullPolicy: Never
-                    resources: { limits: { "nvidia.com/gpu": "1" } }
-                    volumeMounts:
-                      - { name: hf-cache, mountPath: /root/.cache/huggingface }
-                      - { name: dshm, mountPath: /dev/shm }
-                volumes:
-                  - { name: hf-cache, hostPath: { path: /data/huggingface, type: DirectoryOrCreate } }
-                  - { name: dshm, emptyDir: { medium: Memory, sizeLimit: 128Gi } }
-        artifact_paths: ["*.log"]
-
       # Preemption correctness: GPU_MEMORY_UTILIZATION=0.4 forces the KV cache
       # pool small enough that vLLM preempts in-flight requests under concurrent
       # lm_eval load. Both steps reuse the same run.sh lm_eval_preemption
@@ -476,63 +615,6 @@ steps:
         plugins: [{ kubernetes: { podSpec: *pod-1gpu } }]
         artifact_paths: ["*.log"]
 
-      - label: ":compression: {{matrix.inference_engine}} / restart_recovery / {{matrix.request_transport}}"
-        command: .buildkite/k3_tests/multiprocess/run.sh restart_recovery
-        matrix: *common-matrix
-        env:
-          INFERENCE_ENGINE: "{{matrix.inference_engine}}"
-          LMCACHE_REQUEST_TRANSPORT: "{{matrix.request_transport}}"
-        timeout_in_minutes: 30
-        agents: { queue: "k8s" }
-        plugins: [{ kubernetes: { podSpec: *pod-1gpu } }]
-        artifact_paths: ["*.log"]
-
-      - label: ":compression: {{matrix.inference_engine}} / cache_stats / {{matrix.request_transport}}"
-        command: .buildkite/k3_tests/multiprocess/run.sh cache_stats
-        matrix: *vllm-matrix
-        env:
-          INFERENCE_ENGINE: "{{matrix.inference_engine}}"
-          LMCACHE_REQUEST_TRANSPORT: "{{matrix.request_transport}}"
-        timeout_in_minutes: 30
-        agents: { queue: "k8s" }
-        plugins: [{ kubernetes: { podSpec: *pod-1gpu } }]
-        artifact_paths: ["*.log"]
-
-      # vLLM on the lmcache-client wheel from its own venv, against a server
-      # from the full lmcache. engine_driven is soft until it has passed on GPU:
-      # the CPU client wheel has no lmcache.cuda_ops, so the worker falls back
-      # to the torch kernels. client-wheel.sh exits 42 when only it fails; an
-      # lmcache_driven failure fails the build.
-      - label: ":compression: vllm / client_wheel / grpc"
-        command: .buildkite/k3_tests/multiprocess/run.sh client_wheel
-        env:
-          INFERENCE_ENGINE: "vllm"
-          LMCACHE_REQUEST_TRANSPORT: "grpc"
-        timeout_in_minutes: 45
-        soft_fail:
-          - exit_status: 42
-        agents: { queue: "k8s" }
-        plugins: [{ kubernetes: { podSpec: *pod-1gpu-dshm } }]
-        artifact_paths: ["*.log", "ci_results_*/client_wheel/*.txt"]
-
-      # SGLang on the lmcache-client wheel, against a server from the full
-      # lmcache wheel. SGLang itself comes from the CPython 3.12 nightly wheel
-      # pinned in latest_tested_sglang.txt (setup-sglang-client-wheel-env.sh).
-      # No soft_fail: a failure here, including one from that wheel, blocks
-      # the merge.
-      - label: ":compression: sglang / client_wheel / grpc"
-        command: .buildkite/k3_tests/multiprocess/run.sh client_wheel
-        env:
-          INFERENCE_ENGINE: "sglang"
-          BK_SETUP_ENV_SCRIPT: ".buildkite/k3_harness/setup-sglang-client-wheel-env.sh"
-          LMCACHE_REQUEST_TRANSPORT: "grpc"
-          LMCACHE_MP_TRANSFER_MODE: "lmcache_driven"
-          MAX_WAIT_SECONDS: "900"
-        timeout_in_minutes: 45
-        agents: { queue: "k8s" }
-        plugins: [{ kubernetes: { podSpec: *pod-1gpu } }]
-        artifact_paths: ["*.log", "ci_results_*/client_wheel/*"]
-
       # One vLLM, a main LMCache server with --enable-p2p-write and a headless
       # peer LMCache server (no engine) on one GPU over localhost. Prompts fill
       # the main server's small L1 past the usage threshold: the first ones
@@ -548,20 +630,6 @@ steps:
         agents: { queue: "k8s" }
         plugins: [{ kubernetes: { podSpec: *pod-1gpu } }]
         artifact_paths: ["*.log", "ci_results_*/p2p_write/*.json"]
-
-      # Real GPU MP integration: vLLM is launched with FIFO lazy offload
-      # (threshold=2, select_count=1). Three requests verify that the first
-      # two remain pending and the third drains the first request.
-      - label: ":compression: {{matrix.inference_engine}} / lazy_offload / {{matrix.request_transport}}"
-        command: .buildkite/k3_tests/multiprocess/run.sh lazy_offload
-        matrix: *vllm-matrix
-        env:
-          INFERENCE_ENGINE: "{{matrix.inference_engine}}"
-          LMCACHE_REQUEST_TRANSPORT: "{{matrix.request_transport}}"
-        timeout_in_minutes: 30
-        agents: { queue: "k8s" }
-        plugins: [{ kubernetes: { podSpec: *pod-1gpu } }]
-        artifact_paths: ["*.log"]
 
       # Real GPU MP integration: vLLM is launched with EVICTION_AWARE lazy
       # offload over a pinned 32768-token KV pool (512 blocks of 64 tokens).
@@ -588,17 +656,6 @@ steps:
         agents: { queue: "k8s" }
         plugins: [{ kubernetes: { podSpec: *pod-1gpu } }]
         artifact_paths: ["*.log", "ci_results_*/sleep_mode/**/*"]
-
-      - label: ":compression: {{matrix.inference_engine}} / http_api / {{matrix.request_transport}}"
-        command: .buildkite/k3_tests/multiprocess/run.sh http_api
-        matrix: *common-matrix
-        env:
-          INFERENCE_ENGINE: "{{matrix.inference_engine}}"
-          LMCACHE_REQUEST_TRANSPORT: "{{matrix.request_transport}}"
-        timeout_in_minutes: 30
-        agents: { queue: "k8s" }
-        plugins: [{ kubernetes: { podSpec: *pod-1gpu } }]
-        artifact_paths: ["*.log"]
 
       - label: ":compression: {{matrix.inference_engine}} / gds_smoke / {{matrix.request_transport}}"
         command: .buildkite/k3_tests/multiprocess/run.sh gds_smoke
@@ -627,55 +684,6 @@ steps:
                   - { name: udev, hostPath: { path: /run/udev, type: Directory } }
                   - { name: dshm, emptyDir: { medium: Memory, sizeLimit: 1Gi } }
         artifact_paths: ["*.log"]
-
-  - group: ":compression: Multiprocess (CPU-only)"
-    if: build.env("VERIFY_AND_PIN_VLLM") !~ /true/ && build.env("VERIFY_AND_PIN_SGLANG") !~ /true/
-    steps:
-      # Note: LMCACHE_SHM_NAME uses `${VAR-default}` (not `:-`) in the
-      # runner script, so an empty string ("") is meaningful and differs
-      # from unset. `__default__` is the sentinel meaning "shm mode".
-      - label: ":compression: cpu_e2e_validation ({{matrix.mode}} / {{matrix.request_transport}})"
-        # matrix.adjustments does not support `env:` in Buildkite. Instead
-        # we branch on {{matrix.mode}} inside the command to set the
-        # per-mode env before invoking the shared runner script.
-        command: |
-          case "{{matrix.mode}}" in
-            shm) ;;  # rely on script defaults (engine-driven + shm transport)
-            inline) export LMCACHE_SHM_NAME="" ;;
-            server_copy) export LMCACHE_MP_TRANSFER_MODE="lmcache_driven" ;;
-          esac
-          bash .github/scripts/run-cpu-e2e-validation.sh
-        matrix:
-          setup:
-            mode:
-              - "shm"
-              - "inline"
-              - "server_copy"
-            request_transport:
-              - "grpc"
-        env: { LMCACHE_REQUEST_TRANSPORT: "{{matrix.request_transport}}" }
-        timeout_in_minutes: 30
-        agents: { queue: "k8s" }
-        plugins:
-          - kubernetes:
-              podSpec:
-                containers:
-                  - name: container-0
-                    image: lmcache/ci-base:latest
-                    imagePullPolicy: Never
-                    resources:
-                      requests:
-                        cpu: "8"
-                        memory: "256Gi"
-                      limits:
-                        cpu: "8"
-                        memory: "256Gi"
-                    volumeMounts:
-                      - { name: hf-cache, mountPath: /root/.cache/huggingface }
-                      - { name: dshm, mountPath: /dev/shm }
-                volumes:
-                  - { name: hf-cache, hostPath: { path: /data/huggingface, type: DirectoryOrCreate } }
-                  - { name: dshm, emptyDir: { medium: Memory, sizeLimit: 4Gi } }
 
   # Canary path for VERIFY_AND_PIN_VLLM=true: skips every real test group
   # above (each group's `if` evaluates to false) and instead runs vllm_bench
