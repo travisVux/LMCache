@@ -119,20 +119,71 @@ def test_smoke_pipeline_only_uses_zero_or_one_gpu() -> None:
     assert gpu_counts.count(1) == 7
     assert gpu_counts.count(0) == 1
 
+    for step in steps:
+        setup_script = step.get("env", {}).get("BK_SETUP_ENV_SCRIPT")
+        if setup_script:
+            assert (REPO_ROOT / setup_script).is_file(), setup_script
+    assert (REPO_ROOT / ".github/scripts/run-cpu-e2e-validation.sh").is_file()
+
 
 def test_bk_web_setup_documents_optional_smoke_label_trigger() -> None:
     """Web UI setup docs specify the non-draft smoke-label filter and optionality."""
     text = BK_WEB_SETUP.read_text(encoding="utf-8")
-    assert 'build.pull_request.labels includes "smoke"' in text
-    assert "build.pull_request.draft != true" in text
+    assert (
+        'build.pull_request.labels includes "smoke" && build.pull_request.draft != true'
+    ) in text
     assert "k3-multiprocess-smoke" in text
     assert "buildkite-smoke-pipeline.yml" in text
 
 
-def test_upload_pipeline_does_not_skip_smoke_on_skip_expensive_ci() -> None:
-    """Explicit smoke runs are not classified under expensive_pipeline_name."""
-    text = UPLOAD_PIPELINE.read_text(encoding="utf-8")
-    assert "smoke-pipeline.yml" not in text
+def test_upload_pipeline_runs_smoke_even_with_skip_expensive_ci(
+    tmp_path: Path,
+) -> None:
+    """Explicit smoke runs upload even when skip expensive ci is also present."""
+    log_file = tmp_path / "buildkite-agent.log"
+    stub = tmp_path / "buildkite-agent"
+    stub.write_text(
+        f"#!/usr/bin/env bash\nprintf '%s\\n' \"$*\" >> {log_file.as_posix()!r}\n",
+        encoding="utf-8",
+    )
+    stub.chmod(0o755)
+
+    env = _clean_env(
+        PATH=f"{tmp_path.as_posix()}:{os.environ.get('PATH', '')}",
+        BUILDKITE_PULL_REQUEST="1234",
+        BUILDKITE_BRANCH="feature/smoke-test",
+        BUILDKITE_PULL_REQUEST_LABELS="smoke,skip expensive ci",
+        BUILDKITE_SOURCE="schedule",
+        LMCACHE_PR_BASE_MERGE="never",
+    )
+
+    smoke_res = subprocess.run(
+        ["bash", UPLOAD_PIPELINE.as_posix(), SMOKE_PIPELINE_REL],
+        capture_output=True,
+        text=True,
+        env=env,
+        timeout=10,
+        check=False,
+    )
+    assert smoke_res.returncode == 0, smoke_res.stderr
+    assert (
+        f"pipeline upload {SMOKE_PIPELINE_REL}"
+        in log_file.read_text(encoding="utf-8").splitlines()
+    )
+
+    log_file.write_text("", encoding="utf-8")
+    heavy_rel = ".buildkite/k3_tests/multiprocess/pipeline.yml"
+    heavy_res = subprocess.run(
+        ["bash", UPLOAD_PIPELINE.as_posix(), heavy_rel],
+        capture_output=True,
+        text=True,
+        env=env,
+        timeout=10,
+        check=False,
+    )
+    assert heavy_res.returncode == 0, heavy_res.stderr
+    heavy_calls = log_file.read_text(encoding="utf-8").splitlines()
+    assert not any(call.startswith("pipeline upload ") for call in heavy_calls)
 
 
 @pytest.mark.parametrize(
