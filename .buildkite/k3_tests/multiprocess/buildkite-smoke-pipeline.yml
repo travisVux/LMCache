@@ -1,0 +1,12 @@
+# Paste this into the k3-multiprocess-smoke Buildkite pipeline's "Steps" editor.
+# It uploads the optional 0/1-GPU multiprocess smoke pipeline, triggered only on
+# non-draft PRs carrying the "smoke" label.
+agents:
+  queue: "k8s"
+
+env:
+  HF_TOKEN: ""  # set your HuggingFace token here (needed for gated model access)
+
+steps:
+  - label: ":pipeline: Upload multiprocess smoke pipeline"
+    command: bash .buildkite/k3_tests/common_scripts/upload-pipeline.sh .buildkite/k3_tests/multiprocess/smoke-pipeline.yml
