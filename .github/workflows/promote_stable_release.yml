@@ -1,0 +1,274 @@
+name: Promote Stable Release
+
+on:
+  workflow_dispatch:
+    inputs:
+      rc_tag:
+        description: 'Specific RC tag to promote (e.g. v0.5.10rc1)'
+        type: string
+        required: true
+      dry_run:
+        description: 'Validate promotion eligibility without creating tags or releases'
+        type: boolean
+        default: true
+      use_ai_notes:
+        description: 'Use optional read-only AI release notes formalizer with deterministic verification'
+        type: boolean
+        default: false
+
+permissions: {}
+
+concurrency:
+  group: >-
+    ${{ inputs.dry_run
+      && format('promote-stable-dry-run-{0}', github.run_id)
+      || 'lmcache-release-automation-live' }}
+  cancel-in-progress: false
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  authorize:
+    name: Authorize actor
+    if: >-
+      github.repository == 'LMCache/LMCache' &&
+      github.ref == 'refs/heads/dev'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      # GitHub REST API GET /collaborators/{actor}/permission requires push access.
+      # Isolated job: 0 secrets, persist-credentials: false, HTTP GET only.
+      contents: write
+    steps:
+      - name: Harden Runner
+        uses: step-security/harden-runner@20cf305ff2072d973412fa9b1e3a4f227bda3c76 # v2.14.0
+        with:
+          disable-sudo-and-containers: true
+          egress-policy: audit
+
+      - name: Checkout repository
+        uses: actions/checkout@8e8c483db84b4bee98b60c0593521ed34d9990e8 # v6.0.1
+        with:
+          ref: dev
+          persist-credentials: false
+
+      - name: Set up Python
+        uses: actions/setup-python@a309ff8b426b58ec0e2a45f0f869d46889d02405 # v6.2.0
+        with:
+          python-version: '3.12'
+
+      - name: Verify maintainer or admin role
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          TARGET_REPO: ${{ github.repository }}
+          TRIGGERING_ACTOR: ${{ github.triggering_actor }}
+        run: |
+          set -euo pipefail
+          python3 .github/scripts/auto_release.py authorize-actor \
+            --repo "$TARGET_REPO" \
+            --actor "$TRIGGERING_ACTOR"
+
+  validate:
+    name: Validate promotion candidate
+    needs: [authorize]
+    if: >-
+      github.repository == 'LMCache/LMCache' &&
+      github.ref == 'refs/heads/dev' &&
+      needs.authorize.result == 'success'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    outputs:
+      rc_tag: ${{ steps.validate.outputs.rc_tag }}
+      stable_tag: ${{ steps.validate.outputs.stable_tag }}
+      target_sha: ${{ steps.validate.outputs.target_sha }}
+      prerelease_url: ${{ steps.validate.outputs.prerelease_url }}
+      previous_stable_tag: ${{ steps.validate.outputs.previous_stable_tag }}
+    steps:
+      - name: Harden Runner
+        uses: step-security/harden-runner@20cf305ff2072d973412fa9b1e3a4f227bda3c76 # v2.14.0
+        with:
+          disable-sudo-and-containers: true
+          egress-policy: audit
+
+      - name: Checkout repository (full history)
+        uses: actions/checkout@8e8c483db84b4bee98b60c0593521ed34d9990e8 # v6.0.1
+        with:
+          ref: dev
+          fetch-depth: 0
+          fetch-tags: true
+          persist-credentials: false
+
+      - name: Set up Python
+        uses: actions/setup-python@a309ff8b426b58ec0e2a45f0f869d46889d02405 # v6.2.0
+        with:
+          python-version: '3.12'
+
+      - name: Validate RC tag and core RC artifacts
+        id: validate
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          TARGET_REPO: ${{ github.repository }}
+          INPUT_RC_TAG: ${{ inputs.rc_tag }}
+          USE_AI_NOTES: ${{ inputs.use_ai_notes }}
+        run: |
+          set -euo pipefail
+          EXTRA_ARGS=()
+          if [ "$USE_AI_NOTES" = "true" ]; then
+            EXTRA_ARGS+=(--raw-notes-output "$RUNNER_TEMP/raw_notes.md")
+          fi
+          python3 .github/scripts/auto_release.py validate-promote \
+            --repo "$TARGET_REPO" \
+            --rc-tag "$INPUT_RC_TAG" \
+            --dev-ref HEAD \
+            "${EXTRA_ARGS[@]}"
+
+      - name: Upload raw release notes for AI formalizer
+        if: inputs.use_ai_notes
+        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6.0.0
+        with:
+          name: promote-raw-notes
+          path: ${{ runner.temp }}/raw_notes.md
+          retention-days: 1
+
+  ai-prepare-notes:
+    name: Prepare AI release notes (optional, read-only)
+    needs: [validate]
+    if: >-
+      github.repository == 'LMCache/LMCache' &&
+      github.ref == 'refs/heads/dev' &&
+      needs.validate.result == 'success' &&
+      inputs.use_ai_notes
+    environment: release-ai-notes
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      # Strictly read-only; never granted RELEASE_AUTOMATION_TOKEN.
+      contents: read
+    outputs:
+      ai_used: ${{ steps.formalize.outputs.ai_used }}
+    steps:
+      - name: Harden Runner
+        uses: step-security/harden-runner@20cf305ff2072d973412fa9b1e3a4f227bda3c76 # v2.14.0
+        with:
+          disable-sudo-and-containers: true
+          egress-policy: audit
+
+      - name: Checkout repository (skills and script)
+        uses: actions/checkout@8e8c483db84b4bee98b60c0593521ed34d9990e8 # v6.0.1
+        with:
+          ref: dev
+          persist-credentials: false
+
+      - name: Set up Python
+        uses: actions/setup-python@a309ff8b426b58ec0e2a45f0f869d46889d02405 # v6.2.0
+        with:
+          python-version: '3.12'
+
+      - name: Download raw release notes
+        uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c # v8.0.1
+        with:
+          name: promote-raw-notes
+          path: ${{ runner.temp }}/notes-in
+
+      - name: Formalize and verify release notes
+        id: formalize
+        env:
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+          OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
+          OPENAI_BASE_URL: ${{ vars.OPENAI_BASE_URL }}
+          LLM_PROVIDER: ${{ vars.LLM_PROVIDER }}
+          LLM_MODEL: ${{ vars.LLM_MODEL }}
+          STABLE_TAG: ${{ needs.validate.outputs.stable_tag }}
+          RC_TAG: ${{ needs.validate.outputs.rc_tag }}
+        run: |
+          set -euo pipefail
+          python3 .github/scripts/ai_release_notes.py \
+            --raw-notes "$RUNNER_TEMP/notes-in/raw_notes.md" \
+            --output-file "$RUNNER_TEMP/final_notes.md" \
+            --skills-dir .claude/skills \
+            --stable-tag "$STABLE_TAG" \
+            --rc-tag "$RC_TAG"
+
+      - name: Upload verified release notes
+        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6.0.0
+        with:
+          name: promote-final-notes
+          path: ${{ runner.temp }}/final_notes.md
+          retention-days: 1
+
+  approve-and-create-stable:
+    name: Approve and create Stable Release
+    needs: [validate, ai-prepare-notes]
+    if: >-
+      always() &&
+      !cancelled() &&
+      github.repository == 'LMCache/LMCache' &&
+      github.ref == 'refs/heads/dev' &&
+      needs.validate.result == 'success' &&
+      (needs.ai-prepare-notes.result == 'success' || needs.ai-prepare-notes.result == 'skipped' || needs.ai-prepare-notes.result == 'failure') &&
+      !inputs.dry_run
+    environment: release-stable
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      contents: write
+    outputs:
+      stable_created: ${{ steps.promote.outputs.stable_created }}
+      stable_release_url: ${{ steps.promote.outputs.stable_release_url }}
+    steps:
+      - name: Harden Runner
+        uses: step-security/harden-runner@20cf305ff2072d973412fa9b1e3a4f227bda3c76 # v2.14.0
+        with:
+          disable-sudo-and-containers: true
+          egress-policy: audit
+
+      - name: Checkout repository (full history)
+        uses: actions/checkout@8e8c483db84b4bee98b60c0593521ed34d9990e8 # v6.0.1
+        with:
+          ref: dev
+          fetch-depth: 0
+          fetch-tags: true
+
+      - name: Set up Python
+        uses: actions/setup-python@a309ff8b426b58ec0e2a45f0f869d46889d02405 # v6.2.0
+        with:
+          python-version: '3.12'
+
+      - name: Download verified AI release notes
+        if: needs.ai-prepare-notes.result == 'success' && needs.ai-prepare-notes.outputs.ai_used == 'true'
+        uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c # v8.0.1
+        with:
+          name: promote-final-notes
+          path: ${{ runner.temp }}/notes-out
+
+      - name: Re-verify TOCTOU and publish Stable Release
+        id: promote
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          RELEASE_AUTOMATION_TOKEN: ${{ secrets.RELEASE_AUTOMATION_TOKEN }}
+          TARGET_REPO: ${{ github.repository }}
+          RC_TAG: ${{ needs.validate.outputs.rc_tag }}
+          STABLE_TAG: ${{ needs.validate.outputs.stable_tag }}
+          TARGET_SHA: ${{ needs.validate.outputs.target_sha }}
+          PREV_STABLE_TAG: ${{ needs.validate.outputs.previous_stable_tag }}
+          AI_USED: ${{ needs.ai-prepare-notes.outputs.ai_used }}
+        run: |
+          set -euo pipefail
+          EXTRA_ARGS=()
+          if [ -n "$PREV_STABLE_TAG" ]; then
+            EXTRA_ARGS+=(--previous-stable-tag "$PREV_STABLE_TAG")
+          fi
+          if [ "$AI_USED" = "true" ] && [ -f "$RUNNER_TEMP/notes-out/final_notes.md" ]; then
+            EXTRA_ARGS+=(--notes-file "$RUNNER_TEMP/notes-out/final_notes.md")
+          fi
+          python3 .github/scripts/auto_release.py promote-stable \
+            --repo "$TARGET_REPO" \
+            --rc-tag "$RC_TAG" \
+            --stable-tag "$STABLE_TAG" \
+            --target-sha "$TARGET_SHA" \
+            --dev-ref HEAD \
+            "${EXTRA_ARGS[@]}"
