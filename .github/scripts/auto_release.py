@@ -412,6 +412,13 @@ class GitHubClient:
             page += 1
         return jobs
 
+    def compare_commits(self, base: str, head: str) -> JsonObject:
+        b_enc = quote(base, safe="")
+        h_enc = quote(head, safe="")
+        path = f"/repos/{self.repo}/compare/{b_enc}...{h_enc}"
+        _, data = self.get_json(path)
+        return _as_dict(data, path)
+
     def generate_release_notes(
         self,
         *,
@@ -1387,6 +1394,118 @@ def cmd_publish_rc(args: argparse.Namespace) -> int:
     return 0
 
 
+def _collect_rc_new_contributors(
+    client: GitHubClient,
+    stable_tag: str,
+) -> list[str]:
+    """Union '## New Contributors' lines from prior RCs of this stable version."""
+    stable_ver = parse_version_tag(stable_tag)
+    if stable_ver is None:
+        return []
+    contrib_lines: list[str] = []
+    seen_handles: set[str] = set()
+    handle_re = re.compile(r"@([A-Za-z0-9](?:[A-Za-z0-9-]{0,38}))")
+    for rel in client.list_releases():
+        if rel.get("draft") is True:
+            continue
+        tag = rel.get("tag_name")
+        if not isinstance(tag, str):
+            continue
+        ver = parse_version_tag(tag)
+        if ver is None or ver.rc is None or ver.base != stable_ver.base:
+            continue
+        body = rel.get("body")
+        if not isinstance(body, str):
+            continue
+        in_sec = False
+        for line in body.splitlines():
+            stripped = line.strip()
+            if stripped.startswith("## "):
+                in_sec = stripped.lower() == "## new contributors"
+                continue
+            if in_sec:
+                if stripped.startswith("**Full Changelog**"):
+                    break
+                found = handle_re.findall(stripped)
+                if found and found[0].lower() not in seen_handles:
+                    seen_handles.add(found[0].lower())
+                    contrib_lines.append(stripped)
+    return contrib_lines
+
+
+def build_raw_notes_readonly(
+    client: GitHubClient,
+    *,
+    stable_tag: str,
+    target_sha: str,
+    previous_stable_tag: str | None,
+    cwd: Path | None = None,
+) -> str:
+    """Build read-only GitHub-style raw release notes using contents: read only."""
+    pr_title_re = re.compile(r"^(.*?)\s*\(#(\d+)\)\s*$")
+    lines = ["## What's Changed"]
+    used_compare = False
+    if previous_stable_tag:
+        compare = client.compare_commits(previous_stable_tag, target_sha)
+        commits_raw = _as_list(compare.get("commits"), "compare.commits")
+        total_commits = _opt_int(compare, "total_commits", len(commits_raw))
+        if total_commits <= len(commits_raw):
+            used_compare = True
+            for item in commits_raw:
+                c_obj = _as_dict(item, "compare.commits[]")
+                commit_meta = _as_dict(c_obj.get("commit"), "compare.commit")
+                msg = _req_str(commit_meta, "message", "compare.commit").splitlines()[0]
+                author_obj = c_obj.get("author")
+                login = ""
+                if isinstance(author_obj, dict) and isinstance(
+                    author_obj.get("login"), str
+                ):
+                    login = str(author_obj["login"])
+                match = pr_title_re.match(msg.strip())
+                if match is not None:
+                    title = match.group(1).strip()
+                    pr_num = match.group(2)
+                    by_part = f" by @{login}" if login else ""
+                    lines.append(
+                        f"* {title}{by_part} in "
+                        f"https://github.com/{client.repo}/pull/{pr_num}"
+                    )
+
+    if not used_compare:
+        rev_range = (
+            f"{previous_stable_tag}..{target_sha}"
+            if previous_stable_tag
+            else target_sha
+        )
+        log_out = run_git(
+            ["log", "--first-parent", "--format=%s", rev_range],
+            cwd=cwd,
+        )
+        for subject in log_out.splitlines():
+            match = pr_title_re.match(subject.strip())
+            if match is not None:
+                title = match.group(1).strip()
+                pr_num = match.group(2)
+                lines.append(
+                    f"* {title} in https://github.com/{client.repo}/pull/{pr_num}"
+                )
+
+    contrib_lines = _collect_rc_new_contributors(client, stable_tag)
+    if contrib_lines:
+        lines.append("")
+        lines.append("## New Contributors")
+        lines.extend(contrib_lines)
+
+    if previous_stable_tag:
+        lines.append("")
+        lines.append(
+            f"**Full Changelog**: "
+            f"https://github.com/{client.repo}/compare/"
+            f"{previous_stable_tag}...{stable_tag}"
+        )
+    return "\n".join(lines) + "\n"
+
+
 def cmd_validate_promote(args: argparse.Namespace) -> int:
     token = os.environ.get("GITHUB_TOKEN", "")
     client = GitHubClient(args.repo, token)
@@ -1395,6 +1514,16 @@ def cmd_validate_promote(args: argparse.Namespace) -> int:
         rc_tag=args.rc_tag,
         dev_ref=args.dev_ref,
     )
+    if args.raw_notes_output:
+        raw_notes = build_raw_notes_readonly(
+            client,
+            stable_tag=plan.stable_tag,
+            target_sha=plan.target_sha,
+            previous_stable_tag=plan.previous_stable_tag,
+        )
+        out_file = Path(args.raw_notes_output)
+        out_file.parent.mkdir(parents=True, exist_ok=True)
+        out_file.write_text(raw_notes, encoding="utf-8")
     _write_step_summary(
         [
             f"### Stable Promotion Validation (`{plan.stable_tag}`)",
@@ -1411,6 +1540,7 @@ def cmd_validate_promote(args: argparse.Namespace) -> int:
             "stable_tag": plan.stable_tag,
             "target_sha": plan.target_sha,
             "prerelease_url": plan.prerelease_url,
+            "previous_stable_tag": plan.previous_stable_tag or "",
         }
     )
     return 0
@@ -1442,13 +1572,46 @@ def cmd_promote_stable(args: argparse.Namespace) -> int:
             f"({args.target_sha}) and approval ({plan.target_sha})",
         )
 
-    # Generate native GitHub release notes against previous_stable BEFORE
-    # pushing the tag so any API error fails closed without an orphan tag.
-    generated_notes = release_client.generate_release_notes(
-        tag_name=plan.stable_tag,
-        target_commitish=plan.target_sha,
-        previous_tag_name=plan.previous_stable_tag,
+    approved_notes = ""
+    expected_prev = (getattr(args, "previous_stable_tag", "") or "").strip() or None
+    prev_unchanged = expected_prev is None or expected_prev == plan.previous_stable_tag
+    unsafe_notes_re = re.compile(
+        r"<\s*[a-zA-Z!/]|(?:javascript|vbscript|data)\s*:",
+        re.IGNORECASE,
     )
+    if prev_unchanged and getattr(args, "notes_file", ""):
+        notes_path = Path(args.notes_file)
+        if notes_path.is_file():
+            candidate = notes_path.read_text(encoding="utf-8").strip()
+            has_expected_changelog = (
+                plan.previous_stable_tag is None
+                or f"{plan.previous_stable_tag}...{plan.stable_tag}" in candidate
+            )
+            if (
+                candidate
+                and not candidate.startswith("```")
+                and unsafe_notes_re.search(candidate) is None
+                and has_expected_changelog
+            ):
+                approved_notes = candidate
+
+    if approved_notes:
+        release_body = approved_notes
+    else:
+        # Generate native GitHub release notes against previous_stable BEFORE
+        # pushing the tag so any API error fails closed without an orphan tag.
+        generated_notes = release_client.generate_release_notes(
+            tag_name=plan.stable_tag,
+            target_commitish=plan.target_sha,
+            previous_tag_name=plan.previous_stable_tag,
+        )
+        body_parts = [
+            f"Stable release `{plan.stable_tag}` promoted from RC `{plan.rc_tag}` "
+            f"at commit `{plan.target_sha}`."
+        ]
+        if generated_notes.strip():
+            body_parts.append(generated_notes.strip())
+        release_body = "\n\n".join(body_parts)
 
     # Push annotated stable tag via GITHUB_TOKEN so on: push: tags is skipped
     # and git describe --tags prefers vX.Y.Z over any lightweight/older RC tag.
@@ -1468,17 +1631,11 @@ def cmd_promote_stable(args: argparse.Namespace) -> int:
     )
     run_git(["push", "origin", f"refs/tags/{plan.stable_tag}"])
 
-    body_parts = [
-        f"Stable release `{plan.stable_tag}` promoted from RC `{plan.rc_tag}` "
-        f"at commit `{plan.target_sha}`."
-    ]
-    if generated_notes.strip():
-        body_parts.append(generated_notes.strip())
     rel = release_client.create_release(
         tag=plan.stable_tag,
         target_sha=plan.target_sha,
         name=plan.stable_tag,
-        body="\n\n".join(body_parts),
+        body=release_body,
         prerelease=False,
         make_latest="true",
         generate_release_notes=False,
@@ -1530,6 +1687,7 @@ def build_parser() -> argparse.ArgumentParser:
     p_val.add_argument("--repo", required=True)
     p_val.add_argument("--rc-tag", required=True)
     p_val.add_argument("--dev-ref", default="origin/dev")
+    p_val.add_argument("--raw-notes-output", default="")
     p_val.set_defaults(func=cmd_validate_promote)
 
     p_pro = sub.add_parser("promote-stable")
@@ -1538,6 +1696,8 @@ def build_parser() -> argparse.ArgumentParser:
     p_pro.add_argument("--stable-tag", required=True)
     p_pro.add_argument("--target-sha", required=True)
     p_pro.add_argument("--dev-ref", default="origin/dev")
+    p_pro.add_argument("--previous-stable-tag", default="")
+    p_pro.add_argument("--notes-file", default="")
     p_pro.set_defaults(func=cmd_promote_stable)
 
     return parser
